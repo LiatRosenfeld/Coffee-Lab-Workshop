@@ -54,17 +54,18 @@ function call(fn, ...args) {
     else reject(new Error('Not connected.'));
   });
 }
+const KEY = '__INSTRUCTOR_KEY__';
 let S = null, busy = false, dirty = false;
 
 async function load() {
-  try { S = await call('instructorState'); $('#app').classList.remove('hide'); render(); }
+  try { S = await call('instructorState', KEY); $('#app').classList.remove('hide'); render(); }
   catch (e) { $('#app').classList.remove('hide'); $('#app').innerHTML = '<div class="card"><p class="err">' + esc(e.message) + '</p></div>'; setTimeout(load, 5000); }
 }
 
 async function act(fn, ...args) {
   if (busy) return; busy = true;
   document.querySelectorAll('#app .btn').forEach((b) => b.disabled = true);
-  try { S = await call(fn, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
+  try { S = await call(fn, KEY, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
 }
 function alertBox(m) { const el = $('#msg'); if (el) el.textContent = m; }
 
@@ -116,7 +117,7 @@ function render() {
     else act('instructorSetRound', r, b.dataset.act, b.dataset.v === 'true');
   }));
 }
-setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState').then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
+setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState', KEY).then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
 load();
 }
 </script>

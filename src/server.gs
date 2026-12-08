@@ -34,9 +34,15 @@ var HEADERS = {
 
 function doGet(e) {
   var view = (e && e.parameter && e.parameter.view) || '';
-  var file = view === 'instructor' ? 'Instructor' : view === 'cards' ? 'Cards' : 'Index';
+  var file = view === 'cards' ? 'Cards' : 'Index';
+  var html = PAGE_HTML[file];
+  // The instructor page needs the secret key from the Config tab in the link (?view=instructor&k=...).
+  // Without the right key the participant app is shown instead.
+  if (view === 'instructor' && isInstructorKey_(e.parameter.k)) {
+    html = PAGE_HTML.Instructor.replace('__INSTRUCTOR_KEY__', String(e.parameter.k).trim());
+  }
   var cfg = readConfig_();
-  return HtmlService.createHtmlOutput(PAGE_HTML[file])
+  return HtmlService.createHtmlOutput(html)
     .setTitle(cfg.workshopName || 'Coffee Lab')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
@@ -88,11 +94,12 @@ function withLock_(fn) {
 /* ---------- Config ---------- */
 
 function readConfig_() {
-  var cfg = { workshopName: 'The Coffee Lab Experience', savingOpen: true };
+  var cfg = { workshopName: 'The Coffee Lab Experience', instructorKey: '', savingOpen: true };
   try {
     readTable_(TAB.CONFIG).forEach(function (r) {
       var k = norm_(r['Setting']);
       if (k === 'workshop name') cfg.workshopName = String(r['Value']);
+      if (k === 'instructor key') cfg.instructorKey = String(r['Value']).trim();
       if (k === 'saving open') cfg.savingOpen = bool_(r['Value']);
     });
   } catch (err) { /* tabs not set up yet */ }
@@ -361,7 +368,48 @@ function writeRanking_(round, list) {
 
 /* ---------- Instructor API ---------- */
 
-function instructorState() {
+/**
+ * Returns the secret instructor key from the Config tab, creating a long random one if there is none.
+ * An old "Instructor passcode" row is reused for it, so the Config tab keeps one instructor row.
+ */
+function instructorKey_() {
+  var key = readConfig_().instructorKey;
+  if (key.length >= 16) return key;
+  return withLock_(function () {
+    var sh = sheet_(TAB.CONFIG);
+    var vals = sh.getDataRange().getValues();
+    for (var i = 1; i < vals.length; i++) {
+      if (norm_(vals[i][0]) === 'instructor key' && String(vals[i][1]).trim().length >= 16) return String(vals[i][1]).trim();
+    }
+    var newKey = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    var row = ['Instructor key', newKey, 'Secret part of the instructor link. Change it to lock out an old link.'];
+    for (var j = 1; j < vals.length; j++) {
+      var name = norm_(vals[j][0]);
+      if (name === 'instructor key' || name === 'instructor passcode') { sh.getRange(j + 1, 1, 1, 3).setValues([row]); return newKey; }
+    }
+    sh.appendRow(row);
+    return newKey;
+  });
+}
+
+function isInstructorKey_(k) {
+  var given = String(k || '').trim();
+  return given.length >= 16 && given === instructorKey_();
+}
+
+function checkKey_(k) {
+  if (!isInstructorKey_(k)) throw new Error('This instructor link is not valid. Open Coffee Lab > Show app links in the Sheet for the right one.');
+}
+
+/** The full instructor link, with its key. */
+function instructorUrl_() {
+  var url = '';
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+  return url ? url + '?view=instructor&k=' + instructorKey_() : '';
+}
+
+function instructorState(key) {
+  checkKey_(key);
   var rounds = readRounds_();
   var groups = readGroups_();
   var teams = readTeams_();
@@ -402,7 +450,8 @@ function instructorState() {
   };
 }
 
-function instructorSetRound(round, field, value) {
+function instructorSetRound(key, round, field, value) {
+  checkKey_(key);
   var col = field === 'open' ? 'Open' : field === 'revealed' ? 'Results revealed' : null;
   if (!col) throw new Error('Unknown setting.');
   return withLock_(function () {
@@ -413,15 +462,16 @@ function instructorSetRound(round, field, value) {
     if (!r || !c) throw new Error('Round not found.');
     if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, readGroups_(), readTable_(TAB.TASTING)));
     sh.getRange(r._row, c).setValue(!!value);
-    return instructorState();
+    return instructorState(key);
   });
 }
 
 /** Recomputes a revealed round's ranking, e.g. after late cards come in. */
-function instructorRefreshRanking(round) {
+function instructorRefreshRanking(key, round) {
+  checkKey_(key);
   return withLock_(function () {
     writeRanking_(Number(round), computeRanking_(Number(round), readGroups_(), readTable_(TAB.TASTING)));
-    return instructorState();
+    return instructorState(key);
   });
 }
 
@@ -435,7 +485,8 @@ function teamCounts_(groups, teams) {
 }
 
 /** Rewrites the Teams tab so each group has teams 1..n (e.g. {A: 3, B: 4} gives A1-A3, B1-B4). Saved results are kept. */
-function instructorSetTeamCounts(counts) {
+function instructorSetTeamCounts(key, counts) {
+  checkKey_(key);
   var groups = readGroups_();
   var rows = [];
   Object.keys(groups).sort().forEach(function (g) {
@@ -448,7 +499,7 @@ function instructorSetTeamCounts(counts) {
     var sh = sheet_(TAB.TEAMS);
     if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
     sh.getRange(2, 1, rows.length, 2).setValues(rows);
-    return instructorState();
+    return instructorState(key);
   });
 }
 

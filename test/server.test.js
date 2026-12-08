@@ -8,7 +8,16 @@ assert.ok(alerts[0].startsWith('Done! Created tabs'), 'setup reports created tab
 
 // Both pages are served from the single file.
 assert.ok(g.doGet({ parameter: {} }).html.includes('Join my team'));
-assert.ok(g.doGet({ parameter: { view: 'instructor' } }).html.includes('Instructor view'));
+// Instructor page needs the long key from the Config tab; without it the participant app is shown.
+const key = g.readConfig_().instructorKey;
+assert.ok(key.length >= 32, 'setup creates a long instructor key');
+assert.ok(!g.doGet({ parameter: { view: 'instructor' } }).html.includes('Instructor view'), 'no key, no instructor page');
+assert.ok(!g.doGet({ parameter: { view: 'instructor', k: 'wrong-key-wrong-key' } }).html.includes('Instructor view'), 'wrong key refused');
+const insPage = g.doGet({ parameter: { view: 'instructor', k: key } }).html;
+assert.ok(insPage.includes('Instructor view') && insPage.includes(key) && !insPage.includes('__INSTRUCTOR_KEY__'), 'right key opens instructor page');
+assert.throws(() => g.instructorState('wrong-key-wrong-key'), /not valid/);
+assert.throws(() => g.instructorSetRound('', 1, 'open', false), /not valid/);
+assert.ok(g.instructorUrl_().endsWith('?view=instructor&k=' + key));
 // Setup also works when run from the script editor (no Sheet UI there).
 {
   const { ctx: g2, sheets: s2 } = load();
@@ -56,8 +65,8 @@ assert.strictEqual(Object.keys(st.tastings).length, 4);
 assert.strictEqual(Object.keys(st.rankings).length, 0, 'nothing revealed yet');
 assert.strictEqual(Object.keys(g.getStatus().rankings).length, 0);
 
-// Instructor: no passcode; live ranking visible to instructor only.
-let ins = g.instructorState();
+// Instructor: live ranking visible to instructor only.
+let ins = g.instructorState(key);
 const live = ins.liveRankings[1];
 assert.strictEqual(live[0].group, 'B');
 assert.strictEqual(live[0].votes, 39);
@@ -70,16 +79,16 @@ assert.strictEqual(ins.teams.C2.rounds[1].cardsDone, 12);
 assert.strictEqual(ins.teams.A4.rounds[2].measured, false);
 
 // Reveal round 1: phones now get the ranking.
-ins = g.instructorSetRound(1, 'revealed', true);
+ins = g.instructorSetRound(key, 1, 'revealed', true);
 const rk = g.getStatus().rankings[1];
 assert.strictEqual(rk.map((x) => x.group).join(), 'B,D,C,A');
 assert.strictEqual(rk[0].rank, 1);
 assert.strictEqual(g.getMyState('D3', 'Person D3-2').rankings[1].length, 4);
 
 // Closing a round blocks saves.
-g.instructorSetRound(2, 'open', false);
+g.instructorSetRound(key, 2, 'open', false);
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
-g.instructorSetRound(2, 'open', true);
+g.instructorSetRound(key, 2, 'open', true);
 
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
@@ -94,19 +103,19 @@ assert.strictEqual(pat.brewOff['PE (%)'], '17.7');
 
 // Instructor sets teams per group; saved results stay; removed codes can't join.
 const before = sheets.Measurements.getLastRow();
-ins = g.instructorSetTeamCounts({ A: 3, B: 4, C: 3, D: 3 });
+ins = g.instructorSetTeamCounts(key, { A: 3, B: 4, C: 3, D: 3 });
 assert.strictEqual(ins.teamCounts.A, 3);
 assert.strictEqual(ins.teamCounts.B, 4);
 assert.strictEqual(Object.keys(ins.teams).length, 13);
 assert.strictEqual(sheets.Measurements.getLastRow(), before);
 assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
 assert.strictEqual(g.join('B4', 'Pat').group, 'B');
-assert.throws(() => g.instructorSetTeamCounts({ A: 30 }), /between 0 and 20/);
+assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
 assert.ok(cards.url.endsWith('/exec'));
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
-g.instructorSetTeamCounts({ A: 4, B: 4, C: 4, D: 4 });
+g.instructorSetTeamCounts(key, { A: 4, B: 4, C: 4, D: 4 });
 
 // Clearing results keeps setup and hides rankings.
 g.SpreadsheetApp.getUi = () => ({ alert: () => 'OK', ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 'OK' } });

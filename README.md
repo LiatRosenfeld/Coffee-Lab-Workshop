@@ -22,7 +22,7 @@ It runs entirely on one Google account and costs nothing. Google Apps Script hos
 | `src/server.gs` | Server: reads setup tabs, saves entries, computes rankings, instructor controls |
 | `src/setup.gs` | Sheet setup (`setupWorkshop`), the "Coffee Lab" menu, links, clearing results |
 | `src/Index.html` | The participant phone app |
-| `src/Instructor.html` | The instructor page (no passcode; keep the link to yourself) |
+| `src/Instructor.html` | The instructor page (opened only with the secret key link) |
 | `src/Cards.html` | Printable table cards, one per team (`?view=cards`) |
 | `tools/build.js` | Combines `src/` into `apps-script/Code.gs`. Run `node tools/build.js` after editing `src/` |
 | `test/` | Tests that run the built file against a fake Sheet and click through the app in a headless browser |
@@ -37,7 +37,7 @@ It runs entirely on one Google account and costs nothing. Google Apps Script hos
 
 ## During the workshop
 
-Open the instructor link on a laptop or tablet. For each round you can:
+Open the instructor link (Coffee Lab > Show app links in the Sheet) on a laptop or tablet. It ends in a secret key from the **Instructor key** row of the Config tab; change that key to stop an old link from working. For each round you can:
 
 - **Close round / Open round:** a closed round can't be saved to. Every round starts open.
 - **Reveal ranking:** shows the ranking on everyone's phones. You see the live ranking before you reveal it.

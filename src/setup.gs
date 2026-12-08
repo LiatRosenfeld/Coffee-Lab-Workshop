@@ -73,6 +73,7 @@ function setupWorkshop() {
   ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'].forEach(function (name) {
     if (ensureTab_(ss, name, [HEADERS[name]])) made.push(name);
   });
+  instructorKey_();
   var def = ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   notify_((made.length
@@ -98,7 +99,7 @@ function showLinks() {
   var url = ScriptApp.getService().getUrl();
   var html = url
     ? '<p style="font-family:sans-serif">Participant app (put this in the QR code):<br><a target="_blank" href="' + url + '">' + url + '</a></p>' +
-      '<p style="font-family:sans-serif">Instructor page:<br><a target="_blank" href="' + url + '?view=instructor">' + url + '?view=instructor</a></p>'
+      '<p style="font-family:sans-serif">Instructor page (keep this link to yourself):<br><a target="_blank" href="' + instructorUrl_() + '">' + instructorUrl_() + '</a></p>'
     : '<p style="font-family:sans-serif">The app is not deployed yet. In the script editor choose Deploy &gt; New deployment &gt; Web app.</p>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(240), 'Coffee Lab links');
 }

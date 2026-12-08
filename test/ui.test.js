@@ -64,7 +64,7 @@ const { load } = require('./gas-mock');
   await page.screenshot({ path: path.join(out, '5-results-hidden.png'), fullPage: true });
 
   // Instructor reveals; the phone picks it up on its next poll.
-  g.instructorSetRound(2, 'revealed', true);
+  g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', true);
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.click('.tab[data-tab="taste"]');
   await page.click('.tab[data-tab="results"]');
@@ -87,7 +87,8 @@ const { load } = require('./gas-mock');
 
   const ins = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   ins.on('pageerror', (e) => errors.push('instructor: ' + e.message));
-  await ins.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...args))));
+  // The page file holds a placeholder key; the real server swaps in the Config key. Do the same here.
+  await ins.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...(fn.startsWith('instructor') ? [g.readConfig_().instructorKey].concat(args.slice(1)) : args)))));
   await ins.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
   await ins.goto(html('Instructor.html'));
   await ins.waitForSelector('.round');

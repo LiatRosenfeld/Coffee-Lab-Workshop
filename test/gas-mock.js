@@ -40,6 +40,7 @@ function load() {
   const ctx = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({ alert: (m) => alerts.push(m), createMenu: () => ({ addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }) }) },
+    Utilities: { getUuid: () => require('crypto').randomUUID() },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Logger: { log: () => {} },
     HtmlService: {

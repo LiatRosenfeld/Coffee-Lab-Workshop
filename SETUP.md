@@ -53,7 +53,7 @@ The script finishes running. The **Execution log** at the bottom says **Done! Cr
 5. Click **Deploy**. If Google asks for permission again, repeat Step 5.
 6. Click **Copy** under **Web app URL**.
 
-That URL is the participant app, and it goes in the QR code. The instructor page is the same URL with `?view=instructor` added at the end.
+That URL is the participant app, and it goes in the QR code. For the instructor page link, go back to the Sheet and click **Coffee Lab > Show app links**. It has a long secret key at the end (from the **Instructor key** row of the Config tab), so students can't guess it. Keep it to yourself.
 
 ## Step 7. Try it
 
