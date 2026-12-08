@@ -65,7 +65,8 @@ Send Claude the Web app URL and it will make the QR code and the table cards.
 
 ## Changing things later
 
-- **Teams, settings, recipes or the workshop name:** edit the Teams, Settings, Rounds or Config tab in the Sheet. The app picks up the change the next time someone loads the page. No redeploy is needed.
+- **Teams per group:** on the instructor page, set the number for each group under **Teams per group** and click **Save teams**. Then click **Open printable table cards** to print cards that match.
+- **Settings, recipes or the workshop name:** edit the Settings, Rounds or Config tab in the Sheet. The app picks up the change the next time someone loads the page. No redeploy is needed.
 - **A new version of the code:** paste the new `Code.gs` over the old one and click Save. Then go to **Deploy > Manage deployments**, click the **pencil**, set **Version** to **New version**, and click **Deploy**. The URL and QR code stay the same.
 - **Next year's workshop:** use **File > Make a copy** to keep this year's results. Then in the original Sheet choose **Coffee Lab > Start a new workshop (clear results)**. The Coffee Lab menu shows up once you reload the Sheet.
 

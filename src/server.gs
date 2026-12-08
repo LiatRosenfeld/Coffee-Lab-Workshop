@@ -34,7 +34,7 @@ var HEADERS = {
 
 function doGet(e) {
   var view = (e && e.parameter && e.parameter.view) || '';
-  var file = view === 'instructor' ? 'Instructor' : 'Index';
+  var file = view === 'instructor' ? 'Instructor' : view === 'cards' ? 'Cards' : 'Index';
   var cfg = readConfig_();
   return HtmlService.createHtmlOutput(PAGE_HTML[file])
     .setTitle(cfg.workshopName || 'Coffee Lab')
@@ -402,6 +402,8 @@ function instructorState(passcode) {
   rounds.forEach(function (r) { live[r.round] = computeRanking_(r.round, groups, tast); });
   return {
     workshopName: readConfig_().workshopName,
+    teamCounts: teamCounts_(groups, teams),
+    url: (function () { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } })(),
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
     groups: groups, teams: status, liveRankings: live
   };
@@ -430,4 +432,49 @@ function instructorRefreshRanking(passcode, round) {
     writeRanking_(Number(round), computeRanking_(Number(round), readGroups_(), readTable_(TAB.TASTING)));
     return instructorState(passcode);
   });
+}
+
+/* ---------- Teams per group ---------- */
+
+function teamCounts_(groups, teams) {
+  var counts = {};
+  Object.keys(groups).forEach(function (g) { counts[g] = 0; });
+  Object.keys(teams).forEach(function (t) { if (counts[teams[t]] !== undefined) counts[teams[t]]++; });
+  return counts;
+}
+
+/** Rewrites the Teams tab so each group has teams 1..n (e.g. {A: 3, B: 4} gives A1-A3, B1-B4). Saved results are kept. */
+function instructorSetTeamCounts(passcode, counts) {
+  checkPass_(passcode);
+  var groups = readGroups_();
+  var rows = [];
+  Object.keys(groups).sort().forEach(function (g) {
+    var n = Math.round(Number((counts || {})[g]));
+    if (!(n >= 0 && n <= 20)) throw new Error('Teams per group must be between 0 and 20 (group ' + g + ').');
+    for (var i = 1; i <= n; i++) rows.push([g + i, g]);
+  });
+  if (!rows.length) throw new Error('At least one team is needed.');
+  return withLock_(function () {
+    var sh = sheet_(TAB.TEAMS);
+    if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+    sh.getRange(2, 1, rows.length, 2).setValues(rows);
+    return instructorState(passcode);
+  });
+}
+
+/** Everything the printable table cards need. Nothing private. */
+function getCardsData() {
+  var cfg = readConfig_();
+  var groups = readGroups_();
+  var teams = readTeams_();
+  var url = '';
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { /* not deployed */ }
+  return {
+    url: url,
+    workshopName: cfg.workshopName,
+    rounds: readRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
+    groups: groups,
+    teams: Object.keys(teams).sort(function (a, b) { return a.charAt(0) === b.charAt(0) ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1; })
+      .map(function (t) { return { team: t, group: teams[t] }; })
+  };
 }

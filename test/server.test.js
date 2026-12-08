@@ -96,6 +96,23 @@ assert.strictEqual(pat.reflections['1:pattern'], 'Finer grind, more extraction')
 assert.strictEqual(pat.brewOff.Equipment, 'AeroPress');
 assert.strictEqual(pat.brewOff['PE (%)'], '17.7');
 
+// Instructor sets teams per group; saved results stay; removed codes can't join.
+const before = sheets.Measurements.getLastRow();
+ins = g.instructorSetTeamCounts(pass, { A: 3, B: 4, C: 3, D: 3 });
+assert.strictEqual(ins.teamCounts.A, 3);
+assert.strictEqual(ins.teamCounts.B, 4);
+assert.strictEqual(Object.keys(ins.teams).length, 13);
+assert.strictEqual(sheets.Measurements.getLastRow(), before);
+assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
+assert.strictEqual(g.join('B4', 'Pat').group, 'B');
+assert.throws(() => g.instructorSetTeamCounts(pass, { A: 30 }), /between 0 and 20/);
+assert.throws(() => g.instructorSetTeamCounts('nope', { A: 3 }), /Wrong passcode/);
+const cards = g.getCardsData();
+assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
+assert.ok(cards.url.endsWith('/exec'));
+assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
+g.instructorSetTeamCounts(pass, { A: 4, B: 4, C: 4, D: 4 });
+
 // Clearing results keeps setup and hides rankings.
 g.SpreadsheetApp.getUi = () => ({ alert: () => 'OK', ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 'OK' } });
 g.clearResults();

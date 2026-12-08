@@ -95,6 +95,25 @@ const { load } = require('./gas-mock');
   await ins.click('#login button');
   await ins.waitForSelector('.round');
   await ins.screenshot({ path: path.join(out, '9-instructor.png'), fullPage: true });
+  // Change teams per group from the instructor page.
+  await ins.fill('#teamsForm input[data-g="A"]', '3');
+  await ins.fill('#teamsForm input[data-g="B"]', '2');
+  await ins.click('#teamsForm button[type=submit]');
+  await ins.waitForFunction(() => document.querySelector('#teamsForm input[data-g="B"]').value === '2' && !document.querySelector('#app .btn[disabled]'));
+  if (g.getCardsData().teams.length !== 13) throw new Error('team counts not saved: ' + g.getCardsData().teams.length);
+
+  // Printable cards follow the team list.
+  const cardsPage = await browser.newPage({ viewport: { width: 900, height: 1200 } });
+  cardsPage.on('pageerror', (e) => errors.push('cards: ' + e.message));
+  await cardsPage.route('https://cdnjs.cloudflare.com/**', (r) => r.fulfill({ path: require.resolve('/tmp/qrnode/node_modules/qrcode-generator/qrcode.js'), contentType: 'text/javascript' }));
+  await cardsPage.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...args))));
+  await cardsPage.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
+  await cardsPage.goto(html('Cards.html'));
+  await cardsPage.waitForSelector('.card svg');
+  const n = await cardsPage.locator('.card').count();
+  if (n !== 13) throw new Error('expected 13 cards, got ' + n);
+  await cardsPage.screenshot({ path: path.join(out, '10-cards.png') });
+  await cardsPage.pdf({ path: path.join(out, 'cards.pdf'), format: 'Letter', printBackground: true, preferCSSPageSize: true });
 
   await browser.close();
   if (errors.length) throw new Error('Page errors: ' + errors.join(' | '));
