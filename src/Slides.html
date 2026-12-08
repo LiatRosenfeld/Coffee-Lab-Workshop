@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee Extraction Workshop – Intro</title>
+<!-- Intro slides for the workshop. Copied from the Claude Slides deck; edit src/Slides.html and run node tools/build.js. -->
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#120b07;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+#stage>section{position:absolute;inset:0;box-sizing:border-box;display:none}
+#stage>section.on{display:flex}
+#stage>section aside{display:none}
+section *{box-sizing:border-box}
+#stage>section .qr{box-sizing:content-box}
+.qr svg{width:100%;height:100%;display:block}
+:root{--dark:#2B1A12;--cream:#FBF7F1;--latte:#F1E6D6;--accent:#B5652B;--body:#5A4636;--bodydark:#E6D5C3;--a:#0055A2;--b:#8A5F06;--c:#2F7D5B;--d:#A8432A}
+section{padding:128px;background:var(--cream);color:var(--dark);font-family:'Nunito Sans',Arial,sans-serif;display:flex;flex-direction:column}
+section.dark{background:var(--dark);color:var(--cream)}
+section.latte{background:var(--latte)}
+h1,h2,h3{font-family:'Domine',Georgia,serif;margin:0}
+h1{font-size:120px;line-height:1.05;font-weight:700}
+h2{font-size:64px;line-height:1.1;font-weight:700;margin-bottom:56px}
+h3{font-size:36px;line-height:1.2;font-weight:700}
+p{margin:0;font-size:32px;line-height:1.4;color:var(--body)}
+section.dark p{color:var(--bodydark)}
+.eyebrow{font-size:24px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:var(--accent);margin-bottom:24px}
+section.dark .eyebrow{color:#E0A66E}
+.lead{font-size:44px;line-height:1.3;color:var(--dark)}
+section.dark .lead{color:var(--cream)}
+.row{display:flex;gap:40px}
+.card{flex:1;background:var(--cream);border-radius:20px;padding:40px;display:flex;flex-direction:column;gap:16px}
+section:not(.latte) .card{background:var(--latte)}
+section.dark .card{background:#3D2A1F}
+section.dark .card h3{color:var(--cream)}
+.big{font-family:'Domine',Georgia,serif;font-size:72px;font-weight:700;line-height:1;color:var(--accent)}
+section.dark .big{color:#E0A66E}
+.small{font-size:24px}
+.foot{position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:var(--body)}
+table{border-collapse:collapse;width:100%;font-size:28px}
+th{font-family:'Nunito Sans',Arial,sans-serif;text-align:left;font-weight:800;font-size:24px;letter-spacing:2px;text-transform:uppercase;color:var(--cream);background:var(--dark);padding:18px 24px}
+td{padding:18px 24px;border-bottom:2px solid #D9C7B0;color:var(--dark);vertical-align:top}
+td.rn{font-weight:800;color:var(--accent);white-space:nowrap}
+.ga{color:var(--a)}.gb{color:var(--b)}.gc{color:var(--c)}.gd{color:var(--d)}
+.chip{display:inline-block;font-weight:800;color:var(--cream);border-radius:12px;padding:4px 16px;font-size:28px}
+.cha{background:var(--a)}.chb{background:var(--b)}.chc{background:var(--c)}.chd{background:var(--d)}
+.formula{font-family:'Domine',Georgia,serif;font-size:44px;white-space:nowrap;font-weight:700;color:var(--dark);background:var(--cream);border-left:12px solid var(--accent);padding:40px 48px;border-radius:0 20px 20px 0}
+.step{display:flex;gap:32px;align-items:flex-start}
+section .step .num{font-family:'Domine',Georgia,serif;font-size:44px;font-weight:700;color:var(--cream);background:var(--accent);border-radius:50%;width:72px;height:72px;flex:none;display:flex;align-items:center;justify-content:center}
+.card,.step,table{animation:rise .6s ease-out both}
+.row .card:nth-child(2),.steps .step:nth-child(2){animation-delay:.12s}
+.row .card:nth-child(3),.steps .step:nth-child(3){animation-delay:.24s}
+.row .card:nth-child(4),.steps .step:nth-child(4){animation-delay:.36s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+section.accent{background:#9A5122;color:var(--cream)}
+section.accent p{color:var(--cream)}
+section.accent .eyebrow{color:#F6D9B8}
+section.accent .card{background:#7E421B}
+.qr{width:520px;height:520px;object-fit:contain;background:var(--cream);border-radius:24px;padding:28px;flex:none}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.cats .card{padding:32px 40px}
+.scale{display:flex;justify-content:space-between;align-items:center;margin-top:48px;font-size:32px}
+
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:center;padding:10px;font:600 14px/1 system-ui,sans-serif;color:#E6D5C3;opacity:0;transition:opacity .3s}
+body:hover #bar,#bar:focus-within{opacity:1}
+#bar button,#bar a{background:#3D2A1F;color:#FBF7F1;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none}
+#notes{position:fixed;left:0;right:0;bottom:52px;margin:0 auto;max-width:900px;background:rgba(43,26,18,.95);color:#FBF7F1;font:18px/1.5 system-ui,sans-serif;padding:18px 22px;border-radius:12px;display:none}
+body.shownotes #notes{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="dark" style="justify-content:center" data-transition="fade">
+<p class="eyebrow">SJSU Coffee Lab · Workshop</p>
+<h1>The Coffee Lab<br>Experience</h1>
+<p class="lead" style="margin-top:48px;width:1300px">Four rounds, one variable at a time: how brewing choices change what ends up in your cup.</p>
+<p style="margin-top:72px">[Instructor name] · [Date]</p>
+<aside>Welcome everyone. Today you’ll brew, measure and taste coffee like a lab scientist. We’ll change one thing at a time and see how it shows up in the numbers and on your tongue.</aside>
+</section>
+<section id="goal">
+<p class="eyebrow">Today’s goal</p>
+<h2>Change one thing. Measure it. Taste it.</h2>
+<div class="row" style="flex:1;align-items:stretch">
+<div class="card"><p class="big">4</p><h3>rounds</h3><p>Each round changes a single variable while the rest of the recipe stays the same.</p></div>
+<div class="card"><p class="big">2</p><h3>kinds of data</h3><p>Lab numbers (TDS and percent extraction) and your own tasting scores.</p></div>
+<div class="card"><p class="big">1</p><h3>question</h3><p>Do the numbers and the tasters agree on what makes a better cup?</p></div>
+</div>
+<aside>The point of the day is controlled experiments. In every round only one variable changes, so whatever differences you measure and taste come from that one change. By the end you should be able to connect a brewing choice to a number and to a flavor.</aside>
+</section>
+<section id="extraction" class="latte">
+<p class="eyebrow">Extraction basics</p>
+<h2>Water pulls flavor out in a set order</h2>
+<div class="row">
+<div class="card"><p class="small" style="font-weight:800;color:var(--accent)">0–1 min</p><h3>Acids</h3><p>Bright, fruity, citrus notes</p></div>
+<div class="card"><p class="small" style="font-weight:800;color:var(--accent)">1–4 min</p><h3>Sugars</h3><p>Sweetness, body, balance</p></div>
+<div class="card"><p class="small" style="font-weight:800;color:var(--accent)">4+ min</p><h3>Tannins</h3><p>Bitterness, dryness, harshness</p></div>
+</div>
+<div class="row" style="margin-top:56px">
+<div style="flex:1"><h3>Under-extracted</h3><p style="margin-top:12px">Too short or too coarse. Tastes sour, weak and hollow.</p></div>
+<div style="flex:1"><h3>Over-extracted</h3><p style="margin-top:12px">Too long or too fine. Tastes bitter, harsh and dry.</p></div>
+</div>
+<aside>Extraction is dissolving soluble compounds from the coffee into water. It’s controlled by grind, temperature, time and agitation. Acids come out first, then sugars, then the bitter tannins. The sweet spot sits in the middle: enough to get the sugars, not so much that the tannins take over.</aside>
+</section>
+<section id="measure" style="padding:128px 128px 160px">
+<p class="eyebrow">How we measure it</p>
+<h2>TDS tells strength. PE tells extraction.</h2>
+<div class="row" style="gap:64px;align-items:flex-start">
+<div style="flex:1.3;display:flex;flex-direction:column;gap:32px">
+<p class="formula">PE % = TDS × brew mass ÷ dose</p>
+<p><b>TDS</b> (total dissolved solids): read from the refractometer, in %.</p>
+<p><b>Brew mass</b>: weigh the liquid in the cup, in grams.</p>
+<p><b>Dose</b>: dry coffee used. 16 g in Rounds 1–3, 15 g in Round 4.</p>
+</div>
+<table style="flex:1">
+<tr><th>Metric</th><th>Ideal (SCA)</th></tr>
+<tr><td>TDS</td><td>1.15–1.45%</td></tr>
+<tr><td>PE</td><td>18–22%</td></tr>
+<tr><td>Water temp</td><td>90–96 °C</td></tr>
+<tr><td>Brew ratio</td><td>1:14–1:17</td></tr>
+</table>
+</div>
+<p class="foot">Example: 1.3% × 240 g ÷ 16 g = 19.5%, inside the ideal range. The app does this math for you.</p>
+<aside>Each team measures once per round: TDS from the refractometer and the actual weighed brew mass, not the water you poured in. The app calculates PE automatically. Our workshop target is about 1.3% TDS and about 20% PE.</aside>
+</section>
+<section id="groups" class="latte">
+<p class="eyebrow">Groups and teams</p>
+<h2>Your team code tells you your group</h2>
+<div class="row">
+<div class="card"><p><span class="chip cha">A</span></p><h3 class="ga">Group A</h3><p>Teams A1–A4</p></div>
+<div class="card"><p><span class="chip chb">B</span></p><h3 class="gb">Group B</h3><p>Teams B1–B4</p></div>
+<div class="card"><p><span class="chip chc">C</span></p><h3 class="gc">Group C</h3><p>Teams C1–C4</p></div>
+<div class="card"><p><span class="chip chd">D</span></p><h3 class="gd">Group D</h3><p>Teams D1–D4</p></div>
+</div>
+<div class="row" style="margin-top:56px;gap:64px">
+<p style="flex:1"><b>Teams of 3.</b> Find your code on your table card. The letter is your group, so team B2 is in Group B.</p>
+<p style="flex:1"><b>One parameter set per group.</b> Every team in a group brews the same settings, listed in your group’s workbook.</p>
+</div>
+<aside>Point out the table cards. Each card has the QR code and a team code. Teams in the same group brew identical settings each round, which gives us repeat measurements for that group. Groups don’t see each other’s numbers in the app.</aside>
+</section>
+<section id="rounds">
+<p class="eyebrow">The four rounds</p>
+<h2>One variable changes each round</h2>
+<table>
+<tr><th>Round</th><th>Variable</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+<tr><td class="rn">1</td><td><b>Grind size</b></td><td>Coarse</td><td>Medium</td><td>Fine</td><td>Medium</td></tr>
+<tr><td class="rn">2</td><td><b>Extraction time</b></td><td>1 min</td><td>4 min</td><td>8 min</td><td>12 min</td></tr>
+<tr><td class="rn">3</td><td><b>Roast level</b></td><td>Light</td><td>Dark</td><td>Light</td><td>Dark</td></tr>
+<tr><td class="rn">4</td><td><b>Filter material</b></td><td>Paper</td><td>Metal</td><td>Paper</td><td>Metal</td></tr>
+</table>
+<div class="row" style="margin-top:48px;gap:64px">
+<p style="flex:1"><b>Rounds 1–3:</b> Clever Dripper, 16 g coffee to 240 g water at 94 °C, medium grind, City+ roast, 4 min, except for the round’s variable.</p>
+<p style="flex:1"><b>Round 4:</b> AeroPress, 15 g coffee to 200 g water at 90 °C, 1.5 min steep plus a 25 s press.</p>
+</div>
+<aside>Walk through the table. Everything not in the variable column stays fixed at the base recipe. Round 4 switches brewers to the AeroPress with a 15 g dose; the app already uses 15 g for that round’s PE.</aside>
+</section>
+<section id="flow" class="dark">
+<p class="eyebrow">Every round, the same routine</p>
+<h2>Brew, measure, taste, reveal</h2>
+<div class="steps" style="display:flex;flex-direction:column;gap:44px">
+<div class="step"><p class="num">1</p><div><h3>Brew your group’s coffee</h3><p>Follow your group’s setting for this round. Your team brews it together.</p></div></div>
+<div class="step"><p class="num">2</p><div><h3>Measure once per team</h3><p>Weigh the brew and read the TDS. One teammate enters them; the app works out PE.</p></div></div>
+<div class="step"><p class="num">3</p><div><h3>Everyone tastes all four stations</h3><p>Visit Groups A, B, C and D. Copy each station’s TDS and score its cup on your own phone.</p></div></div>
+<div class="step"><p class="num">4</p><div><h3>The ranking is revealed</h3><p>When everyone has scored, the instructor shows the ranking on all phones.</p></div></div>
+</div>
+<aside>This is the loop we repeat four times. Brewing and measuring is a team job, tasting is individual. Each station should post its TDS reading on a card so tasters can copy it into the app.</aside>
+</section>
+<section id="join" class="latte">
+<p class="eyebrow">Join the app</p>
+<div class="row" style="gap:96px;align-items:center;flex:1">
+<div class="qr" id="joinQr" role="img" aria-label="QR code that opens the Coffee Lab workshop app"></div>
+<div style="flex:1;display:flex;flex-direction:column">
+<h2>Scan, enter your name and team code</h2>
+<p class="small" style="margin:-32px 0 40px;font-weight:700;color:var(--accent)">liatrosenfeld.github.io/Coffee-Lab-Workshop</p>
+<div class="steps" style="display:flex;flex-direction:column;gap:36px">
+<div class="step"><p class="num">1</p><p style="padding-top:12px">Scan the QR code with your phone camera. It’s also on your table card.</p></div>
+<div class="step"><p class="num">2</p><p style="padding-top:12px">Type your name and your team code, for example <b>B2</b>.</p></div>
+<div class="step"><p class="num">3</p><p style="padding-top:12px">Every teammate joins on their own phone. Connect to the lab Wi-Fi first.</p></div>
+</div>
+</div>
+</div>
+<aside>Give everyone a minute to join now, before Round 1. The app shows your group’s setting and recipe for each round, a timer, and the forms for measurements and tasting. Anyone on the team can enter the team’s measurements. Your team only sees its own entries.</aside>
+</section>
+<section id="tasting">
+<p class="eyebrow">Tasting scores</p>
+<h2>Score each cup in six categories</h2>
+<div class="cats">
+<div class="card"><h3>Fragrance</h3><p>The aroma, dry and wet</p></div>
+<div class="card"><h3>Acidity</h3><p>Brightness on the tongue</p></div>
+<div class="card"><h3>Flavor</h3><p>The overall taste</p></div>
+<div class="card"><h3>Body</h3><p>Weight and texture</p></div>
+<div class="card"><h3>Aftertaste</h3><p>What lingers after</p></div>
+<div class="card"><h3>Balance</h3><p>How it all fits together</p></div>
+</div>
+<div class="scale"><p><b style="color:var(--dark)">1</b> = terrible</p><p>Score on your own, without discussing</p><p><b style="color:var(--dark)">10</b> = excellent</p></div>
+<aside>Each person scores every station’s cup on their own phone, from 1 for terrible to 10 for excellent, so a cup can score up to 60. Taste before you talk, so you don’t influence each other. There’s also room for tasting notes.</aside>
+</section>
+<section id="reveal" class="accent">
+<p class="eyebrow">After each round</p>
+<h2>The ranking appears on every phone</h2>
+<div class="row" style="flex:1;align-items:stretch">
+<div class="card"><h3>Votes are averaged</h3><p>For each group: the average score in each category, and an overall average out of 60.</p></div>
+<div class="card"><h3>Hidden until the reveal</h3><p>Nobody sees the results until the instructor presses Reveal.</p></div>
+<div class="card"><h3>Compare with the lab data</h3><p>Did the best-tasting cup also land in the 18–22% PE range?</p></div>
+</div>
+<p class="lead" style="margin-top:56px">Let’s brew Round 1.</p>
+<aside>After everyone has tasted all four stations, I’ll press Reveal and the ranking shows up on your phones within about 20 seconds. Before then you only see your own team’s entries. Think about whether taste and PE point the same way. Now, let’s start Round 1: grind size.</aside>
+</section>
+</div>
+<div id="notes"></div>
+<div id="bar"><button id="prev" aria-label="Previous slide">&larr;</button><span id="count"></span><button id="next" aria-label="Next slide">&rarr;</button><button id="fs">Full screen (F)</button><button id="nt">Notes (N)</button></div>
+<script>
+const JOIN_URL = 'https://liatrosenfeld.github.io/Coffee-Lab-Workshop/';
+const slides = [...document.querySelectorAll('#stage>section')];
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt((location.hash.match(/slide-(\d+)/) || [])[1], 10) || 1) - 1));
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); document.getElementById('stage').style.transform = 'translate(-50%,-50%) scale(' + s + ')'; }
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+  const a = slides[i].querySelector('aside'); document.getElementById('notes').textContent = a ? a.textContent : '';
+  history.replaceState(null, '', '#slide-' + (i + 1));
+}
+document.addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key === 'f' || e.key === 'F') toggleFs(); else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('shownotes');
+});
+function toggleFs() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+document.getElementById('stage').addEventListener('click', () => show(i + 1));
+document.getElementById('prev').onclick = () => show(i - 1);
+document.getElementById('next').onclick = () => show(i + 1);
+document.getElementById('fs').onclick = toggleFs;
+document.getElementById('nt').onclick = () => document.body.classList.toggle('shownotes');
+try { const q = qrcode(0, 'M'); q.addData(JOIN_URL); q.make(); document.getElementById('joinQr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); }
+catch (e) { document.getElementById('joinQr').textContent = JOIN_URL; }
+addEventListener('resize', fit); fit(); show(i);
+</script>
+</body>
+</html>

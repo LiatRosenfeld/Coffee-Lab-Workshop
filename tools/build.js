@@ -29,6 +29,7 @@ const apiUrl = (read('server.gs').match(/var APP_URL = '([^']*)'/) || [])[1] || 
 const inject = (html) => html.replace('<head>', '<head>\n<script>window.API_URL = ' + JSON.stringify(apiUrl) + ';</script>');
 const site = { 'index.html': pages.Index, 'instructor.html': pages.Instructor, 'cards.html': pages.Cards };
 for (const f of Object.keys(site)) fs.writeFileSync(path.join(root, 'docs', f), inject(site[f]));
+fs.writeFileSync(path.join(root, 'docs', 'slides.html'), read('Slides.html'));
 fs.writeFileSync(path.join(root, 'docs', '.nojekyll'), '');
-console.log('Wrote docs/index.html, docs/instructor.html, docs/cards.html (API ' + apiUrl + ')');
+console.log('Wrote docs/index.html, docs/instructor.html, docs/cards.html, docs/slides.html (API ' + apiUrl + ')');
 console.log('Wrote apps-script/Code.gs (' + Math.round(out.length / 1024) + ' KB)');

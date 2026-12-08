@@ -95,6 +95,7 @@ function render() {
     return `<td class="c ${c.measured ? 'ok' : 'no'}">${c.measured ? 'PE ' + esc(c.pe) : '–'}</td><td class="c ${c.cardsDone ? 'ok' : 'no'}">${c.tasterCount || 0} · ${c.cardsDone || 0}</td>`;
   }).join('')}</tr>`).join('');
   $('#app').innerHTML = `
+    ${S.slidesUrl ? `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">Intro slides</h2><p class="muted" style="margin:4px 0 0">Show these before Round 1. Arrow keys move, F is full screen, N shows your notes.</p></div><a class="btn" href="${esc(S.slidesUrl)}" target="_blank" rel="noopener">Open slides</a></div>` : ''}
     <div class="card"><h2>Rounds</h2><p class="muted">Rankings below are live for you. Phones only see a round's ranking after you press Reveal. It appears on them within about 20 seconds.</p><p class="err" id="msg" style="margin:0"></p>
       <div class="rounds">${roundsHtml}</div></div>
     <div class="card"><h2>Who has saved</h2><p class="muted">Brew = the team's measurements (PE %). Tasters · cards = how many people on the team have rated, and how many group cards they saved in total (${groups.length} per person).</p>

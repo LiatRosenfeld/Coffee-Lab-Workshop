@@ -494,6 +494,7 @@ function instructorState(key) {
     teamCounts: teamCounts_(groups, teams),
     url: participantUrl_(),
     cardsUrl: cardsUrl_(),
+    slidesUrl: SITE_URL ? SITE_URL + 'slides.html' : '',
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
     groups: groups, teams: status, liveRankings: live
   };
