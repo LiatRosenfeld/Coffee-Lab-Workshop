@@ -9,38 +9,22 @@ After a round, the instructor presses **Reveal** and the class ranking shows up 
 
 It runs entirely on one Google account and costs nothing. Google Apps Script hosts the app, and the data goes into a Google Sheet.
 
+## Setup
+
+**Follow [SETUP.md](SETUP.md).** It takes about 10 minutes: copy one file into a Google Sheet, press Run, press Deploy.
+
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `apps-script/Code.gs` | Server: reads setup tabs, saves entries, computes rankings, instructor controls |
-| `apps-script/Setup.gs` | The "Coffee Lab" menu in the Sheet: creates and fills the tabs, shows links, clears results |
-| `apps-script/Index.html` | The participant phone app |
-| `apps-script/Instructor.html` | The instructor page (passcode protected) |
-| `apps-script/appsscript.json` | Apps Script settings (web app, time zone) |
-| `test/` | Local tests that run the server code against a fake Sheet and click through the app in a headless browser |
-
-## One-time setup (about 15 minutes)
-
-Do this while signed in to the dedicated Google account.
-
-1. Go to [sheets.new](https://sheets.new) to create a Google Sheet, and name it something like "Coffee Lab Workshop".
-2. In the Sheet, choose **Extensions > Apps Script**.
-3. In the script editor:
-   - Replace everything in the default `Code.gs` file with the contents of `apps-script/Code.gs`.
-   - Click **+ > Script** and name it `Setup`. Paste in `apps-script/Setup.gs`.
-   - Click **+ > HTML** and name it `Index`. Paste in `apps-script/Index.html`.
-   - Click **+ > HTML** and name it `Instructor`. Paste in `apps-script/Instructor.html`.
-   - Open **Project Settings** (gear icon), tick **Show "appsscript.json" manifest file in editor**, then open `appsscript.json` and replace it with `apps-script/appsscript.json`.
-   - Click **Save**.
-4. Go back to the Sheet and reload it. A **Coffee Lab** menu appears. Choose **Coffee Lab > Set up workshop tabs**. Google asks you to authorize the script the first time. Choose the dedicated account, then **Advanced > Go to project (unsafe) > Allow**. Google shows this warning for any script that hasn't been through its review, including one you wrote yourself.
-5. In the script editor, choose **Deploy > New deployment**. Click the gear next to "Select type" and pick **Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**.
-6. Back in the Sheet, choose **Coffee Lab > Show app links**. You'll see:
-   - the participant link, which goes in the QR code,
-   - the instructor link (the same link with `?view=instructor` at the end),
-   - the instructor passcode.
-
-If you change the code later, use **Deploy > Manage deployments > Edit > Version: New version** to keep the same link.
+| `apps-script/Code.gs` | **The one file to paste into Apps Script.** It contains the whole app and is generated from `src/` |
+| `SETUP.md` | Click-by-click setup guide with pictures |
+| `src/server.gs` | Server: reads setup tabs, saves entries, computes rankings, instructor controls |
+| `src/setup.gs` | Sheet setup (`setupWorkshop`), the "Coffee Lab" menu, links, clearing results |
+| `src/Index.html` | The participant phone app |
+| `src/Instructor.html` | The instructor page (passcode protected) |
+| `tools/build.js` | Combines `src/` into `apps-script/Code.gs`. Run `node tools/build.js` after editing `src/` |
+| `test/` | Tests that run the built file against a fake Sheet and click through the app in a headless browser |
 
 ## Before the workshop
 
@@ -69,6 +53,7 @@ To reuse the app, use **File > Make a copy** to archive this year's Sheet, then 
 ## Running the tests
 
 ```
+node tools/build.js               # rebuild apps-script/Code.gs from src/
 node test/server.test.js          # server logic with 13 simulated teams
 NODE_PATH=$(npm root -g) node test/ui.test.js   # clicks through the phone app and instructor page (needs Playwright)
 ```

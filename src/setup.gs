@@ -59,6 +59,12 @@ var SETUP = {
     }, []))
 };
 
+/** Shows a message in the Sheet, or in the execution log when run from the script editor. */
+function notify_(msg) {
+  Logger.log(msg);
+  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* run from the editor: the log shows it */ }
+}
+
 function setupWorkshop() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var made = [];
@@ -78,9 +84,11 @@ function setupWorkshop() {
   }
   var def = ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
-  SpreadsheetApp.getUi().alert(made.length
-    ? 'Created tabs: ' + made.join(', ') + '.\n\nNext: Deploy > New deployment > Web app (see the README).'
-    : 'All tabs were already there. Nothing was changed.');
+  notify_((made.length
+    ? 'Done! Created tabs: ' + made.join(', ') + '.'
+    : 'All tabs were already there. Nothing was changed.') +
+    '\n\nInstructor passcode: ' + readConfig_().passcode + ' (also in the Config tab).' +
+    '\nNext: Deploy > New deployment > Web app (see the setup guide).');
 }
 
 /** Creates a tab with rows if it is missing or empty. Returns true if it wrote anything. */

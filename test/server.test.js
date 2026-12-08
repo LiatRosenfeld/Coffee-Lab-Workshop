@@ -4,9 +4,21 @@ const { load } = require('./gas-mock');
 
 const { ctx: g, sheets, alerts } = load();
 g.setupWorkshop();
-assert.ok(alerts[0].startsWith('Created tabs'), 'setup reports created tabs');
+assert.ok(alerts[0].startsWith('Done! Created tabs'), 'setup reports created tabs');
 const pass = g.readConfig_().passcode;
 assert.match(pass, /^\d{6}$/, 'random passcode set');
+
+assert.ok(alerts[0].includes('Instructor passcode: ' + pass));
+// Both pages are served from the single file.
+assert.ok(g.doGet({ parameter: {} }).html.includes('Join my team'));
+assert.ok(g.doGet({ parameter: { view: 'instructor' } }).html.includes('instructor passcode'));
+// Setup also works when run from the script editor (no Sheet UI there).
+{
+  const { ctx: g2, sheets: s2 } = load();
+  g2.SpreadsheetApp.getUi = () => { throw new Error('Cannot call SpreadsheetApp.getUi() from this context.'); };
+  g2.setupWorkshop();
+  assert.strictEqual(s2.Teams.getLastRow(), 17);
+}
 
 // Setup is safe to run twice.
 g.setupWorkshop();

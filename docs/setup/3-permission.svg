@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360" font-family="Arial, Helvetica, sans-serif">
+  <rect width="800" height="360" fill="#f1f3f4" stroke="#dadce0"/>
+  <g>
+    <rect x="16" y="16" width="240" height="250" rx="8" fill="#fff" stroke="#dadce0"/>
+    <text x="32" y="46" font-size="14" fill="#202124" font-weight="bold">Authorization required</text>
+    <text x="32" y="74" font-size="12" fill="#5f6368">This project needs your</text><text x="32" y="90" font-size="12" fill="#5f6368">permission to access your data.</text>
+    <rect x="96" y="208" width="144" height="32" rx="4" fill="#fce8b2" stroke="#e8a317"/><text x="168" y="229" font-size="13" fill="#202124" text-anchor="middle" font-weight="bold">Review permissions</text>
+    <circle cx="240" cy="208" r="13" fill="#d93025"/><text x="240" y="213" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+  </g>
+  <g>
+    <rect x="280" y="16" width="240" height="250" rx="8" fill="#fff" stroke="#dadce0"/>
+    <text x="296" y="46" font-size="14" fill="#202124" font-weight="bold">Choose an account</text>
+    <rect x="290" y="64" width="220" height="44" rx="6" fill="#fce8b2" stroke="#e8a317"/>
+    <circle cx="312" cy="86" r="12" fill="#6b4f3a"/><text x="312" y="91" font-size="12" fill="#fff" text-anchor="middle">S</text>
+    <text x="332" y="91" font-size="12" fill="#202124">sjsucoffeelab@gmail.com</text>
+    <text x="296" y="140" font-size="14" fill="#202124" font-weight="bold">Google hasn't verified</text><text x="296" y="158" font-size="14" fill="#202124" font-weight="bold">this app</text>
+    <rect x="296" y="208" width="80" height="30" rx="4" fill="#fce8b2" stroke="#e8a317"/><text x="336" y="228" font-size="13" fill="#1a73e8" text-anchor="middle" font-weight="bold">Advanced</text>
+    <text x="296" y="256" font-size="12" fill="#1a73e8" text-decoration="underline">Go to Untitled project (unsafe)</text>
+    <circle cx="510" cy="64" r="13" fill="#d93025"/><text x="510" y="69" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+    <circle cx="376" cy="208" r="13" fill="#d93025"/><text x="376" y="213" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+  </g>
+  <g>
+    <rect x="544" y="16" width="240" height="250" rx="8" fill="#fff" stroke="#dadce0"/>
+    <text x="560" y="46" font-size="14" fill="#202124" font-weight="bold">Untitled project wants</text><text x="560" y="64" font-size="14" fill="#202124" font-weight="bold">access to your account</text>
+    <text x="560" y="96" font-size="12" fill="#5f6368">See, edit, create and delete</text><text x="560" y="112" font-size="12" fill="#5f6368">your spreadsheets</text>
+    <rect x="690" y="208" width="80" height="32" rx="4" fill="#1a73e8"/><text x="730" y="229" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">Allow</text>
+    <circle cx="770" cy="208" r="13" fill="#d93025"/><text x="770" y="213" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">4</text>
+  </g>
+  <text x="24" y="298" font-size="15" fill="#202124">1. Review permissions.   2. Pick sjsucoffeelab@gmail.com.   3. Advanced, then "Go to … (unsafe)".   4. Allow.</text>
+  <text x="24" y="322" font-size="14" fill="#5f6368">The warning appears for any script Google hasn't reviewed, including your own. You only do this once.</text>
+  <text x="24" y="346" font-size="12" fill="#80868b">Illustration. Your screen may look slightly different.</text>
+</svg>

@@ -41,11 +41,16 @@ function load() {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({ alert: (m) => alerts.push(m), createMenu: () => ({ addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    HtmlService: {},
+    Logger: { log: () => {} },
+    HtmlService: {
+      XFrameOptionsMode: { DEFAULT: 'DEFAULT' },
+      createHtmlOutput: (html) => { const o = { html, title: '', setTitle(t) { o.title = t; return o; }, addMetaTag() { return o; }, setXFrameOptionsMode() { return o; } }; return o; }
+    },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }) }
   };
   vm.createContext(ctx);
-  for (const f of ['Code.gs', 'Setup.gs']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8'), ctx, { filename: f });
+  // Test the exact single file people paste into Apps Script.
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
   return { ctx, sheets, alerts };
 }
 

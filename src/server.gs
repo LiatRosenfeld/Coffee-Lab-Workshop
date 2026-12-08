@@ -1,0 +1,433 @@
+/**
+ * Coffee Lab Experience: workshop web app (server side).
+ *
+ * This script is bound to the workshop Google Sheet. It serves the phone app
+ * (Index.html) and the instructor page (Instructor.html), and reads and writes
+ * the Sheet's tabs. Tabs and their headers are created by setupWorkshop() in
+ * Setup.gs.
+ */
+
+var TAB = {
+  CONFIG: 'Config',
+  ROUNDS: 'Rounds',
+  GROUPS: 'Groups',
+  SETTINGS: 'Settings',
+  TEAMS: 'Teams',
+  MEASUREMENTS: 'Measurements',
+  TASTING: 'Tasting',
+  REFLECTIONS: 'Reflections',
+  BREWOFF: 'BrewOff',
+  RANKINGS: 'Rankings'
+};
+
+var CATEGORIES = ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'];
+
+var HEADERS = {
+  Measurements: ['Saved at', 'Team', 'Group', 'Round', 'Setting', 'TDS (%)', 'Brew mass (g)', 'Dose (g)', 'PE (%)', 'Brew time', 'Water temp (C)', 'Saved by'],
+  Tasting: ['Saved at', 'Taster', 'Team', 'Taster group', 'Round', 'Group tasted', 'Setting tasted', 'TDS (%)'].concat(CATEGORIES).concat(['Total', 'Notes']),
+  Reflections: ['Saved at', 'Name', 'Team', 'Round', 'Question', 'Answer'],
+  BrewOff: ['Saved at', 'Name', 'Team', 'Equipment', 'Grind', 'Filter', 'Dose (g)', 'Water (g)', 'Temp (C)', 'Time (min)', 'Roast', 'Why', 'TDS (%)', 'Brew mass (g)', 'PE (%)', 'Blind votes', 'Final ranking', 'Next time'],
+  Rankings: ['Round', 'Rank', 'Group', 'Setting', 'Votes'].concat(CATEGORIES.map(function (c) { return c + ' avg'; })).concat(['Total avg (of 60)', 'Total sum', 'Computed at'])
+};
+
+/* ---------- Web entry ---------- */
+
+function doGet(e) {
+  var view = (e && e.parameter && e.parameter.view) || '';
+  var file = view === 'instructor' ? 'Instructor' : 'Index';
+  var cfg = readConfig_();
+  return HtmlService.createHtmlOutput(PAGE_HTML[file])
+    .setTitle(cfg.workshopName || 'Coffee Lab')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+/* ---------- Sheet helpers ---------- */
+
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+
+function sheet_(name) {
+  var sh = ss_().getSheetByName(name);
+  if (!sh) throw new Error('The Sheet has no "' + name + '" tab. Run Coffee Lab > Set up workshop tabs.');
+  return sh;
+}
+
+/** Reads a tab into an array of objects keyed by its header row. */
+function readTable_(name) {
+  var values = sheet_(name).getDataRange().getValues();
+  if (values.length < 2) return [];
+  var head = values[0].map(function (h) { return String(h).trim(); });
+  var out = [];
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r];
+    if (row.join('') === '') continue;
+    var o = { _row: r + 1 };
+    for (var c = 0; c < head.length; c++) if (head[c]) o[head[c]] = row[c];
+    out.push(o);
+  }
+  return out;
+}
+
+function appendRow_(name, obj) {
+  var sh = sheet_(name);
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
+}
+
+function bool_(v) { return v === true || String(v).trim().toUpperCase() === 'TRUE' || String(v).trim().toUpperCase() === 'YES'; }
+function norm_(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+function num_(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+function round1_(n) { return Math.round(n * 10) / 10; }
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* ---------- Config ---------- */
+
+function readConfig_() {
+  var cfg = { workshopName: 'The Coffee Lab Experience', passcode: '', savingOpen: true };
+  try {
+    readTable_(TAB.CONFIG).forEach(function (r) {
+      var k = norm_(r['Setting']);
+      if (k === 'workshop name') cfg.workshopName = String(r['Value']);
+      if (k === 'instructor passcode') cfg.passcode = String(r['Value']).trim();
+      if (k === 'saving open') cfg.savingOpen = bool_(r['Value']);
+    });
+  } catch (err) { /* tabs not set up yet */ }
+  return cfg;
+}
+
+function readRounds_() {
+  return readTable_(TAB.ROUNDS).map(function (r) {
+    return {
+      round: Number(r['Round']),
+      title: String(r['Title']),
+      variable: String(r['Variable']),
+      science: String(r['Science']),
+      recipe: String(r['Recipe']).split('\n').filter(String),
+      dose: num_(r['Dose (g)']),
+      waterTemp: num_(r['Water temp (C)']),
+      open: bool_(r['Open']),
+      revealed: bool_(r['Results revealed']),
+      _row: r._row
+    };
+  }).sort(function (a, b) { return a.round - b.round; });
+}
+
+/** Groups with their per-round settings: {A: {color, rounds: {1: {setting, timer}}}} */
+function readGroups_() {
+  var groups = {};
+  readTable_(TAB.GROUPS).forEach(function (r) {
+    var g = String(r['Group']).trim().toUpperCase();
+    if (g) groups[g] = { id: g, color: String(r['Color'] || '#6b4f3a'), rounds: {} };
+  });
+  readTable_(TAB.SETTINGS).forEach(function (r) {
+    var g = String(r['Group']).trim().toUpperCase();
+    if (!groups[g]) return;
+    groups[g].rounds[Number(r['Round'])] = { setting: String(r['Setting']), timer: num_(r['Timer (s)']) || 0 };
+  });
+  return groups;
+}
+
+function readTeams_() {
+  var teams = {};
+  readTable_(TAB.TEAMS).forEach(function (r) {
+    var t = String(r['Team']).trim().toUpperCase();
+    if (t) teams[t] = String(r['Group']).trim().toUpperCase();
+  });
+  return teams;
+}
+
+/** Everything the phone needs that is not anyone's data. */
+function getWorkshop() {
+  var cfg = readConfig_();
+  return {
+    workshopName: cfg.workshopName,
+    savingOpen: cfg.savingOpen,
+    categories: CATEGORIES,
+    rounds: readRounds_().map(function (r) { delete r._row; return r; }),
+    groups: readGroups_()
+  };
+}
+
+/* ---------- Participant API ---------- */
+
+function teamGroup_(team) {
+  var t = String(team || '').trim().toUpperCase();
+  var g = readTeams_()[t];
+  if (!g) throw new Error('Team code "' + t + '" is not on the list. Check the card on your table.');
+  return { team: t, group: g };
+}
+
+function requireName_(name) {
+  var n = String(name || '').trim().replace(/\s+/g, ' ');
+  if (n.length < 2) throw new Error('Please type your name.');
+  if (n.length > 60) n = n.slice(0, 60);
+  return n;
+}
+
+function requireOpen_(round) {
+  var cfg = readConfig_();
+  if (!cfg.savingOpen) throw new Error('Saving is closed for this workshop.');
+  var r = readRounds_().filter(function (x) { return x.round === Number(round); })[0];
+  if (!r) throw new Error('Unknown round ' + round + '.');
+  if (!r.open) throw new Error('Round ' + round + ' is not open yet. Your instructor will open it.');
+  return r;
+}
+
+function join(team, name) {
+  var tg = teamGroup_(team);
+  requireName_(name);
+  return tg;
+}
+
+/** The team's own measurements, this person's tastings, reflections and brew-off, and revealed rankings. */
+function getMyState(team, name) {
+  var tg = teamGroup_(team);
+  var me = norm_(name);
+  var meas = {};
+  readTable_(TAB.MEASUREMENTS).forEach(function (r) {
+    if (String(r['Team']).toUpperCase() !== tg.team) return;
+    meas[Number(r['Round'])] = {
+      tds: r['TDS (%)'], mass: r['Brew mass (g)'], pe: r['PE (%)'],
+      brewTime: String(r['Brew time']), waterTemp: r['Water temp (C)'], savedBy: String(r['Saved by']),
+      savedAt: stamp_(r['Saved at'])
+    };
+  });
+  var tast = {};
+  readTable_(TAB.TASTING).forEach(function (r) {
+    if (String(r['Team']).toUpperCase() !== tg.team || norm_(r['Taster']) !== me) return;
+    var key = Number(r['Round']) + ':' + String(r['Group tasted']).toUpperCase();
+    var scores = {};
+    CATEGORIES.forEach(function (c) { scores[c] = Number(r[c]); });
+    tast[key] = { tds: r['TDS (%)'], scores: scores, notes: String(r['Notes']), savedAt: stamp_(r['Saved at']) };
+  });
+  var refl = {};
+  readTable_(TAB.REFLECTIONS).forEach(function (r) {
+    if (String(r['Team']).toUpperCase() !== tg.team || norm_(r['Name']) !== me) return;
+    refl[String(r['Round']) + ':' + String(r['Question'])] = String(r['Answer']);
+  });
+  var brew = null;
+  readTable_(TAB.BREWOFF).forEach(function (r) {
+    if (String(r['Team']).toUpperCase() !== tg.team || norm_(r['Name']) !== me) return;
+    brew = {};
+    HEADERS.BrewOff.slice(3).forEach(function (h) { brew[h] = r[h] instanceof Date ? '' : String(r[h]); });
+  });
+  return { team: tg.team, group: tg.group, measurements: meas, tastings: tast, reflections: refl, brewOff: brew, rankings: getRevealedRankings() };
+}
+
+function stamp_(d) { return d instanceof Date ? d.getTime() : null; }
+
+function saveMeasurement(team, name, round, data) {
+  var tg = teamGroup_(team);
+  var who = requireName_(name);
+  var r = requireOpen_(round);
+  var tds = num_(data.tds), mass = num_(data.mass);
+  if (tds === null || tds <= 0 || tds > 5) throw new Error('TDS should be a number like 1.30.');
+  if (mass === null || mass <= 0 || mass > 1000) throw new Error('Brew mass should be in grams, like 210.');
+  var pe = r.dose ? round1_(tds * mass / r.dose) : '';
+  var groups = readGroups_();
+  var setting = ((groups[tg.group] || {}).rounds || {})[r.round];
+  return withLock_(function () {
+    appendRow_(TAB.MEASUREMENTS, {
+      'Saved at': new Date(), 'Team': tg.team, 'Group': tg.group, 'Round': r.round,
+      'Setting': setting ? setting.setting : '', 'TDS (%)': tds, 'Brew mass (g)': mass, 'Dose (g)': r.dose,
+      'PE (%)': pe, 'Brew time': String(data.brewTime || '').slice(0, 20), 'Water temp (C)': num_(data.waterTemp) === null ? '' : num_(data.waterTemp),
+      'Saved by': who
+    });
+    return { pe: pe, savedAt: Date.now() };
+  });
+}
+
+function saveTasting(team, name, round, groupTasted, data) {
+  var tg = teamGroup_(team);
+  var who = requireName_(name);
+  var r = requireOpen_(round);
+  var g = String(groupTasted || '').trim().toUpperCase();
+  var groups = readGroups_();
+  if (!groups[g]) throw new Error('Unknown group ' + g + '.');
+  var row = {
+    'Saved at': new Date(), 'Taster': who, 'Team': tg.team, 'Taster group': tg.group, 'Round': r.round,
+    'Group tasted': g, 'Setting tasted': (groups[g].rounds[r.round] || {}).setting || '',
+    'TDS (%)': num_(data.tds) === null ? '' : num_(data.tds), 'Notes': String(data.notes || '').slice(0, 1000)
+  };
+  var total = 0;
+  CATEGORIES.forEach(function (c) {
+    var v = Math.round(Number((data.scores || {})[c]));
+    if (!(v >= 1 && v <= 10)) throw new Error('Rate ' + c.toLowerCase() + ' from 1 to 10.');
+    row[c] = v; total += v;
+  });
+  row['Total'] = total;
+  return withLock_(function () { appendRow_(TAB.TASTING, row); return { total: total, savedAt: Date.now() }; });
+}
+
+function saveReflection(team, name, round, question, answer) {
+  var tg = teamGroup_(team);
+  var who = requireName_(name);
+  if (!readConfig_().savingOpen) throw new Error('Saving is closed for this workshop.');
+  return withLock_(function () {
+    appendRow_(TAB.REFLECTIONS, { 'Saved at': new Date(), 'Name': who, 'Team': tg.team, 'Round': String(round), 'Question': String(question).slice(0, 200), 'Answer': String(answer || '').slice(0, 2000) });
+    return { savedAt: Date.now() };
+  });
+}
+
+function saveBrewOff(team, name, data) {
+  var tg = teamGroup_(team);
+  var who = requireName_(name);
+  if (!readConfig_().savingOpen) throw new Error('Saving is closed for this workshop.');
+  var row = { 'Saved at': new Date(), 'Name': who, 'Team': tg.team };
+  HEADERS.BrewOff.slice(3).forEach(function (h) { row[h] = String((data || {})[h] || '').slice(0, 500); });
+  var tds = num_(row['TDS (%)']), mass = num_(row['Brew mass (g)']), dose = num_(row['Dose (g)']);
+  row['PE (%)'] = tds && mass && dose ? round1_(tds * mass / dose) : '';
+  return withLock_(function () { appendRow_(TAB.BREWOFF, row); return { pe: row['PE (%)'], savedAt: Date.now() }; });
+}
+
+/* ---------- Rankings ---------- */
+
+/** Averages every taster's latest card per group for one round, ranked by average total. */
+function computeRanking_(round, groups, tastingRows) {
+  var latest = {};
+  tastingRows.forEach(function (r) {
+    if (Number(r['Round']) !== Number(round)) return;
+    var key = norm_(r['Taster']) + '|' + String(r['Team']).toUpperCase() + '|' + String(r['Group tasted']).toUpperCase();
+    var t = r['Saved at'] instanceof Date ? r['Saved at'].getTime() : r._row;
+    if (!latest[key] || latest[key].t <= t) latest[key] = { t: t, r: r };
+  });
+  var agg = {};
+  Object.keys(groups).forEach(function (g) {
+    agg[g] = { group: g, setting: (groups[g].rounds[round] || {}).setting || '', votes: 0, sums: {}, total: 0 };
+    CATEGORIES.forEach(function (c) { agg[g].sums[c] = 0; });
+  });
+  Object.keys(latest).forEach(function (k) {
+    var r = latest[k].r, g = String(r['Group tasted']).toUpperCase();
+    if (!agg[g]) return;
+    agg[g].votes++;
+    CATEGORIES.forEach(function (c) { var v = Number(r[c]) || 0; agg[g].sums[c] += v; agg[g].total += v; });
+  });
+  var list = Object.keys(agg).map(function (g) {
+    var a = agg[g], n = a.votes;
+    var avgs = {};
+    CATEGORIES.forEach(function (c) { avgs[c] = n ? round1_(a.sums[c] / n) : null; });
+    return { group: g, setting: a.setting, votes: n, averages: avgs, totalAvg: n ? round1_(a.total / n) : null, totalSum: a.total };
+  });
+  list.sort(function (a, b) { return (b.totalAvg || -1) - (a.totalAvg || -1) || a.group.localeCompare(b.group); });
+  var rank = 0, prev = null;
+  list.forEach(function (x, i) {
+    if (x.totalAvg === null) { x.rank = null; return; }
+    if (x.totalAvg !== prev) rank = i + 1;
+    x.rank = rank; prev = x.totalAvg;
+  });
+  return list;
+}
+
+/** Rankings for rounds the instructor has revealed, read from the Rankings tab. */
+function getRevealedRankings() {
+  var revealed = {};
+  readRounds_().forEach(function (r) { if (r.revealed) revealed[r.round] = true; });
+  var out = {};
+  readTable_(TAB.RANKINGS).forEach(function (r) {
+    var n = Number(r['Round']);
+    if (!revealed[n]) return;
+    var avgs = {};
+    CATEGORIES.forEach(function (c) { avgs[c] = r[c + ' avg'] === '' ? null : Number(r[c + ' avg']); });
+    (out[n] = out[n] || []).push({ rank: r['Rank'] === '' ? null : Number(r['Rank']), group: String(r['Group']), setting: String(r['Setting']), votes: Number(r['Votes']), averages: avgs, totalAvg: r['Total avg (of 60)'] === '' ? null : Number(r['Total avg (of 60)']) });
+  });
+  Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return (a.rank || 99) - (b.rank || 99); }); });
+  return out;
+}
+
+/** Light call the phones poll: which rounds are open and revealed, plus revealed rankings. */
+function getStatus() {
+  return {
+    rounds: readRounds_().map(function (r) { return { round: r.round, open: r.open, revealed: r.revealed }; }),
+    rankings: getRevealedRankings(),
+    savingOpen: readConfig_().savingOpen
+  };
+}
+
+function writeRanking_(round, list) {
+  var sh = sheet_(TAB.RANKINGS);
+  var values = sh.getDataRange().getValues();
+  for (var i = values.length - 1; i >= 1; i--) if (Number(values[i][0]) === Number(round)) sh.deleteRow(i + 1);
+  var now = new Date();
+  list.forEach(function (x) {
+    var row = { 'Round': Number(round), 'Rank': x.rank === null ? '' : x.rank, 'Group': x.group, 'Setting': x.setting, 'Votes': x.votes, 'Total avg (of 60)': x.totalAvg === null ? '' : x.totalAvg, 'Total sum': x.totalSum, 'Computed at': now };
+    CATEGORIES.forEach(function (c) { row[c + ' avg'] = x.averages[c] === null ? '' : x.averages[c]; });
+    appendRow_(TAB.RANKINGS, row);
+  });
+}
+
+/* ---------- Instructor API ---------- */
+
+function checkPass_(passcode) {
+  var cfg = readConfig_();
+  if (!cfg.passcode || String(passcode || '').trim() !== cfg.passcode) throw new Error('Wrong passcode.');
+}
+
+function instructorState(passcode) {
+  checkPass_(passcode);
+  var rounds = readRounds_();
+  var groups = readGroups_();
+  var teams = readTeams_();
+  var meas = readTable_(TAB.MEASUREMENTS);
+  var tast = readTable_(TAB.TASTING);
+  var status = {};
+  Object.keys(teams).forEach(function (t) { status[t] = { group: teams[t], rounds: {} }; });
+  rounds.forEach(function (r) {
+    Object.keys(status).forEach(function (t) { status[t].rounds[r.round] = { measured: false, pe: null, tasters: {} }; });
+  });
+  meas.forEach(function (m) {
+    var s = status[String(m['Team']).toUpperCase()];
+    var cell = s && s.rounds[Number(m['Round'])];
+    if (cell) { cell.measured = true; cell.pe = m['PE (%)']; cell.tds = m['TDS (%)']; }
+  });
+  tast.forEach(function (m) {
+    var s = status[String(m['Team']).toUpperCase()];
+    var cell = s && s.rounds[Number(m['Round'])];
+    if (cell) { var k = norm_(m['Taster']); (cell.tasters[k] = cell.tasters[k] || {})[String(m['Group tasted']).toUpperCase()] = true; }
+  });
+  Object.keys(status).forEach(function (t) {
+    Object.keys(status[t].rounds).forEach(function (n) {
+      var c = status[t].rounds[n];
+      var names = Object.keys(c.tasters);
+      c.tasterCount = names.length;
+      c.cardsDone = names.reduce(function (s, k) { return s + Object.keys(c.tasters[k]).length; }, 0);
+      delete c.tasters;
+    });
+  });
+  var live = {};
+  rounds.forEach(function (r) { live[r.round] = computeRanking_(r.round, groups, tast); });
+  return {
+    workshopName: readConfig_().workshopName,
+    rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
+    groups: groups, teams: status, liveRankings: live
+  };
+}
+
+function instructorSetRound(passcode, round, field, value) {
+  checkPass_(passcode);
+  var col = field === 'open' ? 'Open' : field === 'revealed' ? 'Results revealed' : null;
+  if (!col) throw new Error('Unknown setting.');
+  return withLock_(function () {
+    var sh = sheet_(TAB.ROUNDS);
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    var c = head.indexOf(col) + 1;
+    var r = readRounds_().filter(function (x) { return x.round === Number(round); })[0];
+    if (!r || !c) throw new Error('Round not found.');
+    if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, readGroups_(), readTable_(TAB.TASTING)));
+    sh.getRange(r._row, c).setValue(!!value);
+    return instructorState(passcode);
+  });
+}
+
+/** Recomputes a revealed round's ranking, e.g. after late cards come in. */
+function instructorRefreshRanking(passcode, round) {
+  checkPass_(passcode);
+  return withLock_(function () {
+    writeRanking_(Number(round), computeRanking_(Number(round), readGroups_(), readTable_(TAB.TASTING)));
+    return instructorState(passcode);
+  });
+}

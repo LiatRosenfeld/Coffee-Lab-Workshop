@@ -25,7 +25,7 @@ const { load } = require('./gas-mock');
     return JSON.parse(JSON.stringify(res === undefined ? null : res));
   });
   await page.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
-  const html = (f) => 'file://' + path.join(__dirname, '..', 'apps-script', f);
+  const html = (f) => 'file://' + path.join(__dirname, '..', 'src', f);
 
   await page.goto(html('Index.html'));
   await page.waitForSelector('#jName');
