@@ -1,0 +1,94 @@
+// Run: node test/server.test.js
+const assert = require('assert');
+const { load } = require('./gas-mock');
+
+const { ctx: g, sheets, alerts } = load();
+g.setupWorkshop();
+assert.ok(alerts[0].startsWith('Created tabs'), 'setup reports created tabs');
+const pass = g.readConfig_().passcode;
+assert.match(pass, /^\d{6}$/, 'random passcode set');
+
+// Setup is safe to run twice.
+g.setupWorkshop();
+assert.ok(alerts[1].startsWith('All tabs were already there'));
+
+const w = g.getWorkshop();
+assert.strictEqual(w.rounds.length, 4);
+assert.strictEqual(w.groups.C.rounds[2].setting, '8 minutes');
+assert.strictEqual(w.groups.C.rounds[2].timer, 480);
+assert.strictEqual(w.rounds[3].dose, 15);
+
+// Bad input is refused with a readable message.
+assert.throws(() => g.join('Z9', 'Pat'), /not on the list/);
+assert.throws(() => g.join('A1', ''), /type your name/);
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 1, { tds: 'abc', mass: 200 }), /TDS/);
+
+// 13 teams of 3 (A1-A4, B1-B3, C1-C3, D1-D3) run round 1.
+const teams = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2', 'D3'];
+const quality = { A: 5, B: 8, C: 6, D: 7 }; // what tasters give each group
+teams.forEach((t, i) => {
+  const r = g.saveMeasurement(t, `Person ${t}-1`, 1, { tds: 1.2 + i * 0.01, mass: 205, brewTime: '4:00', waterTemp: 94 });
+  assert.strictEqual(r.pe, Math.round((1.2 + i * 0.01) * 205 / 16 * 10) / 10);
+  for (let p = 1; p <= 3; p++) {
+    ['A', 'B', 'C', 'D'].forEach((grp) => {
+      const v = quality[grp];
+      const scores = { Fragrance: v, Acidity: v, Flavor: v, Body: v, Aftertaste: v, Balance: v };
+      g.saveTasting(t, `Person ${t}-${p}`, 1, grp, { tds: 1.3, scores, notes: 'ok' });
+    });
+  }
+});
+// One person changes their mind about group A: only their latest card counts.
+g.saveTasting('A1', 'person a1-1 ', 1, 'A', { tds: 1.3, scores: { Fragrance: 10, Acidity: 10, Flavor: 10, Body: 10, Aftertaste: 10, Balance: 10 }, notes: 'better' });
+
+// Privacy: a team sees only its own measurements and its own person's cards.
+const st = g.getMyState('B2', 'Person B2-1');
+assert.strictEqual(Object.keys(st.measurements).join(), '1');
+assert.strictEqual(Object.keys(st.tastings).length, 4);
+assert.strictEqual(Object.keys(st.rankings).length, 0, 'nothing revealed yet');
+assert.strictEqual(Object.keys(g.getStatus().rankings).length, 0);
+
+// Instructor: wrong passcode refused; live ranking visible to instructor only.
+assert.throws(() => g.instructorState('000000x'), /Wrong passcode/);
+let ins = g.instructorState(pass);
+const live = ins.liveRankings[1];
+assert.strictEqual(live[0].group, 'B');
+assert.strictEqual(live[0].votes, 39);
+assert.strictEqual(live[0].totalAvg, 48);
+const a = live.find((x) => x.group === 'A');
+assert.strictEqual(a.votes, 39, 'the changed card replaced, not added');
+assert.strictEqual(a.totalAvg, Math.round((38 * 30 + 60) / 39 * 10) / 10);
+assert.strictEqual(ins.teams.C2.rounds[1].tasterCount, 3);
+assert.strictEqual(ins.teams.C2.rounds[1].cardsDone, 12);
+assert.strictEqual(ins.teams.A4.rounds[2].measured, false);
+
+// Reveal round 1: phones now get the ranking.
+ins = g.instructorSetRound(pass, 1, 'revealed', true);
+const rk = g.getStatus().rankings[1];
+assert.strictEqual(rk.map((x) => x.group).join(), 'B,D,C,A');
+assert.strictEqual(rk[0].rank, 1);
+assert.strictEqual(g.getMyState('D3', 'Person D3-2').rankings[1].length, 4);
+
+// Closing a round blocks saves.
+g.instructorSetRound(pass, 2, 'open', false);
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
+g.instructorSetRound(pass, 2, 'open', true);
+
+// Round 4 uses the AeroPress dose (15 g).
+assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
+
+// Reflections and brew-off round-trip.
+g.saveReflection('A1', 'Pat', 1, 'pattern', 'Finer grind, more extraction');
+g.saveBrewOff('A1', 'Pat', { Equipment: 'AeroPress', 'Dose (g)': '15', 'TDS (%)': '1.4', 'Brew mass (g)': '190' });
+const pat = g.getMyState('A1', 'pat');
+assert.strictEqual(pat.reflections['1:pattern'], 'Finer grind, more extraction');
+assert.strictEqual(pat.brewOff.Equipment, 'AeroPress');
+assert.strictEqual(pat.brewOff['PE (%)'], '17.7');
+
+// Clearing results keeps setup and hides rankings.
+g.SpreadsheetApp.getUi = () => ({ alert: () => 'OK', ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 'OK' } });
+g.clearResults();
+assert.strictEqual(sheets.Tasting.getLastRow(), 1);
+assert.strictEqual(g.getStatus().rounds[0].revealed, false);
+assert.strictEqual(sheets.Teams.getLastRow(), 17);
+
+console.log('All server tests passed.');
