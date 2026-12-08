@@ -113,7 +113,8 @@ assert.strictEqual(g.join('B4', 'Pat').group, 'B');
 assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
-assert.ok(cards.url.endsWith('/exec'));
+assert.strictEqual(cards.url, g.APP_URL, 'cards use the fixed app link');
+assert.ok(g.instructorUrl_().startsWith(g.APP_URL + '?view=instructor&k='), 'instructor link uses the fixed app link');
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
 g.instructorSetTeamCounts(key, { A: 4, B: 4, C: 4, D: 4 });
 

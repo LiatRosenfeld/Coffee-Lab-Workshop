@@ -32,6 +32,16 @@ var HEADERS = {
 
 /* ---------- Web entry ---------- */
 
+// The web app's fixed link (the one in the QR codes). ScriptApp.getService().getUrl() can return a
+// link that doesn't work when it runs from the Sheet menu, so the real link is kept here.
+// If you set the app up again with a new deployment, put its /exec link here (or leave it empty to auto-detect).
+var APP_URL = 'https://script.google.com/macros/s/AKfycbwopgP2GzWvDryJv9EX8Tg-oKq66Ec5RDZZTYIgxT9iCv38S0K3BaM8vWJUucIuX2LPXg/exec';
+
+function appUrl_() {
+  if (APP_URL) return APP_URL;
+  try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+}
+
 function doGet(e) {
   var view = (e && e.parameter && e.parameter.view) || '';
   var file = view === 'cards' ? 'Cards' : 'Index';
@@ -403,8 +413,7 @@ function checkKey_(k) {
 
 /** The full instructor link, with its key. */
 function instructorUrl_() {
-  var url = '';
-  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+  var url = appUrl_();
   return url ? url + '?view=instructor&k=' + instructorKey_() : '';
 }
 
@@ -444,7 +453,7 @@ function instructorState(key) {
   return {
     workshopName: readConfig_().workshopName,
     teamCounts: teamCounts_(groups, teams),
-    url: (function () { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } })(),
+    url: appUrl_(),
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
     groups: groups, teams: status, liveRankings: live
   };
@@ -508,10 +517,8 @@ function getCardsData() {
   var cfg = readConfig_();
   var groups = readGroups_();
   var teams = readTeams_();
-  var url = '';
-  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { /* not deployed */ }
   return {
-    url: url,
+    url: appUrl_(),
     workshopName: cfg.workshopName,
     rounds: readRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
     groups: groups,

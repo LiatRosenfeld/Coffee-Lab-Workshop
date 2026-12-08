@@ -96,7 +96,7 @@ function ensureTab_(ss, name, rows) {
 }
 
 function showLinks() {
-  var url = ScriptApp.getService().getUrl();
+  var url = appUrl_();
   var html = url
     ? '<p style="font-family:sans-serif">Participant app (put this in the QR code):<br><a target="_blank" href="' + url + '">' + url + '</a></p>' +
       '<p style="font-family:sans-serif">Instructor page (keep this link to yourself):<br><a target="_blank" href="' + instructorUrl_() + '">' + instructorUrl_() + '</a></p>'
