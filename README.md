@@ -22,7 +22,7 @@ It runs entirely on one Google account and costs nothing. Google Apps Script hos
 | `src/server.gs` | Server: reads setup tabs, saves entries, computes rankings, instructor controls |
 | `src/setup.gs` | Sheet setup (`setupWorkshop`), the "Coffee Lab" menu, links, clearing results |
 | `src/Index.html` | The participant phone app |
-| `src/Instructor.html` | The instructor page (passcode protected) |
+| `src/Instructor.html` | The instructor page (no passcode; keep the link to yourself) |
 | `src/Cards.html` | Printable table cards, one per team (`?view=cards`) |
 | `tools/build.js` | Combines `src/` into `apps-script/Code.gs`. Run `node tools/build.js` after editing `src/` |
 | `test/` | Tests that run the built file against a fake Sheet and click through the app in a headless browser |
@@ -31,13 +31,13 @@ It runs entirely on one Google account and costs nothing. Google Apps Script hos
 
 - **Teams per group:** set them on the instructor page (Teams per group > Save teams). The setup starts with 4 teams per group (A1–D4). **Open printable table cards** on the same page prints one card per team, each with the QR code, the team code and that group's settings.
 - **Rounds, Groups and Settings tabs:** these hold each round's text, recipe and dose, and each group's setting and timer for each round, copied from the workbooks. Edit them to change the experiment. The app picks up changes the next time a page loads.
-- **Config tab:** the workshop name, the instructor passcode, and **Saving open** (set it to FALSE after the workshop to stop new entries).
+- **Config tab:** the workshop name and **Saving open** (set it to FALSE after the workshop to stop new entries).
 - **Stations:** put each group's TDS reading on a card or whiteboard at its station so tasters can copy it.
 - Do a test run on the lab Wi-Fi with two phones.
 
 ## During the workshop
 
-Open the instructor link on a laptop or tablet and enter the passcode. For each round you can:
+Open the instructor link on a laptop or tablet. For each round you can:
 
 - **Close round / Open round:** a closed round can't be saved to. Every round starts open.
 - **Reveal ranking:** shows the ranking on everyone's phones. You see the live ranking before you reveal it.

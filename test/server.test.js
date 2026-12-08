@@ -5,13 +5,10 @@ const { load } = require('./gas-mock');
 const { ctx: g, sheets, alerts } = load();
 g.setupWorkshop();
 assert.ok(alerts[0].startsWith('Done! Created tabs'), 'setup reports created tabs');
-const pass = g.readConfig_().passcode;
-assert.match(pass, /^\d{6}$/, 'random passcode set');
 
-assert.ok(alerts[0].includes('Instructor passcode: ' + pass));
 // Both pages are served from the single file.
 assert.ok(g.doGet({ parameter: {} }).html.includes('Join my team'));
-assert.ok(g.doGet({ parameter: { view: 'instructor' } }).html.includes('instructor passcode'));
+assert.ok(g.doGet({ parameter: { view: 'instructor' } }).html.includes('Instructor view'));
 // Setup also works when run from the script editor (no Sheet UI there).
 {
   const { ctx: g2, sheets: s2 } = load();
@@ -59,9 +56,8 @@ assert.strictEqual(Object.keys(st.tastings).length, 4);
 assert.strictEqual(Object.keys(st.rankings).length, 0, 'nothing revealed yet');
 assert.strictEqual(Object.keys(g.getStatus().rankings).length, 0);
 
-// Instructor: wrong passcode refused; live ranking visible to instructor only.
-assert.throws(() => g.instructorState('000000x'), /Wrong passcode/);
-let ins = g.instructorState(pass);
+// Instructor: no passcode; live ranking visible to instructor only.
+let ins = g.instructorState();
 const live = ins.liveRankings[1];
 assert.strictEqual(live[0].group, 'B');
 assert.strictEqual(live[0].votes, 39);
@@ -74,16 +70,16 @@ assert.strictEqual(ins.teams.C2.rounds[1].cardsDone, 12);
 assert.strictEqual(ins.teams.A4.rounds[2].measured, false);
 
 // Reveal round 1: phones now get the ranking.
-ins = g.instructorSetRound(pass, 1, 'revealed', true);
+ins = g.instructorSetRound(1, 'revealed', true);
 const rk = g.getStatus().rankings[1];
 assert.strictEqual(rk.map((x) => x.group).join(), 'B,D,C,A');
 assert.strictEqual(rk[0].rank, 1);
 assert.strictEqual(g.getMyState('D3', 'Person D3-2').rankings[1].length, 4);
 
 // Closing a round blocks saves.
-g.instructorSetRound(pass, 2, 'open', false);
+g.instructorSetRound(2, 'open', false);
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
-g.instructorSetRound(pass, 2, 'open', true);
+g.instructorSetRound(2, 'open', true);
 
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
@@ -98,20 +94,19 @@ assert.strictEqual(pat.brewOff['PE (%)'], '17.7');
 
 // Instructor sets teams per group; saved results stay; removed codes can't join.
 const before = sheets.Measurements.getLastRow();
-ins = g.instructorSetTeamCounts(pass, { A: 3, B: 4, C: 3, D: 3 });
+ins = g.instructorSetTeamCounts({ A: 3, B: 4, C: 3, D: 3 });
 assert.strictEqual(ins.teamCounts.A, 3);
 assert.strictEqual(ins.teamCounts.B, 4);
 assert.strictEqual(Object.keys(ins.teams).length, 13);
 assert.strictEqual(sheets.Measurements.getLastRow(), before);
 assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
 assert.strictEqual(g.join('B4', 'Pat').group, 'B');
-assert.throws(() => g.instructorSetTeamCounts(pass, { A: 30 }), /between 0 and 20/);
-assert.throws(() => g.instructorSetTeamCounts('nope', { A: 3 }), /Wrong passcode/);
+assert.throws(() => g.instructorSetTeamCounts({ A: 30 }), /between 0 and 20/);
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
 assert.ok(cards.url.endsWith('/exec'));
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
-g.instructorSetTeamCounts(pass, { A: 4, B: 4, C: 4, D: 4 });
+g.instructorSetTeamCounts({ A: 4, B: 4, C: 4, D: 4 });
 
 // Clearing results keeps setup and hides rankings.
 g.SpreadsheetApp.getUi = () => ({ alert: () => 'OK', ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 'OK' } });

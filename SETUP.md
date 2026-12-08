@@ -40,7 +40,7 @@ Click **Extensions > Apps Script**. A new tab opens with a file called `Code.gs`
 3. Google says it hasn't verified the app. Click **Advanced**, then **Go to Untitled project (unsafe)**. This warning appears for any script Google hasn't reviewed, including your own.
 4. Click **Allow**.
 
-The script finishes running. The **Execution log** at the bottom says **Done! Created tabs** and shows the **instructor passcode**. Go back to the Sheet tab: it now has tabs for Config, Rounds, Groups, Settings, Teams and the results. The passcode is also in the Config tab.
+The script finishes running. The **Execution log** at the bottom says **Done! Created tabs**. Go back to the Sheet tab: it now has tabs for Config, Rounds, Groups, Settings, Teams and the results.
 
 ## Step 6. Publish the app
 
@@ -58,7 +58,7 @@ That URL is the participant app, and it goes in the QR code. The instructor page
 ## Step 7. Try it
 
 - Open the Web app URL on your phone. Join as team **A1** with any name, then save a measurement.
-- Open the instructor link on your computer and enter the passcode. Team A1 should show up.
+- Open the instructor link on your computer. Team A1 should show up.
 - In the Sheet, the Measurements tab should have a new row. Delete your test rows before the workshop.
 
 Send Claude the Web app URL and it will make the QR code and the table cards.

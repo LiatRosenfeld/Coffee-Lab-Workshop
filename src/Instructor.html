@@ -41,8 +41,6 @@ td.c{text-align:center}
 <body>
 <header><small>Instructor view</small><h1 id="title">Coffee Lab</h1><small id="updated"></small></header>
 <main>
-  <form class="card" id="login"><h2>Enter the instructor passcode</h2><p class="muted">It's in the Config tab of the workshop Sheet.</p>
-    <div class="btns"><input id="pass" inputmode="numeric" autocomplete="off" aria-label="Passcode"><button class="btn" type="submit">Open</button></div><p class="err" id="loginErr"></p></form>
   <div id="app" class="hide" style="display:flex;flex-direction:column;gap:18px"></div>
 </main>
 <script>
@@ -56,20 +54,17 @@ function call(fn, ...args) {
     else reject(new Error('Not connected.'));
   });
 }
-let pass = '';
-try { pass = sessionStorage.getItem('coffeelab:pass') || ''; } catch (e) {}
 let S = null, busy = false, dirty = false;
 
 async function load() {
-  try { S = await call('instructorState', pass); try { sessionStorage.setItem('coffeelab:pass', pass); } catch (e) {} $('#login').classList.add('hide'); $('#app').classList.remove('hide'); render(); }
-  catch (e) { $('#login').classList.remove('hide'); $('#app').classList.add('hide'); if (pass) $('#loginErr').textContent = e.message; }
+  try { S = await call('instructorState'); $('#app').classList.remove('hide'); render(); }
+  catch (e) { $('#app').classList.remove('hide'); $('#app').innerHTML = '<div class="card"><p class="err">' + esc(e.message) + '</p></div>'; setTimeout(load, 5000); }
 }
-$('#login').addEventListener('submit', (e) => { e.preventDefault(); pass = $('#pass').value.trim(); load(); });
 
 async function act(fn, ...args) {
   if (busy) return; busy = true;
   document.querySelectorAll('#app .btn').forEach((b) => b.disabled = true);
-  try { S = await call(fn, pass, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
+  try { S = await call(fn, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
 }
 function alertBox(m) { const el = $('#msg'); if (el) el.textContent = m; }
 
@@ -121,8 +116,8 @@ function render() {
     else act('instructorSetRound', r, b.dataset.act, b.dataset.v === 'true');
   }));
 }
-setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState', pass).then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
-if (pass) load();
+setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState').then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
+load();
 }
 </script>
 </body>

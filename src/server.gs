@@ -88,12 +88,11 @@ function withLock_(fn) {
 /* ---------- Config ---------- */
 
 function readConfig_() {
-  var cfg = { workshopName: 'The Coffee Lab Experience', passcode: '', savingOpen: true };
+  var cfg = { workshopName: 'The Coffee Lab Experience', savingOpen: true };
   try {
     readTable_(TAB.CONFIG).forEach(function (r) {
       var k = norm_(r['Setting']);
       if (k === 'workshop name') cfg.workshopName = String(r['Value']);
-      if (k === 'instructor passcode') cfg.passcode = String(r['Value']).trim();
       if (k === 'saving open') cfg.savingOpen = bool_(r['Value']);
     });
   } catch (err) { /* tabs not set up yet */ }
@@ -362,13 +361,7 @@ function writeRanking_(round, list) {
 
 /* ---------- Instructor API ---------- */
 
-function checkPass_(passcode) {
-  var cfg = readConfig_();
-  if (!cfg.passcode || String(passcode || '').trim() !== cfg.passcode) throw new Error('Wrong passcode.');
-}
-
-function instructorState(passcode) {
-  checkPass_(passcode);
+function instructorState() {
   var rounds = readRounds_();
   var groups = readGroups_();
   var teams = readTeams_();
@@ -409,8 +402,7 @@ function instructorState(passcode) {
   };
 }
 
-function instructorSetRound(passcode, round, field, value) {
-  checkPass_(passcode);
+function instructorSetRound(round, field, value) {
   var col = field === 'open' ? 'Open' : field === 'revealed' ? 'Results revealed' : null;
   if (!col) throw new Error('Unknown setting.');
   return withLock_(function () {
@@ -421,16 +413,15 @@ function instructorSetRound(passcode, round, field, value) {
     if (!r || !c) throw new Error('Round not found.');
     if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, readGroups_(), readTable_(TAB.TASTING)));
     sh.getRange(r._row, c).setValue(!!value);
-    return instructorState(passcode);
+    return instructorState();
   });
 }
 
 /** Recomputes a revealed round's ranking, e.g. after late cards come in. */
-function instructorRefreshRanking(passcode, round) {
-  checkPass_(passcode);
+function instructorRefreshRanking(round) {
   return withLock_(function () {
     writeRanking_(Number(round), computeRanking_(Number(round), readGroups_(), readTable_(TAB.TASTING)));
-    return instructorState(passcode);
+    return instructorState();
   });
 }
 
@@ -444,8 +435,7 @@ function teamCounts_(groups, teams) {
 }
 
 /** Rewrites the Teams tab so each group has teams 1..n (e.g. {A: 3, B: 4} gives A1-A3, B1-B4). Saved results are kept. */
-function instructorSetTeamCounts(passcode, counts) {
-  checkPass_(passcode);
+function instructorSetTeamCounts(counts) {
   var groups = readGroups_();
   var rows = [];
   Object.keys(groups).sort().forEach(function (g) {
@@ -458,7 +448,7 @@ function instructorSetTeamCounts(passcode, counts) {
     var sh = sheet_(TAB.TEAMS);
     if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
     sh.getRange(2, 1, rows.length, 2).setValues(rows);
-    return instructorState(passcode);
+    return instructorState();
   });
 }
 

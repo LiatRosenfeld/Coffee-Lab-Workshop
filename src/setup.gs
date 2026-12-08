@@ -19,7 +19,6 @@ var SETUP = {
   Config: [
     ['Setting', 'Value', 'Notes'],
     ['Workshop name', 'The Coffee Lab Experience', 'Shown at the top of the app'],
-    ['Instructor passcode', '', 'Filled in with a random code on setup; change it if you like'],
     ['Saving open', true, 'Set to FALSE after the workshop to stop new entries']
   ],
   Rounds: [
@@ -74,21 +73,12 @@ function setupWorkshop() {
   ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'].forEach(function (name) {
     if (ensureTab_(ss, name, [HEADERS[name]])) made.push(name);
   });
-  // Random 6-digit instructor passcode if none is set.
-  var cfg = ss.getSheetByName('Config');
-  var vals = cfg.getRange(1, 1, cfg.getLastRow(), 2).getValues();
-  for (var i = 1; i < vals.length; i++) {
-    if (String(vals[i][0]).trim() === 'Instructor passcode' && !String(vals[i][1]).trim()) {
-      cfg.getRange(i + 1, 2).setValue(String(Math.floor(100000 + Math.random() * 900000)));
-    }
-  }
   var def = ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   notify_((made.length
     ? 'Done! Created tabs: ' + made.join(', ') + '.'
     : 'All tabs were already there. Nothing was changed.') +
-    '\n\nInstructor passcode: ' + readConfig_().passcode + ' (also in the Config tab).' +
-    '\nNext: Deploy > New deployment > Web app (see the setup guide).');
+    '\n\nNext: Deploy > New deployment > Web app (see the setup guide).');
 }
 
 /** Creates a tab with rows if it is missing or empty. Returns true if it wrote anything. */
@@ -106,11 +96,9 @@ function ensureTab_(ss, name, rows) {
 
 function showLinks() {
   var url = ScriptApp.getService().getUrl();
-  var cfg = readConfig_();
   var html = url
     ? '<p style="font-family:sans-serif">Participant app (put this in the QR code):<br><a target="_blank" href="' + url + '">' + url + '</a></p>' +
-      '<p style="font-family:sans-serif">Instructor page:<br><a target="_blank" href="' + url + '?view=instructor">' + url + '?view=instructor</a></p>' +
-      '<p style="font-family:sans-serif">Instructor passcode: <b>' + cfg.passcode + '</b></p>'
+      '<p style="font-family:sans-serif">Instructor page:<br><a target="_blank" href="' + url + '?view=instructor">' + url + '?view=instructor</a></p>'
     : '<p style="font-family:sans-serif">The app is not deployed yet. In the script editor choose Deploy &gt; New deployment &gt; Web app.</p>';
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(240), 'Coffee Lab links');
 }

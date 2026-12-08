@@ -7,7 +7,6 @@ const { load } = require('./gas-mock');
 (async () => {
   const { ctx: g } = load();
   g.setupWorkshop();
-  const pass = g.readConfig_().passcode;
   // Other teams' cards so the instructor page has data.
   ['B1', 'C1', 'D1'].forEach((t) => {
     g.saveMeasurement(t, 'Sam ' + t, 2, { tds: 1.35, mass: 205 });
@@ -65,7 +64,7 @@ const { load } = require('./gas-mock');
   await page.screenshot({ path: path.join(out, '5-results-hidden.png'), fullPage: true });
 
   // Instructor reveals; the phone picks it up on its next poll.
-  g.instructorSetRound(pass, 2, 'revealed', true);
+  g.instructorSetRound(2, 'revealed', true);
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.click('.tab[data-tab="taste"]');
   await page.click('.tab[data-tab="results"]');
@@ -91,8 +90,6 @@ const { load } = require('./gas-mock');
   await ins.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...args))));
   await ins.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
   await ins.goto(html('Instructor.html'));
-  await ins.fill('#pass', pass);
-  await ins.click('#login button');
   await ins.waitForSelector('.round');
   await ins.screenshot({ path: path.join(out, '9-instructor.png'), fullPage: true });
   // Change teams per group from the instructor page.
