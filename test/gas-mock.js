@@ -40,6 +40,7 @@ function load() {
   const ctx = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({ alert: (m) => alerts.push(m), createMenu: () => ({ addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }) }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => { const o = { text: t, setMimeType() { return o; } }; return o; } },
     Utilities: { getUuid: () => require('crypto').randomUUID() },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Logger: { log: () => {} },

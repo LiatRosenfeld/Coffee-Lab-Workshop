@@ -17,7 +17,7 @@ const insPage = g.doGet({ parameter: { view: 'instructor', k: key } }).html;
 assert.ok(insPage.includes('Instructor view') && insPage.includes(key) && !insPage.includes('__INSTRUCTOR_KEY__'), 'right key opens instructor page');
 assert.throws(() => g.instructorState('wrong-key-wrong-key'), /not valid/);
 assert.throws(() => g.instructorSetRound('', 1, 'open', false), /not valid/);
-assert.ok(g.instructorUrl_().endsWith('?view=instructor&k=' + key));
+assert.ok(g.instructorUrl_().endsWith('instructor.html?k=' + key));
 // Setup also works when run from the script editor (no Sheet UI there).
 {
   const { ctx: g2, sheets: s2 } = load();
@@ -113,8 +113,6 @@ assert.strictEqual(g.join('B4', 'Pat').group, 'B');
 assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
-assert.strictEqual(cards.url, g.APP_URL, 'cards use the fixed app link');
-assert.ok(g.instructorUrl_().startsWith(g.APP_URL + '?view=instructor&k='), 'instructor link uses the fixed app link');
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
 g.instructorSetTeamCounts(key, { A: 4, B: 4, C: 4, D: 4 });
 
@@ -125,4 +123,13 @@ assert.strictEqual(sheets.Tasting.getLastRow(), 1);
 assert.strictEqual(g.getStatus().rounds[0].revealed, false);
 assert.strictEqual(sheets.Teams.getLastRow(), 17);
 
+// JSON API used by the GitHub Pages copies.
+const api = (fn, args) => JSON.parse(g.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).text);
+assert.ok(api('getWorkshop', []).ok, 'API getWorkshop');
+assert.strictEqual(api('instructorState', ['wrong-key-wrong-key']).ok, false, 'API checks instructor key');
+assert.ok(api('instructorState', [key]).ok, 'API instructor with key');
+assert.match(api('setupWorkshop', []).error, /Unknown request/, 'API refuses other functions');
+assert.match(api('readConfig_', []).error, /Unknown request/);
+assert.strictEqual(g.getCardsData().url, g.SITE_URL, 'QR codes use the hosted pages');
+assert.ok(g.instructorUrl_().startsWith(g.SITE_URL + 'instructor.html?k='));
 console.log('All server tests passed.');

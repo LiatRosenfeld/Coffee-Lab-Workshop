@@ -107,7 +107,8 @@ function call(fn, ...args) {
       google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args);
     } else if (window.__mock) {
       Promise.resolve().then(() => window.__mock[fn](...args)).then(resolve, reject);
-    } else reject(new Error('Not connected.'));
+    } else if (window.API_URL) fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then((r) => r.json()).then((d) => d.ok ? resolve(d.result) : reject(new Error(d.error || 'Something went wrong.')), () => reject(new Error('Could not reach the lab. Check your connection and try again.')));
+    else reject(new Error('Not connected.'));
   });
 }
 

@@ -32,14 +32,28 @@ var HEADERS = {
 
 /* ---------- Web entry ---------- */
 
-// The web app's fixed link (the one in the QR codes). ScriptApp.getService().getUrl() can return a
-// link that doesn't work when it runs from the Sheet menu, so the real link is kept here.
+// The web app's fixed /exec link. The pages call it as a JSON API (see doPost).
+// ScriptApp.getService().getUrl() can return a dead link from the Sheet menu, so the real one is kept here.
 // If you set the app up again with a new deployment, put its /exec link here (or leave it empty to auto-detect).
 var APP_URL = 'https://script.google.com/macros/s/AKfycbwopgP2GzWvDryJv9EX8Tg-oKq66Ec5RDZZTYIgxT9iCv38S0K3BaM8vWJUucIuX2LPXg/exec';
+
+// Where the pages are hosted (GitHub Pages, built from docs/ by tools/build.js). This is the link in the QR codes.
+// Pages on script.google.com fail with "unable to open the file" for people signed in to several Google
+// accounts, so participants use these copies instead. Leave it empty to use the Apps Script pages.
+var SITE_URL = 'https://liatrosenfeld.github.io/Coffee-Lab-Workshop/';
 
 function appUrl_() {
   if (APP_URL) return APP_URL;
   try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; }
+}
+
+/** The participant link (the one in the QR codes). */
+function participantUrl_() { return SITE_URL || appUrl_(); }
+
+function cardsUrl_() {
+  if (SITE_URL) return SITE_URL + 'cards.html';
+  var url = appUrl_();
+  return url ? url + '?view=cards' : '';
 }
 
 function doGet(e) {
@@ -56,6 +70,30 @@ function doGet(e) {
     .setTitle(cfg.workshopName || 'Coffee Lab')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+/* ---------- JSON API for the hosted pages ---------- */
+
+function apiFunctions_() {
+  return { getWorkshop: getWorkshop, join: join, getMyState: getMyState, saveMeasurement: saveMeasurement,
+    saveTasting: saveTasting, saveReflection: saveReflection, saveBrewOff: saveBrewOff, getStatus: getStatus,
+    getCardsData: getCardsData, instructorState: instructorState, instructorSetRound: instructorSetRound,
+    instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts };
+}
+
+/** Body: {"fn": "getWorkshop", "args": [...]}. Answer: {"ok": true, "result": ...} or {"ok": false, "error": "..."}. */
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fns = apiFunctions_();
+    var fn = Object.prototype.hasOwnProperty.call(fns, req.fn) ? fns[req.fn] : null;
+    if (!fn) throw new Error('Unknown request.');
+    out = { ok: true, result: fn.apply(null, Array.isArray(req.args) ? req.args : []) };
+  } catch (err) {
+    out = { ok: false, error: (err && err.message) || String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /* ---------- Sheet helpers ---------- */
@@ -414,6 +452,7 @@ function checkKey_(k) {
 /** The full instructor link, with its key. */
 function instructorUrl_() {
   var url = appUrl_();
+  if (SITE_URL) return SITE_URL + 'instructor.html?k=' + instructorKey_();
   return url ? url + '?view=instructor&k=' + instructorKey_() : '';
 }
 
@@ -453,7 +492,8 @@ function instructorState(key) {
   return {
     workshopName: readConfig_().workshopName,
     teamCounts: teamCounts_(groups, teams),
-    url: appUrl_(),
+    url: participantUrl_(),
+    cardsUrl: cardsUrl_(),
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
     groups: groups, teams: status, liveRankings: live
   };
@@ -518,7 +558,8 @@ function getCardsData() {
   var groups = readGroups_();
   var teams = readTeams_();
   return {
-    url: appUrl_(),
+    url: participantUrl_(),
+    cardsUrl: cardsUrl_(),
     workshopName: cfg.workshopName,
     rounds: readRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
     groups: groups,

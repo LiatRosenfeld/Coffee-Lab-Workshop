@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.API_URL = "https://script.google.com/macros/s/AKfycbwopgP2GzWvDryJv9EX8Tg-oKq66Ec5RDZZTYIgxT9iCv38S0K3BaM8vWJUucIuX2LPXg/exec";</script>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee Lab instructor</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF7F1;--ink:#24160E;--soft:#5C4636;--line:#EADFD2;--brown:#2B1A12;--blue:#0055A2;--gold:#E5A823}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+header{background:var(--brown);color:#FBF7F1;padding:18px max(4vw,16px)}
+header small{color:#E9D9C4}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.muted{color:var(--soft);font-size:14px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px}
+.btn.gold{background:var(--gold);color:#1C110B}.btn.ghost{background:transparent;color:var(--blue);border:1.5px solid #B9CDE4}
+.btn:focus-visible{outline:3px solid #9EC3EA}
+.btn[disabled]{opacity:.5;pointer-events:none}
+input{font:inherit;height:48px;border-radius:12px;border:1.5px solid #D9CBBB;padding:0 12px;font-size:18px;width:220px;max-width:100%}
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.round{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.state{font-size:13px;padding:3px 9px;border-radius:999px;background:#F1E8DC;color:var(--soft);white-space:nowrap}
+.state.on{background:#D6EFE2;color:#1D5A3F}.state.rev{background:#DCE8F6;color:#003d75}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--soft);font-weight:500}
+td.c{text-align:center}
+.ok{color:#1D5A3F;font-weight:600}.no{color:#9A8573}
+.rk{display:grid;grid-template-columns:18px 66px minmax(40px,1fr) 40px 58px;gap:6px;align-items:center;font-size:14px;padding:4px 0}
+.meter{height:12px;border-radius:6px;background:#F4ECE2;position:relative;overflow:hidden}.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.hide{display:none!important}
+.err{color:#8A3018}
+</style>
+</head>
+<body>
+<header><small>Instructor view</small><h1 id="title">Coffee Lab</h1><small id="updated"></small></header>
+<main>
+  <div id="app" class="hide" style="display:flex;flex-direction:column;gap:18px"></div>
+</main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args);
+    else if (window.__mock) Promise.resolve().then(() => window.__mock[fn](...args)).then(resolve, reject);
+    else if (window.API_URL) fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then((r) => r.json()).then((d) => d.ok ? resolve(d.result) : reject(new Error(d.error || 'Something went wrong.')), () => reject(new Error('Could not reach the lab. Check your connection and try again.')));
+    else reject(new Error('Not connected.'));
+  });
+}
+const KEY = (() => { const k = '__INSTRUCTOR_KEY__'; return k.startsWith('__INSTRUCTOR') ? (new URLSearchParams(location.search).get('k') || '') : k; })();
+let S = null, busy = false, dirty = false;
+
+async function load() {
+  try { S = await call('instructorState', KEY); $('#app').classList.remove('hide'); render(); }
+  catch (e) { $('#app').classList.remove('hide'); $('#app').innerHTML = '<div class="card"><p class="err">' + esc(e.message) + '</p></div>'; setTimeout(load, 5000); }
+}
+
+async function act(fn, ...args) {
+  if (busy) return; busy = true;
+  document.querySelectorAll('#app .btn').forEach((b) => b.disabled = true);
+  try { S = await call(fn, KEY, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
+}
+function alertBox(m) { const el = $('#msg'); if (el) el.textContent = m; }
+
+function render() {
+  $('#title').textContent = S.workshopName;
+  $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · refreshes every 20 seconds';
+  const groups = Object.keys(S.groups).sort();
+  const teams = Object.keys(S.teams).sort();
+  const roundsHtml = S.rounds.map((r) => {
+    const live = S.liveRankings[r.round] || [];
+    const votes = live.reduce((s, x) => s + x.votes, 0);
+    return `<div class="round">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Round ${r.round}: ${esc(r.title)}</h3>
+        <span class="state ${r.revealed ? 'rev' : r.open ? 'on' : ''}">${r.revealed ? 'Revealed' : r.open ? 'Open' : 'Closed'}</span></div>
+      <div class="muted">${votes} tasting cards in</div>
+      ${live.map((x) => `<div class="rk"><b>${x.rank || '–'}</b><span>Group ${esc(x.group)}</span><div class="meter"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc((S.groups[x.group] || {}).color)}"></i></div><b style="text-align:right">${x.totalAvg == null ? '–' : x.totalAvg}</b><span class="muted" style="text-align:right">${x.votes} votes</span></div>`).join('')}
+      <div class="btns">
+        <button class="btn ${r.revealed ? 'ghost' : 'gold'}" type="button" data-act="revealed" data-r="${r.round}" data-v="${!r.revealed}">${r.revealed ? 'Hide ranking' : 'Reveal ranking'}</button>
+        ${r.revealed ? `<button class="btn ghost" type="button" data-act="refresh" data-r="${r.round}">Update with late cards</button>` : ''}
+        <button class="btn ghost" type="button" data-act="open" data-r="${r.round}" data-v="${!r.open}">${r.open ? 'Close round' : 'Open round'}</button>
+      </div></div>`;
+  }).join('');
+  const head = S.rounds.map((r) => `<th class="c">R${r.round} brew</th><th class="c">R${r.round} tasters · cards</th>`).join('');
+  const body = teams.map((t) => `<tr><td><b>${esc(t)}</b></td><td>${esc(S.teams[t].group)}</td>${S.rounds.map((r) => {
+    const c = S.teams[t].rounds[r.round] || {};
+    return `<td class="c ${c.measured ? 'ok' : 'no'}">${c.measured ? 'PE ' + esc(c.pe) : '–'}</td><td class="c ${c.cardsDone ? 'ok' : 'no'}">${c.tasterCount || 0} · ${c.cardsDone || 0}</td>`;
+  }).join('')}</tr>`).join('');
+  $('#app').innerHTML = `
+    <div class="card"><h2>Rounds</h2><p class="muted">Rankings below are live for you. Phones only see a round's ranking after you press Reveal. It appears on them within about 20 seconds.</p><p class="err" id="msg" style="margin:0"></p>
+      <div class="rounds">${roundsHtml}</div></div>
+    <div class="card"><h2>Who has saved</h2><p class="muted">Brew = the team's measurements (PE %). Tasters · cards = how many people on the team have rated, and how many group cards they saved in total (${groups.length} per person).</p>
+      <div class="scroll"><table><thead><tr><th>Team</th><th>Group</th>${head}</tr></thead><tbody>${body}</tbody></table></div></div>
+    <form class="card" id="teamsForm"><h2>Teams per group</h2>
+      <p class="muted">How many teams each group has today. Saving replaces the team list (for example 3 gives A1, A2, A3). Results already saved are kept. Reprint the table cards after a change.</p>
+      <div class="btns">${groups.map((g) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)">Group ${esc(g)}<input type="number" min="0" max="20" step="1" data-g="${esc(g)}" value="${esc(S.teamCounts[g])}" style="width:90px"></label>`).join('')}</div>
+      <div class="btns"><button class="btn" type="submit">Save teams</button>${S.cardsUrl ? `<a class="btn ghost" href="${esc(S.cardsUrl)}" target="_blank" rel="noopener">Open printable table cards</a>` : ''}</div></form>
+    <p class="muted">Everything is also in the Sheet: Measurements, Tasting, Reflections, BrewOff and Rankings tabs. Download it with File, Download, Excel or CSV.</p>`;
+  const tf = $('#teamsForm');
+  tf.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { dirty = true; }));
+  tf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const counts = {};
+    tf.querySelectorAll('input[data-g]').forEach((i) => { counts[i.dataset.g] = Number(i.value); });
+    dirty = false; act('instructorSetTeamCounts', counts);
+  });
+  document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
+    const r = Number(b.dataset.r);
+    if (b.dataset.act === 'refresh') act('instructorRefreshRanking', r);
+    else act('instructorSetRound', r, b.dataset.act, b.dataset.v === 'true');
+  }));
+}
+setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState', KEY).then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
+load();
+}
+</script>
+</body>
+</html>

@@ -51,10 +51,11 @@ function call(fn, ...args) {
   return new Promise((resolve, reject) => {
     if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args);
     else if (window.__mock) Promise.resolve().then(() => window.__mock[fn](...args)).then(resolve, reject);
+    else if (window.API_URL) fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then((r) => r.json()).then((d) => d.ok ? resolve(d.result) : reject(new Error(d.error || 'Something went wrong.')), () => reject(new Error('Could not reach the lab. Check your connection and try again.')));
     else reject(new Error('Not connected.'));
   });
 }
-const KEY = '__INSTRUCTOR_KEY__';
+const KEY = (() => { const k = '__INSTRUCTOR_KEY__'; return k.startsWith('__INSTRUCTOR') ? (new URLSearchParams(location.search).get('k') || '') : k; })();
 let S = null, busy = false, dirty = false;
 
 async function load() {
@@ -101,7 +102,7 @@ function render() {
     <form class="card" id="teamsForm"><h2>Teams per group</h2>
       <p class="muted">How many teams each group has today. Saving replaces the team list (for example 3 gives A1, A2, A3). Results already saved are kept. Reprint the table cards after a change.</p>
       <div class="btns">${groups.map((g) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)">Group ${esc(g)}<input type="number" min="0" max="20" step="1" data-g="${esc(g)}" value="${esc(S.teamCounts[g])}" style="width:90px"></label>`).join('')}</div>
-      <div class="btns"><button class="btn" type="submit">Save teams</button>${S.url ? `<a class="btn ghost" href="${esc(S.url)}?view=cards" target="_blank" rel="noopener">Open printable table cards</a>` : ''}</div></form>
+      <div class="btns"><button class="btn" type="submit">Save teams</button>${S.cardsUrl ? `<a class="btn ghost" href="${esc(S.cardsUrl)}" target="_blank" rel="noopener">Open printable table cards</a>` : ''}</div></form>
     <p class="muted">Everything is also in the Sheet: Measurements, Tasting, Reflections, BrewOff and Rankings tabs. Download it with File, Download, Excel or CSV.</p>`;
   const tf = $('#teamsForm');
   tf.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { dirty = true; }));

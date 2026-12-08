@@ -24,4 +24,11 @@ const out = [
 ].join('\n');
 fs.mkdirSync(path.join(root, 'apps-script'), { recursive: true });
 fs.writeFileSync(path.join(root, 'apps-script', 'Code.gs'), out);
+// Copies of the pages for GitHub Pages (docs/), which call the Apps Script web app as a JSON API.
+const apiUrl = (read('server.gs').match(/var APP_URL = '([^']*)'/) || [])[1] || '';
+const inject = (html) => html.replace('<head>', '<head>\n<script>window.API_URL = ' + JSON.stringify(apiUrl) + ';</script>');
+const site = { 'index.html': pages.Index, 'instructor.html': pages.Instructor, 'cards.html': pages.Cards };
+for (const f of Object.keys(site)) fs.writeFileSync(path.join(root, 'docs', f), inject(site[f]));
+fs.writeFileSync(path.join(root, 'docs', '.nojekyll'), '');
+console.log('Wrote docs/index.html, docs/instructor.html, docs/cards.html (API ' + apiUrl + ')');
 console.log('Wrote apps-script/Code.gs (' + Math.round(out.length / 1024) + ' KB)');
