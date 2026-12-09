@@ -77,7 +77,7 @@ function doGet(e) {
 function apiFunctions_() {
   return { getWorkshop: getWorkshop, join: join, getMyState: getMyState, saveMeasurement: saveMeasurement,
     saveTasting: saveTasting, saveReflection: saveReflection, saveBrewOff: saveBrewOff, getStatus: getStatus,
-    getCardsData: getCardsData, getTeamBrew: getTeamBrew, claimRecorder: claimRecorder, pushBrewDraft: pushBrewDraft,
+    getCardsData: getCardsData, getTeamBrew: getTeamBrew, getClassMeasurements: getClassMeasurements, claimRecorder: claimRecorder, pushBrewDraft: pushBrewDraft,
     instructorState: instructorState, instructorSetRound: instructorSetRound,
     instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts };
 }
@@ -229,14 +229,29 @@ function requireOpen_(round) {
   if (!cfg.savingOpen) throw new Error('Saving is closed for this workshop.');
   var r = readRounds_().filter(function (x) { return x.round === Number(round); })[0];
   if (!r) throw new Error('Unknown round ' + round + '.');
-  if (!r.open) throw new Error('Round ' + round + ' is not open yet. Your instructor will open it.');
+  if (!r.open) throw new Error('Round ' + round + ' is closed right now. Your instructor can open it again.');
   return r;
 }
 
-function join(team, name) {
+/**
+ * Joining a team. Two different people must not share a name on one team (their tasting cards would merge),
+ * so each phone sends a random device id. If another phone already joined this team with the same name,
+ * the answer says nameTaken, and the phone asks: "That's me on another phone" (same = true) or pick another name.
+ * The ids live in Script Properties ("who:A2:maya"); the Sheet is unchanged.
+ */
+function join(team, name, deviceId, same) {
   var tg = teamGroup_(team);
-  requireName_(name);
-  return tg;
+  var who = requireName_(name);
+  var dev = String(deviceId || '').slice(0, 64);
+  if (!dev) return tg;
+  return withLock_(function () {
+    var props = PropertiesService.getScriptProperties();
+    var key = 'who:' + teamKey_(tg.team) + ':' + norm_(who).slice(0, 60);
+    var cur = props.getProperty(key);
+    if (cur && cur !== dev && !same) return { team: tg.team, group: tg.group, nameTaken: true };
+    if (cur !== dev) props.setProperty(key, dev);
+    return tg;
+  });
 }
 
 /** The team's own measurements, this person's tastings, reflections and brew-off, and revealed rankings. */
@@ -304,6 +319,8 @@ function saveMeasurement(team, name, round, data) {
   var tds = num_(data.tds), mass = num_(data.mass);
   if (tds === null || tds <= 0 || tds > 5) throw new Error('TDS should be a number like 1.30.');
   if (mass === null || mass <= 0 || mass > 1000) throw new Error('Brew mass should be in grams, like 210.');
+  var temp = num_(data.waterTemp);
+  if (temp !== null && (temp < 50 || temp > 100)) throw new Error('Water temperature should be in °C, between 50 and 100 (like 94).');
   var pe = r.dose ? round1_(tds * mass / r.dose) : '';
   var groups = readGroups_();
   var setting = ((groups[tg.group] || {}).rounds || {})[r.round];
@@ -416,6 +433,34 @@ function saveBrewOff(team, name, data) {
   var tds = num_(row['TDS (%)']), mass = num_(row['Brew mass (g)']), dose = num_(row['Dose (g)']);
   row['PE (%)'] = tds && mass && dose ? round1_(tds * mass / dose) : '';
   return withLock_(function () { appendRow_(TAB.BREWOFF, row); return { pe: row['PE (%)'], savedAt: Date.now() }; });
+}
+
+/* ---------- Every group's brew measurements (shared with the whole class) ---------- */
+
+/** Each team's latest measurements for one round, grouped, with group averages. Taste scores are not included. */
+function getClassMeasurements(round) {
+  var n = Number(round);
+  var groups = readGroups_();
+  var latest = {};
+  readTable_(TAB.MEASUREMENTS).forEach(function (r) { if (Number(r['Round']) === n) latest[String(r['Team']).toUpperCase()] = r; });
+  var out = {};
+  Object.keys(groups).forEach(function (g) { out[g] = { group: g, setting: (groups[g].rounds[n] || {}).setting || '', teams: [] }; });
+  Object.keys(latest).sort().forEach(function (t) {
+    var r = latest[t], g = String(r['Group']).toUpperCase();
+    if (!out[g]) return;
+    out[g].teams.push({ team: t, tds: num_(r['TDS (%)']), mass: num_(r['Brew mass (g)']), pe: num_(r['PE (%)']), brewTime: brewMinutes_(r['Brew time']), waterTemp: num_(r['Water temp (C)']) });
+  });
+  var avg = function (list, k, d) {
+    var v = list.map(function (x) { return x[k]; }).filter(function (x) { return typeof x === 'number' && isFinite(x); });
+    if (!v.length) return null;
+    var f = Math.pow(10, d);
+    return Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * f) / f;
+  };
+  return { round: n, groups: Object.keys(out).sort().map(function (g) {
+    var o = out[g];
+    o.avg = { tds: avg(o.teams, 'tds', 2), mass: avg(o.teams, 'mass', 0), pe: avg(o.teams, 'pe', 1), brewTime: avg(o.teams, 'brewTime', 1), waterTemp: avg(o.teams, 'waterTemp', 0) };
+    return o;
+  }) };
 }
 
 /* ---------- Rankings ---------- */
@@ -617,9 +662,12 @@ function teamCounts_(groups, teams) {
 function instructorSetTeamCounts(key, counts) {
   checkKey_(key);
   var groups = readGroups_();
+  var current = teamCounts_(groups, readTeams_());
   var rows = [];
   Object.keys(groups).sort().forEach(function (g) {
-    var n = Math.round(Number((counts || {})[g]));
+    var given = (counts || {})[g];
+    // A blank box keeps the group's current teams instead of deleting them.
+    var n = given === '' || given === null || given === undefined || (typeof given === 'number' && isNaN(given)) ? current[g] : Math.round(Number(given));
     if (!(n >= 0 && n <= 20)) throw new Error('Teams per group must be between 0 and 20 (group ' + g + ').');
     for (var i = 1; i <= n; i++) rows.push([g + i, g]);
   });

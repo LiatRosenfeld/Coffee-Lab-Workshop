@@ -39,6 +39,13 @@ assert.strictEqual(w.rounds[3].dose, 15);
 // Bad input is refused with a readable message.
 assert.throws(() => g.join('Z9', 'Pat'), /not on the list/);
 assert.throws(() => g.join('A1', ''), /type your name/);
+// Two different phones can't join one team under the same name without saying it's the same person.
+assert.strictEqual(g.join('C3', 'Noa', 'phone-1').nameTaken, undefined);
+assert.strictEqual(g.join('C3', 'noa ', 'phone-2').nameTaken, true, 'second phone, same name');
+assert.strictEqual(g.join('C3', 'Noa', 'phone-1').nameTaken, undefined, 'same phone again is fine');
+assert.strictEqual(g.join('C3', 'Noa', 'phone-2', true).nameTaken, undefined, "\"That's me\" lets the new phone in");
+assert.strictEqual(g.join('C2', 'Noa', 'phone-3').nameTaken, undefined, 'other teams are separate');
+assert.strictEqual(g.join('C3', 'Noa R', 'phone-3').nameTaken, undefined);
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 1, { tds: 'abc', mass: 200 }), /TDS/);
 
 // 13 teams of 3 (A1-A4, B1-B3, C1-C3, D1-D3) run round 1.
@@ -65,6 +72,15 @@ assert.strictEqual(Object.keys(st.tastings).length, 4);
 assert.strictEqual(Object.keys(st.rankings).length, 0, 'nothing revealed yet');
 assert.strictEqual(Object.keys(g.getStatus().rankings).length, 0);
 
+// Every group's brew measurements are shared with the class (no taste scores).
+const cm = g.getClassMeasurements(1);
+assert.strictEqual(cm.groups.length, 4);
+assert.strictEqual(cm.groups[1].group, 'B');
+assert.strictEqual(cm.groups[1].teams.length, 3);
+assert.strictEqual(cm.groups[0].avg.brewTime, 4);
+assert.ok(cm.groups[0].avg.tds > 1.2 && cm.groups[0].avg.pe > 15);
+assert.ok(!JSON.stringify(cm).includes('Fragrance'), 'no taste scores');
+
 // Instructor: live ranking visible to instructor only.
 let ins = g.instructorState(key);
 const live = ins.liveRankings[1];
@@ -87,7 +103,7 @@ assert.strictEqual(g.getMyState('D3', 'Person D3-2').rankings[1].length, 4);
 
 // Closing a round blocks saves.
 g.instructorSetRound(key, 2, 'open', false);
-assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /closed/);
 g.instructorSetRound(key, 2, 'open', true);
 
 // One recorder per team. The first save made Person A1-1 the recorder, so Pat can't save until taking over.
@@ -114,6 +130,7 @@ assert.strictEqual(g.brewMinutes_('soon'), '');
 assert.strictEqual(g.brewMinutes_(new Date(1899, 11, 30, 4, 0)), 4, 'old rows Sheets turned into a time');
 assert.strictEqual(g.getMyState('A1', 'Pat').measurements[1].brewTime, 4, 'round 1 typed as 4:00');
 
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180, waterTemp: 930 }), /between 50 and 100/);
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
 tb = g.getTeamBrew('A1', 4);
@@ -139,6 +156,7 @@ assert.strictEqual(sheets.Measurements.getLastRow(), before);
 assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
 assert.strictEqual(g.join('B4', 'Pat').group, 'B');
 assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
+assert.strictEqual(g.instructorSetTeamCounts(key, { A: 3, B: '', C: 3, D: 3 }).teamCounts.B, 4, 'a blank box keeps the teams');
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));

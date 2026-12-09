@@ -78,3 +78,13 @@ node tools/build.js               # rebuild apps-script/Code.gs from src/
 node test/server.test.js          # server logic with 13 simulated teams
 NODE_PATH=$(npm root -g) node test/ui.test.js   # clicks through the phone app and instructor page (needs Playwright)
 ```
+node test/qa.test.js              # QA checks: real student and instructor actions, edge inputs, no scrolling in Safari
+node test/live-check.js           # after publishing: the live site matches this code and the backend was redeployed (read-only)
+bash test/run-all.sh              # everything except the live check; add --live after publishing
+```
+
+### QA checks before every publish
+
+`test/qa.test.js` prints one PASS or FAIL line per check, in plain words, for example "An impossible water temperature (930 °C) is refused". It uses two or more phones on the same team (one recorder, teammates watching), an instructor page, and phone screens the size Safari leaves with its address bar showing (iPhone 15: 390×664, iPhone SE: 375×548). Screenshots of failed checks go to `test/shots/qa-*.png`.
+
+Publish only when `bash test/run-all.sh` ends with "All tests passed", then run `node test/live-check.js` (it needs internet access to github.io and script.google.com, so run it from a computer, not the cloud container).

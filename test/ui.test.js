@@ -7,6 +7,8 @@ const { chromium } = require('playwright');
 const { load } = require('./gas-mock');
 
 const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE', width: 375, height: 667 }];
+// UI_SIZE=safari checks the smaller space Safari leaves with its address bar showing (iPhone SE).
+if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', width: 375, height: 548 });
 
 (async () => {
   const { ctx: g } = load();
@@ -86,6 +88,13 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     await leo.goto(html('Index.html'));
     await leo.click('#start');
     await leo.waitForSelector('#jName');
+    // Leo first types Maya's name: the app asks whether he is a different person.
+    await leo.fill('#jName', 'Maya');
+    await leo.fill('#jTeam', team);
+    await leo.click('#jGo');
+    await leo.waitForSelector('#jTaken:not(.hide)');
+    if (size.name === 'iphone15') await shot(leo, '01b-join-name-taken', size);
+    await leo.click('#jOther');
     await leo.fill('#jName', 'Leo');
     await leo.fill('#jTeam', team);
     await leo.click('#jGo');
@@ -130,6 +139,13 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     // Taste: own group first, own TDS prefilled.
     await shot(maya, '09-taste-1', size);
     for (const grp of ['A', 'B', 'C', 'D']) {
+      // First page: that group's brew numbers, before scoring.
+      await maya.waitForSelector('.page[aria-hidden="false"] #tBrew');
+      if (grp === 'B') {
+        await maya.waitForFunction(() => /1\.35/.test(document.querySelector('#tBrew').textContent) && /205/.test(document.querySelector('#tBrew').textContent));
+        await shot(maya, '09b-taste-their-brew', size);
+      }
+      await next(maya); await maya.waitForTimeout(300);
       for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
         await maya.click(`.page[aria-hidden="false"] .scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
         if (grp === 'A' && i === 3) await shot(maya, '10-taste-2', size);
@@ -147,6 +163,10 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     await maya.waitForSelector('#rText');
     await shot(maya, '12-results-mine', size);
     await next(maya);
+    await maya.waitForFunction(() => /PE/.test(document.querySelector('#classM').textContent));
+    if (!/2 teams|3 teams|1 team/.test(await maya.textContent('#classM'))) throw new Error('class measurements missing');
+    await shot(maya, '12b-results-all-groups', size);
+    await next(maya);
     await shot(maya, '13-results-ranking-hidden', size);
     await next(maya);
     await shot(maya, '14-results-reflect', size);
@@ -157,7 +177,7 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     await maya.waitForSelector('[data-round="2"]');
     await maya.click('[data-round="2"]');
     await maya.waitForSelector('#rText');
-    await next(maya);
+    await next(maya); await maya.waitForTimeout(200); await next(maya);
     await maya.waitForSelector('.bar i');
     await shot(maya, '15-results-ranking', size);
     g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', false);
