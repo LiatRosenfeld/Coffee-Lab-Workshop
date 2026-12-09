@@ -60,6 +60,7 @@ p{margin:0}
 .cell .lbl{flex:1 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .cell .val{color:var(--ink2);text-align:right;white-space:nowrap}
 .cell input{all:unset;flex:1 1 0;min-width:60px;text-align:right;font-size:17px;color:var(--ink);height:46px;caret-color:var(--tint)}
+.cell select{all:unset;flex:1 1 0;min-width:60px;text-align:right;text-align-last:right;font-size:17px;color:var(--tint);height:46px;line-height:46px;cursor:pointer}
 .cell input::placeholder{color:var(--ink3);text-transform:none}
 .cell .unit{color:var(--ink2);font-size:15px;width:22px}
 button.cell{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;position:relative;width:100%;cursor:pointer}
@@ -151,7 +152,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.22,.8,.24,1);background:rgba(30,30,30,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9;max-width:calc(100vw - 32px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .banner.show{transform:translate(-50%,0)}
 .banner.err{background:rgba(180,40,20,.95)}
-@media (max-height:700px){.lt{font-size:26px}.nav{padding-bottom:8px}.page{gap:10px}.cell,button.cell{min-height:42px}.cell input{height:42px}.scale button{height:34px;line-height:34px}.btn{height:46px}.timer{font-size:44px}.stat .v{font-size:22px}}
+@media (max-height:700px){.cell select{height:42px;line-height:42px}.lt{font-size:26px}.nav{padding-bottom:8px}.page{gap:10px}.cell,button.cell{min-height:42px}.cell input{height:42px}.scale button{height:34px;line-height:34px}.btn{height:46px}.timer{font-size:44px}.stat .v{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.track,.banner{transition:none}}
 </style>
 </head>
@@ -218,8 +219,19 @@ const short = (s) => String(s || '').split(' (')[0];
 const peOf = (tds, mass, dose) => { const a = parseFloat(String(tds).replace(',', '.')), b = parseFloat(String(mass).replace(',', '.')); return a > 0 && b > 0 && dose ? Math.round(a * b / dose * 10) / 10 : null; };
 const peZone = (pe) => pe == null ? '' : pe < 18 ? 'under' : pe > 22 ? 'over' : 'ideal';
 const zoneText = { under: 'Under-extracted', ideal: 'Ideal range', over: 'Over-extracted', '': '' };
-// Brew time is kept in minutes. Old drafts may say "4:00" (m:ss); show that as 4.
-const minutes = (v) => { const s = String(v == null ? '' : v).trim(); const m = s.match(/^(\d+):(\d{1,2})/); const n = m ? Number(m[1]) + Number(m[2]) / 60 : parseFloat(s.replace(',', '.')); return s === '' || !isFinite(n) ? s : String(Math.round(n * 100) / 100); };
+// Brew time is kept in minutes, in half-minute steps (picked from a list).
+// Older values may be "4:00" (m:ss) or a date that Sheets made from it ("Sat Dec 30 1899 04:00:00 ..."); both mean 4 min.
+const minutes = (v) => {
+  if (v == null || v === '') return null;
+  const s = String(v).trim();
+  let n = null;
+  const m = s.match(/^(\d+):(\d{1,2})$/);
+  if (m) n = Number(m[1]) + Number(m[2]) / 60;
+  else if (/^\d+([.,]\d+)?(\s*min)?$/i.test(s)) n = parseFloat(s.replace(',', '.'));
+  else if (/\d{4}/.test(s)) { const t = s.match(/(\d{1,2}):(\d{2})(:\d{2})?/); if (t) n = Number(t[1]) + Number(t[2]) / 60; }
+  return n != null && isFinite(n) && n > 0 ? Math.round(n * 2) / 2 : null;
+};
+const fmtMin = (v) => { const n = minutes(v); return n == null ? '' : String(n); };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.floor(s % 60))).padStart(2, '0');
 const isMe = (n) => !!n && norm(n) === norm(me && me.name);
 
@@ -472,7 +484,7 @@ function renderLive(r) {
   const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}${unit ? `<small>${unit}</small>` : ''}` : '<span style="color:var(--ink3)">–</span>';
   const pe = n ? (n.pe != null && n.pe !== '' ? Number(n.pe) : peOf(n.tds, n.mass, r.dose)) : null, z = peZone(pe);
   const numbers = `<div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
-    <div class="stat"><div class="k">Brew time</div><div class="v">${v('brewTime', 'min')}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
+    <div class="stat"><div class="k">Brew time</div><div class="v">${n && fmtMin(n.brewTime) ? esc(fmtMin(n.brewTime)) + '<small>min</small>' : '<span style="color:var(--ink3)">–</span>'}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
     <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
   if (mode === 'claim') {
     host.innerHTML = `${n ? numbers : ''}
@@ -509,6 +521,14 @@ async function claim(r, force) {
   } catch (err) { toast(err.message, true); }
 }
 
+/** Brew time choices: 0.5 to 10 min in half-minute steps (longer if the group's own setting is longer, e.g. 12 min). */
+function timeOptions(sel, timer) {
+  const max = Math.max(10, Math.ceil((timer || 0) / 30) / 2);
+  let html = `<option value="" ${sel == null ? 'selected' : ''} disabled>Choose</option>`;
+  for (let x = 0.5; x <= max + 1e-9; x += 0.5) html += `<option value="${x}" ${sel === x ? 'selected' : ''}>${x}</option>`;
+  return html;
+}
+
 function renderRecordForm(r, host) {
   const mine = settingOf(me.group, r.round);
   const n = teamNumbers(r) || {};
@@ -520,7 +540,7 @@ function renderRecordForm(r, host) {
     <div class="list">
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
-      <label class="cell"><span class="lbl">Brew time</span><input id="mTime" inputmode="decimal" placeholder="4" value="${esc(minutes(v('brewTime', mine.timer ? mine.timer / 60 : '')))}"><span class="unit">min</span></label>
+      <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
       <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
     </div><div class="sf">Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.</div></div>
     <div class="pe" id="mPe"></div>
@@ -535,7 +555,7 @@ function renderRecordForm(r, host) {
     store.set(`m:${me.team}:${r.round}`, d);
     if (push && !L.unsupported) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushDraft(r, d), 600); }
   };
-  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => $(s).addEventListener('input', () => upd(true)));
+  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => $(s).addEventListener(s === '#mTime' ? 'change' : 'input', () => upd(true)));
   upd(false);
   $('#mSave').addEventListener('click', async () => {
     $('#mSave').disabled = true; clearTimeout(pushTimer);

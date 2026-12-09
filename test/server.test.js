@@ -109,6 +109,8 @@ assert.strictEqual(g.getTeamBrew('A2', 4).draft, null);
 // Brew time is stored and returned in minutes.
 assert.strictEqual(g.brewMinutes_('1:30'), 1.5);
 assert.strictEqual(g.brewMinutes_('4'), 4);
+assert.strictEqual(g.brewMinutes_('Sat Dec 30 1899 04:00:00 GMT-0752 (Pacific Standard Time)'), 4, 'date saved as text');
+assert.strictEqual(g.brewMinutes_('soon'), '');
 assert.strictEqual(g.brewMinutes_(new Date(1899, 11, 30, 4, 0)), 4, 'old rows Sheets turned into a time');
 assert.strictEqual(g.getMyState('A1', 'Pat').measurements[1].brewTime, 4, 'round 1 typed as 4:00');
 
