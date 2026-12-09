@@ -4,104 +4,182 @@
 <script>window.API_URL = "https://script.google.com/macros/s/AKfycbwopgP2GzWvDryJv9EX8Tg-oKq66Ec5RDZZTYIgxT9iCv38S0K3BaM8vWJUucIuX2LPXg/exec";</script>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Coffee Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF7F1;--ink:#24160E;--soft:#5C4636;--line:#EADFD2;--card:#fff;--brown:#2B1A12;--blue:#0055A2;--gold:#E5A823;--good:#2F7D5B;--warn:#A8432A}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
-h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
+/* An iOS-style shell: the app is always exactly one screen tall. Long content is split into pages
+   (swipe or tap Next), never a scrolling column. */
+:root{
+  --bg:#F2F2F7;--card:#fff;--ink:#000;--ink2:rgba(60,60,67,.62);--ink3:rgba(60,60,67,.32);--sep:rgba(60,60,67,.16);
+  --fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--tint:#0055A2;--tintsoft:rgba(0,85,162,.1);
+  --gold:#E5A823;--coffee:#2B1A12;--green:#248A3D;--orange:#C93400;--amber:#9A6700;
+  --r:14px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,"Segoe UI",Roboto,sans-serif
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:17px/1.35 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
 p{margin:0}
-button,input,textarea,select{font:inherit;color:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
-.top{background:var(--brown);color:#FBF7F1;padding:18px 16px 16px}
-.top .wrap{padding:0;display:flex;flex-direction:column;gap:6px}
-.top small{color:#E9D9C4;font-size:14px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.back{all:unset;cursor:pointer;color:#E9D9C4;font-size:15px;padding:6px 0}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border-radius:10px;color:#fff;font:700 18px Outfit,sans-serif}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;display:flex;flex-direction:column;gap:12px}
-.dark{background:var(--brown);color:#FBF7F1;border:0}
-.dark .muted{color:#E9D9C4}
-.muted{color:var(--soft);font-size:14px}
-.tiny{font-size:13px;color:var(--soft)}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
-input.in,textarea.in,select.in{height:48px;border-radius:12px;border:1.5px solid #D9CBBB;background:var(--bg);padding:0 12px;font-size:18px;color:var(--ink);width:100%}
-textarea.in{height:auto;min-height:84px;padding:10px 12px;font-size:16px;resize:vertical}
-input.in:focus,textarea.in:focus,select.in:focus{outline:3px solid #9EC3EA;border-color:var(--blue)}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;text-align:center}
-.btn:focus-visible{outline:3px solid #9EC3EA}
-.btn.ghost{background:transparent;color:var(--blue);border:1.5px solid #B9CDE4}
-.btn.gold{background:var(--gold);color:#1C110B}
-.btn[disabled]{opacity:.5;pointer-events:none}
-.row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-top:10px;min-height:68px}
-.row:focus-visible{outline:3px solid #9EC3EA}
-.row .grow{flex:1;display:flex;flex-direction:column;gap:2px}
-.row b{font:700 17px Outfit,sans-serif}
-.pill{font-size:13px;padding:3px 9px;border-radius:999px;background:#F1E8DC;color:var(--soft);white-space:nowrap}
-.pill.ok{background:#D6EFE2;color:#1D5A3F}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
-.tab{all:unset;cursor:pointer;text-align:center;height:42px;line-height:42px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:15px}
-.tab.on{background:var(--brown);color:#FBF7F1;border-color:var(--brown);font-weight:600}
-.pe{height:48px;border-radius:12px;display:flex;align-items:center;padding:0 12px;font-size:18px;font-weight:600;background:#F1E8DC}
-.pe.under{background:#FCF0D2;color:#7A5300}.pe.ideal{background:#D6EFE2;color:#1D5A3F}.pe.over{background:#FBE0D6;color:#8A3018}
-.timer{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.timer .t{font:700 44px Outfit,sans-serif;font-variant-numeric:tabular-nums;line-height:1}
-.scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
-.scale button{all:unset;cursor:pointer;text-align:center;height:40px;line-height:40px;border-radius:8px;background:#F4ECE2;font-size:15px;font-weight:500}
-.scale button.on{background:var(--blue);color:#fff;font-weight:700}
-.scale button:focus-visible{outline:3px solid #9EC3EA}
-.cat{display:flex;justify-content:space-between;font-size:15px}
-.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--soft);font-weight:500}
-td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
-ul.recipe{margin:0;padding-left:18px;columns:2;column-gap:18px;font-size:14px;color:#4A382B}
-@media(max-width:380px){ul.recipe{columns:1}}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9;max-width:90vw}
-.toast.err{background:#8A3018}
 .hide{display:none!important}
-.ref h3{margin-top:4px}
-.ref p,.ref li{font-size:15px;color:#4A382B}
-.zones{display:grid;grid-template-columns:1fr 3fr 4fr;gap:3px;font-size:12px;height:30px}
-.zones div{display:flex;align-items:center;justify-content:center;border-radius:6px}
-.rank{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.rank:last-child{border-bottom:0}
-.rank .num{font:700 20px Outfit,sans-serif}
-.meter{height:10px;border-radius:5px;background:#F4ECE2;position:relative;overflow:hidden}
-.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
-.choice{display:flex;flex-wrap:wrap;gap:6px}
-.choice button{all:unset;cursor:pointer;padding:0 14px;height:42px;line-height:42px;border-radius:10px;background:#fff;border:1.5px solid #D9CBBB;font-size:15px}
-.choice button.on{background:var(--brown);color:#FBF7F1;border-color:var(--brown)}
-@media (prefers-reduced-motion:no-preference){.card,.row{transition:border-color .15s}}
+
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+/* Navigation bar with a large title */
+.nav{flex:none;padding:6px 16px 10px}
+.navrow{height:34px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.navbtn{all:unset;cursor:pointer;color:var(--tint);font-size:17px;display:flex;align-items:center;gap:2px;height:34px;margin-left:-6px;padding:0 6px}
+.navbtn svg{width:12px;height:20px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt{font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.12;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:15px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:28px;padding:0 9px;border-radius:9px;color:#fff;font-weight:700;font-size:15px;letter-spacing:.01em}
+
+#main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 16px}
+
+/* Tab bar */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:.5px solid var(--sep);background:rgba(249,249,249,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+.tabbar button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:#8E8E93;padding:2px 0}
+.tabbar button svg{width:26px;height:26px}
+.tabbar button.on{color:var(--tint)}
+
+/* Segmented control */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fill);border-radius:9px;padding:2px;gap:2px;flex:none}
+.seg button{all:unset;cursor:pointer;text-align:center;height:30px;line-height:30px;border-radius:7px;font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.seg button.on{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 1px rgba(0,0,0,.08)}
+.seg button .ck{color:var(--green);font-weight:700;margin-left:3px}
+.seg.big button{height:34px;line-height:34px;font-size:15px}
+
+/* Grouped lists (inset grouped, like Settings) */
+.sh{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;padding:0 16px 6px;margin-top:2px}
+.sf{font-size:13px;color:var(--ink2);padding:6px 16px 0;line-height:1.35}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden;flex:none}
+.cell{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;position:relative;width:100%;text-align:left}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell .lbl{flex:1 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cell .val{color:var(--ink2);text-align:right;white-space:nowrap}
+.cell input{all:unset;flex:1 1 0;min-width:60px;text-align:right;font-size:17px;color:var(--ink);height:46px;caret-color:var(--tint)}
+.cell input::placeholder{color:var(--ink3);text-transform:none}
+.cell .unit{color:var(--ink2);font-size:15px;width:22px}
+button.cell{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;position:relative;width:100%;cursor:pointer}
+button.cell:active{background:#E5E5EA}
+.chev{color:#C4C4C6;font-size:20px;line-height:1}
+.two{display:flex;flex-direction:column;gap:1px;flex:1;padding:9px 0}
+.two b{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.two span{font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--fill);color:var(--ink2);white-space:nowrap}
+.tag.ok{background:rgba(36,138,61,.13);color:var(--green)}
+.tag.live{background:rgba(201,52,0,.1);color:var(--orange)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;color:#fff;font-weight:700;font-size:15px;flex:none}
+
+/* Cards */
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px;flex:none}
+.hero{background:linear-gradient(160deg,#3A2418,#1E120C);color:#fff}
+.hero .k{font-size:13px;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.hero .v{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--gold);line-height:1.1}
+.body{font-size:15px;line-height:1.42;color:#3C3C43}
+.small{font-size:13px;color:var(--ink2)}
+h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0;line-height:1.2}
+h3{font-size:17px;font-weight:600;margin:0}
+
+/* Buttons */
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;height:50px;padding:0 20px;border-radius:var(--r);background:var(--tint);color:#fff;font-weight:600;font-size:17px;text-align:center;flex:none;width:100%}
+.btn:active{opacity:.75}
+.btn.tinted{background:var(--tintsoft);color:var(--tint)}
+.btn.plain{background:none;color:var(--tint);height:40px;font-weight:500}
+.btn.gold{background:var(--gold);color:#1C110B}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.sm{height:38px;width:auto;padding:0 16px;font-size:15px;border-radius:999px}
+.link{all:unset;cursor:pointer;color:var(--tint);font-size:15px}
+
+/* Pager: one screen per page */
+.pager{flex:1;min-height:0;overflow:hidden;position:relative;margin:0 -16px}
+.track{display:flex;height:100%;transition:transform .38s cubic-bezier(.22,.8,.24,1)}
+.page{flex:0 0 100%;height:100%;padding:2px 16px 4px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.pfoot{flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:max(0px,calc(env(safe-area-inset-bottom) - 10px))}
+.pfoot .pb{all:unset;cursor:pointer;color:var(--tint);font-size:17px;min-width:76px;height:44px;display:flex;align-items:center}
+.pfoot .pb.r{justify-content:flex-end;font-weight:600}
+.pfoot .pb[disabled]{opacity:0;pointer-events:none}
+.dots{display:flex;gap:7px;align-items:center}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink3);transition:background .2s,transform .2s}
+.dots i.on{background:var(--ink);transform:scale(1.1)}
+.with-tabs .pfoot{padding-bottom:0}
+
+/* Rating scale */
+.rate{display:flex;flex-direction:column;gap:7px}
+.rate .top{display:flex;justify-content:space-between;align-items:baseline}
+.rate .top b{font-weight:600}
+.rate .top span{font-size:22px;font-weight:700;color:var(--tint);min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.scale button{all:unset;cursor:pointer;text-align:center;height:38px;line-height:38px;border-radius:9px;background:var(--fill);font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.scale button.on{background:var(--tint);color:#fff;font-weight:700}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+
+/* Numbers */
+.pe{border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;background:var(--card);flex:none}
+.pe .big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pe.under .big{color:var(--amber)}.pe.ideal .big{color:var(--green)}.pe.over .big{color:var(--orange)}
+.pe .zone{font-size:14px;font-weight:600;text-align:right}
+.pe.under .zone{color:var(--amber)}.pe.ideal .zone{color:var(--green)}.pe.over .zone{color:var(--orange)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border-radius:var(--r);padding:10px 14px}
+.stat .k{font-size:13px;color:var(--ink2)}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .v small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:2px}
+.timer{font-size:52px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-right:6px;vertical-align:1px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.zones{display:grid;grid-template-columns:1fr 3fr 4fr;gap:3px;font-size:12px;font-weight:600}
+.zones div{padding:5px 0;text-align:center;border-radius:6px}
+.bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+textarea.ta{all:unset;box-sizing:border-box;width:100%;background:var(--card);border-radius:var(--r);padding:12px 16px;font-size:17px;line-height:1.4;flex:1;min-height:96px;max-height:220px;overflow:auto;white-space:pre-wrap;caret-color:var(--tint)}
+textarea.ta::placeholder{color:var(--ink3)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;vertical-align:top}
+tr+tr td{border-top:.5px solid var(--sep)}
+th{font-size:12px;color:var(--ink2);font-weight:500;text-transform:uppercase;letter-spacing:.03em}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.spin{width:22px;height:22px;border:2.5px solid var(--fill2);border-top-color:var(--ink2);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.icon{width:72px;height:72px;border-radius:18px;background:linear-gradient(160deg,#4A2E1E,#1E120C);display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 8px 24px rgba(43,26,18,.25)}
+
+/* Banner (instead of a toast) */
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.22,.8,.24,1);background:rgba(30,30,30,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9;max-width:calc(100vw - 32px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner.show{transform:translate(-50%,0)}
+.banner.err{background:rgba(180,40,20,.95)}
+@media (max-height:700px){.lt{font-size:26px}.nav{padding-bottom:8px}.page{gap:10px}.cell,button.cell{min-height:42px}.cell input{height:42px}.scale button{height:34px;line-height:34px}.btn{height:46px}.timer{font-size:44px}.stat .v{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.track,.banner{transition:none}}
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap">
-  <div class="bar">
-    <button class="back hide" id="backBtn" type="button">‹ Back</button>
-    <small id="topSmall">SJSU Coffee Lab</small>
-    <span id="topBadge"></span>
-  </div>
-  <h1 id="topTitle">The Coffee Lab Experience</h1>
-  <small id="topSub">Loading…</small>
-</div></div>
-<main class="wrap" id="main" aria-live="polite"></main>
-<div class="toast hide" id="toast" role="status"></div>
+<div id="app">
+  <header class="nav">
+    <div class="navrow">
+      <button class="navbtn hide" id="backBtn" type="button"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg><span id="backLbl">Rounds</span></button>
+      <span class="eyebrow" id="eyebrow">SJSU Coffee Lab</span>
+      <span id="navRight"></span>
+    </div>
+    <div class="lt" id="title">The Coffee Lab Experience</div>
+    <div class="st" id="sub">Loading…</div>
+  </header>
+  <main id="main" aria-live="polite"><div class="center"><div class="spin"></div></div></main>
+  <nav class="tabbar hide" id="tabbar"></nav>
+</div>
+<div class="banner" id="toast" role="status"></div>
 
 <script>
 {
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const main = $('#main');
 
-/* --- server calls (google.script.run, or a test mock) --- */
+/* --- server calls (google.script.run, a test mock, or the JSON API) --- */
 function call(fn, ...args) {
   return new Promise((resolve, reject) => {
     if (window.google && google.script && google.script.run) {
@@ -120,38 +198,92 @@ const store = {
   del(k) { try { localStorage.removeItem('coffeelab:' + k); } catch (e) {} }
 };
 
-let W = null;          // workshop config
-let me = store.get('me', null); // {name, team, group}
-let S = null;          // my state from the server
+let W = null;                    // workshop config
+let me = store.get('me', null);  // {name, team, group}
+let S = null;                    // my state from the server
 let view = { name: 'home' };
-let timer = { left: 0, running: false, total: 0, id: null, round: null, end: 0 };
+let timer = { left: 0, running: false, id: null, round: null, end: 0 };
 
 function toast(msg, err) {
   const t = $('#toast');
-  t.textContent = msg; t.className = 'toast' + (err ? ' err' : '');
-  clearTimeout(toast._id); toast._id = setTimeout(() => t.classList.add('hide'), err ? 5000 : 2200);
-}
-
-function setTop(small, title, sub, back) {
-  $('#topSmall').textContent = small; $('#topTitle').textContent = title; $('#topSub').textContent = sub || '';
-  $('#backBtn').classList.toggle('hide', !back);
-  const g = me && W && W.groups[me.group];
-  $('#topBadge').innerHTML = g ? `<span class="badge" style="background:${esc(g.color)}">${esc(me.team)}</span>` : '';
+  t.textContent = msg; t.className = 'banner show' + (err ? ' err' : '');
+  clearTimeout(toast._id); toast._id = setTimeout(() => t.classList.remove('show'), err ? 4500 : 2200);
 }
 
 const groupIds = () => Object.keys(W.groups).sort();
 const roundOf = (n) => W.rounds.find((r) => r.round === Number(n));
 const settingOf = (g, n) => ((W.groups[g] || {}).rounds || {})[n] || { setting: '', timer: 0 };
+const colorOf = (g) => (W.groups[g] || {}).color || '#6b4f3a';
+const short = (s) => String(s || '').split(' (')[0];
 const peOf = (tds, mass, dose) => { const a = parseFloat(String(tds).replace(',', '.')), b = parseFloat(String(mass).replace(',', '.')); return a > 0 && b > 0 && dose ? Math.round(a * b / dose * 10) / 10 : null; };
 const peZone = (pe) => pe == null ? '' : pe < 18 ? 'under' : pe > 22 ? 'over' : 'ideal';
-const zoneText = { under: 'under-extracted', ideal: 'in the ideal range', over: 'over-extracted' };
+const zoneText = { under: 'Under-extracted', ideal: 'Ideal range', over: 'Over-extracted', '': '' };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.floor(s % 60))).padStart(2, '0');
+const isMe = (n) => !!n && norm(n) === norm(me && me.name);
+
+/* --- shell: nav bar and tab bar --- */
+function setNav({ eyebrow = '', title = '', sub = '', back = '', right = '' }) {
+  $('#eyebrow').textContent = eyebrow; $('#title').textContent = title; $('#sub').textContent = sub;
+  $('#sub').classList.toggle('hide', !sub);
+  $('#backBtn').classList.toggle('hide', !back); $('#backLbl').textContent = back;
+  $('#eyebrow').style.visibility = back ? 'hidden' : '';
+  const g = me && W && W.groups[me.group];
+  $('#navRight').innerHTML = right || (g ? `<span class="chip" style="background:${esc(g.color)}">${esc(me.team)}</span>` : '');
+}
+
+const ICONS = {
+  home: '<svg viewBox="0 0 28 28" fill="currentColor"><path d="M5 9h15v7a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6V9Zm15 1.5h1.5a3 3 0 0 1 0 6H20v-2h1.5a1 1 0 0 0 0-2H20v-2ZM4 23.5h18v1.6H4z"/><path d="M9 3.5c1 1.2-1 2.3 0 3.5M12.5 3.5c1 1.2-1 2.3 0 3.5M16 3.5c1 1.2-1 2.3 0 3.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>',
+  data: '<svg viewBox="0 0 28 28" fill="currentColor"><rect x="4" y="14" width="4.5" height="10" rx="1.5"/><rect x="11.75" y="8" width="4.5" height="16" rx="1.5"/><rect x="19.5" y="4" width="4.5" height="20" rx="1.5"/></svg>',
+  brewoff: '<svg viewBox="0 0 28 28" fill="currentColor"><path d="M8 4h12v6a6 6 0 0 1-12 0V4Zm12 1.5h3.5v2a4 4 0 0 1-3.6 4l.1-2a2 2 0 0 0 1.5-2v-.5H20v-1.5ZM8 5.5H4.5v2a4 4 0 0 0 3.6 4l-.1-2a2 2 0 0 1-1.5-2v-.5H8V5.5ZM12.5 16h3v4h-3zM9 20.5h10a1.5 1.5 0 0 1 1.5 1.5v2h-13v-2A1.5 1.5 0 0 1 9 20.5Z"/></svg>',
+  guide: '<svg viewBox="0 0 28 28" fill="currentColor"><path d="M4 5.5C7.5 4.3 10.8 4.6 13.2 6.6v17c-2.4-1.7-5.7-2-9.2-.8V5.5Zm20 0c-3.5-1.2-6.8-.9-9.2 1.1v17c2.4-1.7 5.7-2 9.2-.8V5.5Z"/></svg>'
+};
+const TABS = [['home', 'Rounds'], ['data', 'My Data'], ['brewoff', 'Brew-Off'], ['guide', 'Guide']];
+function setTabs(on) {
+  const bar = $('#tabbar');
+  bar.classList.toggle('hide', !on); main.classList.toggle('with-tabs', !!on);
+  if (!on) return;
+  bar.innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${view.name === k ? 'on' : ''}" aria-label="${l}">${ICONS[k]}<span>${l}</span></button>`).join('');
+  $$('[data-tab]', bar).forEach((b) => b.addEventListener('click', () => go({ name: b.dataset.tab })));
+}
+
+/* --- pager: splits a screen into pages, with swipe, dots, Back and Next --- */
+function pager(host, pages, { page = 0, onChange, nextLabels = [] } = {}) {
+  host.insertAdjacentHTML('beforeend', `<div class="pager"><div class="track">${pages.map((p, i) => `<section class="page" data-page="${i}" aria-hidden="${i !== page}">${p}</section>`).join('')}</div></div>
+    <div class="pfoot"><button class="pb" type="button" data-pp>Back</button><div class="dots">${pages.length > 1 ? pages.map(() => '<i></i>').join('') : ''}</div><button class="pb r" type="button" data-pn>Next</button></div>`);
+  const track = $('.track', host), prev = $('[data-pp]', host), next = $('[data-pn]', host), dots = $$('.dots i', host);
+  const P = { i: -1, n: pages.length, go };
+  function go(i, quiet) {
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    const changed = i !== P.i; P.i = i;
+    track.style.transform = `translateX(${-i * 100}%)`;
+    $$('.page', track).forEach((el, k) => { el.setAttribute('aria-hidden', k !== i); el.inert = k !== i; if (k === i) el.scrollTop = 0; });
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    prev.disabled = i === 0;
+    next.disabled = i === pages.length - 1;
+    next.textContent = nextLabels[i] || 'Next';
+    if (changed && !quiet && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (changed && onChange) onChange(i);
+  }
+  prev.addEventListener('click', () => go(P.i - 1));
+  next.addEventListener('click', () => go(P.i + 1));
+  let sx = 0, sy = 0, st = 0;
+  track.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+  track.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 700) go(P.i + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  go(page, true);
+  return P;
+}
 
 /* --- boot --- */
 async function boot() {
   try {
     W = await call('getWorkshop');
-  } catch (e) { main.innerHTML = `<div class="card"><h2>Can't reach the lab</h2><p class="muted">${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">Try again</button></div>`; return; }
+  } catch (e) {
+    setNav({ eyebrow: 'SJSU Coffee Lab', title: "Can't reach the lab", sub: '' });
+    main.innerHTML = `<div class="center"><p class="body" style="text-align:center">${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">Try again</button></div>`; return;
+  }
   if (me && me.team) { try { await refresh(); } catch (e) { me = null; store.del('me'); } }
   render();
   setInterval(poll, 20000);
@@ -162,36 +294,44 @@ async function refresh() {
   me.group = S.group; store.set('me', me);
 }
 
+const typing = () => document.activeElement && document.activeElement.matches('input,textarea');
 async function poll() {
-  if (!me || document.hidden) return;
+  if (!me || !S || document.hidden) return;
   try {
     const st = await call('getStatus');
     let changed = false;
     st.rounds.forEach((x) => { const r = roundOf(x.round); if (r && (r.open !== x.open || r.revealed !== x.revealed)) { r.open = x.open; r.revealed = x.revealed; changed = true; } });
     if (JSON.stringify(st.rankings) !== JSON.stringify(S.rankings)) { S.rankings = st.rankings; changed = true; }
     W.savingOpen = st.savingOpen;
-    if (changed && !document.activeElement.matches('input,textarea')) render();
+    if (changed && !typing() && !(view.name === 'round' && view.tab === 'taste')) render();
   } catch (e) {}
 }
 
-function go(v) { view = v; window.scrollTo(0, 0); render(); }
-$('#backBtn').addEventListener('click', () => go(view.name === 'round' || view.name === 'ref' || view.name === 'readings' || view.name === 'brewoff' ? { name: 'home' } : { name: 'home' }));
+function go(v) { view = v; render(); }
+$('#backBtn').addEventListener('click', () => go({ name: 'home' }));
 
 function render() {
-  if (!me || !S) return renderJoin();
-  ({ home: renderHome, round: renderRound, ref: renderRef, readings: renderReadings, brewoff: renderBrewOff }[view.name] || renderHome)();
+  stopLive();
+  if (!me || !S) { setTabs(false); return renderJoin(); }
+  const fn = { home: renderHome, round: renderRound, guide: renderGuide, data: renderData, brewoff: renderBrewOff }[view.name] || renderHome;
+  setTabs(view.name !== 'round');
+  main.innerHTML = '';
+  fn();
 }
 
 /* --- join --- */
 function renderJoin() {
-  setTop('SJSU Coffee Lab', W.workshopName, 'Type your name and the team code from your table card.');
-  const groups = groupIds().map((g) => `<span class="badge" style="background:${esc(W.groups[g].color)}">${esc(g)}</span>`).join(' ');
+  setNav({ eyebrow: 'SJSU Coffee Lab', title: 'Welcome', sub: W.workshopName });
   main.innerHTML = `
-  <form class="card" id="joinForm" autocomplete="on">
-    <label class="f">Your name<input class="in" id="jName" name="name" autocomplete="name" required maxlength="60" value="${esc(store.get('lastName', ''))}"></label>
-    <label class="f">Team code<input class="in" id="jTeam" name="team" required maxlength="6" placeholder="e.g. A2" style="text-transform:uppercase" autocapitalize="characters" value="${esc(store.get('lastTeam', ''))}"></label>
+  <form class="center" id="joinForm" autocomplete="on" style="gap:18px">
+    <div class="icon"><svg viewBox="0 0 28 28" width="40" height="40" fill="#E5A823">${ICONS.home.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+    <p class="body" style="text-align:center;margin:-4px 12px 0">Type your name and the team code from the card on your table.</p>
+    <div class="list">
+      <label class="cell"><span class="lbl">Name</span><input id="jName" name="name" autocomplete="name" required maxlength="60" placeholder="Your name" value="${esc(store.get('lastName', ''))}"></label>
+      <label class="cell"><span class="lbl">Team code</span><input id="jTeam" name="team" required maxlength="6" placeholder="e.g. A2" style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" value="${esc(store.get('lastTeam', ''))}"></label>
+    </div>
     <button class="btn" type="submit" id="jGo">Join my team</button>
-    <p class="tiny">Groups today: ${groups}. Everyone on your team joins with the same code.</p>
+    <p class="small" style="text-align:center">Everyone on your team joins with the same code. Groups today: ${groupIds().map((g) => `<span class="chip" style="background:${esc(colorOf(g))};height:22px;min-width:24px;font-size:13px;padding:0 6px;border-radius:6px">${esc(g)}</span>`).join(' ')}</p>
   </form>`;
   $('#joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -205,102 +345,69 @@ function renderJoin() {
   });
 }
 
-/* --- home --- */
+/* --- home: the four rounds --- */
 function roundProgress(n) {
-  const measured = !!S.measurements[n];
-  const cards = groupIds().filter((g) => S.tastings[n + ':' + g]).length;
-  return { measured, cards, total: groupIds().length };
+  return { measured: !!S.measurements[n], cards: groupIds().filter((g) => S.tastings[n + ':' + g]).length, total: groupIds().length };
 }
 
 function renderHome() {
-  const g = W.groups[me.group];
-  setTop('Team ' + me.team + ' · ' + me.name, 'Group ' + me.group, 'Your settings: ' + W.rounds.map((r) => settingOf(me.group, r.round).setting.split(' (')[0]).join(' · '));
+  setNav({ eyebrow: 'Team ' + me.team + ' · ' + me.name, title: 'Group ' + me.group, sub: '' });
   const rows = W.rounds.map((r) => {
     const p = roundProgress(r.round);
     const done = p.measured && p.cards === p.total;
-    const state = !r.open ? '<span class="pill">Not open yet</span>' : done ? '<span class="pill ok">Done</span>' : `<span class="pill">${p.measured ? 'Brewed' : 'To brew'} · ${p.cards}/${p.total} tasted</span>`;
-    return `<button class="row" type="button" data-round="${r.round}">
-      <span class="badge" style="background:${esc(g.color)}">${r.round}</span>
-      <span class="grow"><b>Round ${r.round}: ${esc(r.title)}</b><span class="muted">You brew: ${esc(settingOf(me.group, r.round).setting)}</span></span>${state}</button>`;
+    const state = !r.open ? '<span class="tag">Not open</span>' : done ? '<span class="tag ok">Done</span>' : p.measured || p.cards ? `<span class="tag">${p.cards}/${p.total} tasted</span>` : '';
+    return `<button class="cell" type="button" data-round="${r.round}">
+      <span class="num" style="background:${esc(colorOf(me.group))};opacity:${r.open ? 1 : .45}">${r.round}</span>
+      <span class="two"><b>${esc(r.title)}</b><span>You brew: ${esc(short(settingOf(me.group, r.round).setting))}</span></span>${state}<span class="chev">›</span></button>`;
   }).join('');
   main.innerHTML = `
-    ${rows}
-    <button class="row" type="button" data-go="readings"><span class="grow"><b>My readings and reflection</b><span class="muted">All four rounds side by side</span></span></button>
-    <button class="row" type="button" data-go="brewoff"><span class="grow"><b>The Brew-Off</b><span class="muted">Plan your best cup and record the result</span></span></button>
-    <button class="row" type="button" data-go="ref"><span class="grow"><b>Reference card</b><span class="muted">Formulas, ideal ranges, grind and roast guide</span></span></button>
-    <p class="tiny" style="margin-top:16px">Not ${esc(me.name)} on team ${esc(me.team)}? <a href="#" id="switch">Switch</a></p>`;
-  main.querySelectorAll('[data-round]').forEach((b) => b.addEventListener('click', () => {
+    <div class="page" style="padding:2px 0 8px;overflow:visible">
+      <div><div class="sh">Rounds</div><div class="list">${rows}</div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><span class="small">Each round</span></div>
+        <div class="body"><b>1 · Brew</b> your group's coffee. <b>2 · Taste</b> all four groups at their stations. <b>3 · Results</b> when your instructor reveals them.</div></div>
+      <p class="small" style="text-align:center;margin-top:auto">Not ${esc(me.name)}? <button class="link" type="button" id="switch" style="font-size:13px">Switch person</button></p>
+    </div>`;
+  $$('[data-round]').forEach((b) => b.addEventListener('click', () => {
     const r = roundOf(b.dataset.round);
     if (!r.open) return toast('Round ' + r.round + ' is not open yet.');
-    go({ name: 'round', round: r.round, tab: S.measurements[r.round] ? 'taste' : 'brew' });
+    const p = roundProgress(r.round);
+    go({ name: 'round', round: r.round, tab: p.measured ? (p.cards === p.total ? 'results' : 'taste') : 'brew', page: 0 });
   }));
-  main.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go({ name: b.dataset.go })));
-  $('#switch').addEventListener('click', (e) => { e.preventDefault(); me = null; S = null; store.del('me'); render(); });
+  $('#switch').addEventListener('click', () => { me = null; S = null; store.del('me'); render(); });
 }
 
-/* --- round --- */
+/* --- round: Brew / Taste / Results --- */
 function renderRound() {
   const r = roundOf(view.round);
   const mine = settingOf(me.group, r.round);
-  setTop('Group ' + me.group + ' · Round ' + r.round + ' of ' + W.rounds.length, r.title, 'You brew: ' + mine.setting, true);
+  setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.round + ' of ' + W.rounds.length + ' · You brew ' + short(mine.setting), back: 'Rounds' });
   const tab = view.tab || 'brew';
-  main.innerHTML = `
-    <div class="tabs" role="tablist">
-      ${['brew', 'taste', 'results'].map((t) => `<button class="tab ${t === tab ? 'on' : ''}" type="button" role="tab" aria-selected="${t === tab}" data-tab="${t}">${{ brew: '1. Brew', taste: '2. Taste', results: '3. Results' }[t]}</button>`).join('')}
-    </div>
-    <div id="pane"></div>`;
-  main.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { view.tab = b.dataset.tab; renderRound(); }));
+  main.innerHTML = `<div class="seg big" role="tablist" style="margin-bottom:12px">${['brew', 'taste', 'results'].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-rt="${t}">${{ brew: 'Brew', taste: 'Taste', results: 'Results' }[t]}</button>`).join('')}</div>`;
+  $$('[data-rt]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.rt !== view.tab) { view.tab = b.dataset.rt; view.page = 0; view.g = null; render(); } }));
   ({ brew: paneBrew, taste: paneTaste, results: paneResults }[tab])(r, mine);
 }
 
+/* Brew: 1 setting, 2 recipe + timer, 3 measurements (one recorder per team) */
 function paneBrew(r, mine) {
-  const saved = S.measurements[r.round] || {};
-  const draft = store.get(`m:${me.team}:${r.round}`, {});
-  const v = (k, d) => draft[k] != null ? draft[k] : saved[k] != null && saved[k] !== '' ? saved[k] : d;
-  const others = groupIds().filter((g) => g !== me.group).map((g) => g + ': ' + settingOf(g, r.round).setting.split(' (')[0]).join(' · ');
-  const zones = r.round === 2 ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#FBF7F1">Tannins</div></div><div class="zones" style="height:auto;color:#E9D9C4"><span>0–1</span><span>1–4 min</span><span>4+ min</span></div>` : '';
-  $('#pane').innerHTML = `
-    <div class="card"><p>${esc(r.science)}</p></div>
-    <div class="card dark">
-      <div class="bar"><span class="muted">Your ${esc(r.variable.toLowerCase())}</span><span style="font:700 26px Outfit,sans-serif;color:var(--gold);text-align:right">${esc(mine.setting)}</span></div>
-      ${zones}
-      <p class="muted" style="font-size:13px">Other groups: ${esc(others)}</p>
-    </div>
-    <div class="card"><h3>Recipe for all teams</h3><ul class="recipe">${r.recipe.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-    ${mine.timer ? `<div class="card"><div class="timer"><div><div class="tiny">Brew timer</div><div class="t" id="tT">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div></div>
-      <div style="display:flex;gap:8px"><button class="btn gold" type="button" id="tGo">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn ghost" type="button" id="tReset">Reset</button></div></div></div>` : ''}
-    <form class="card" id="mForm">
-      <h3>Your team's measurements</h3>
-      <div class="grid2">
-        <label class="f">TDS (%)<input class="in" id="mTds" inputmode="decimal" value="${esc(v('tds', ''))}" placeholder="1.30"><span class="tiny">Ideal 1.15–1.45</span></label>
-        <label class="f">Brew mass (g)<input class="in" id="mMass" inputmode="decimal" value="${esc(v('mass', ''))}" placeholder="210"><span class="tiny">Weigh the coffee in the cup</span></label>
-      </div>
-      <div><div class="tiny">PE = TDS × brew mass ÷ ${esc(r.dose)} g dose</div><div class="pe" id="mPe">–</div></div>
-      <div class="grid2">
-        <label class="f">Brew time<input class="in" id="mTime" value="${esc(v('brewTime', mine.timer ? mmss(mine.timer) : ''))}"></label>
-        <label class="f">Water temp (°C)<input class="in" id="mTemp" inputmode="decimal" value="${esc(v('waterTemp', r.waterTemp || ''))}"></label>
-      </div>
-      <button class="btn" type="submit" id="mSave">${saved.tds ? 'Update measurements' : 'Save measurements'}</button>
-      <p class="tiny">${saved.savedBy ? 'Last saved by ' + esc(saved.savedBy) + '. ' : ''}One set per team. Any teammate can save or correct it.</p>
-    </form>
-    <div class="card"><h3>How to use the refractometer</h3><ol style="margin:0;padding-left:20px;font-size:15px;color:#4A382B"><li>Zero with distilled water: press the button, read 0.0%</li><li>Let your brew cool about 1 min</li><li>Put 2–3 drops of coffee on the prism</li><li>Press the button and read the TDS (%)</li></ol></div>`;
-  const upd = () => {
-    const pe = peOf($('#mTds').value, $('#mMass').value, r.dose), z = peZone(pe);
-    const el = $('#mPe'); el.className = 'pe ' + z; el.textContent = pe == null ? 'Enter TDS and brew mass' : pe.toFixed(1) + '% · ' + zoneText[z];
-    store.set(`m:${me.team}:${r.round}`, { tds: $('#mTds').value, mass: $('#mMass').value, brewTime: $('#mTime').value, waterTemp: $('#mTemp').value });
-  };
-  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => $(s).addEventListener('input', upd)); upd();
-  $('#mForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); $('#mSave').disabled = true;
-    try {
-      const res = await call('saveMeasurement', me.team, me.name, r.round, { tds: $('#mTds').value, mass: $('#mMass').value, brewTime: $('#mTime').value, waterTemp: $('#mTemp').value });
-      store.del(`m:${me.team}:${r.round}`); await refresh(); toast('Saved. PE ' + res.pe + '%'); view.tab = 'taste'; renderRound(); window.scrollTo(0, 0);
-    } catch (err) { toast(err.message, true); $('#mSave').disabled = false; }
-  });
+  const others = groupIds().filter((g) => g !== me.group);
+  const zones = r.round === 2 ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#fff">Tannins</div></div><div class="zones" style="color:rgba(255,255,255,.6);font-weight:500"><span>0–1</span><span>1–4 min</span><span>4+ min</span></div>` : '';
+  const p1 = `
+    <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
+    <div class="card"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
+    <div><div class="sh">Other groups</div><div class="list">${others.map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))};width:26px;height:26px;font-size:13px">${esc(g)}</span><span class="lbl">${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
+  const p2 = `
+    <div><div class="sh">Recipe for all teams</div><div class="list">${r.recipe.map((x) => `<div class="cell" style="min-height:38px"><span class="lbl" style="white-space:normal;font-size:15px;padding:7px 0">${esc(x)}</span></div>`).join('')}</div></div>
+    ${mine.timer ? `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between">
+      <div><div class="small">Brew timer</div><div class="timer" id="tT">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><button class="btn sm gold" type="button" id="tGo">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn sm tinted" type="button" id="tReset">Reset</button></div></div>` : ''}`;
+  const p3 = `<div id="live" style="display:flex;flex-direction:column;gap:12px;flex:1"><div class="center"><div class="spin"></div><p class="small" style="text-align:center">Checking who records for your team…</p></div></div>`;
+  pager(main, [p1, p2, p3], { page: view.page || 0, nextLabels: ['Recipe', 'Measure'], onChange: (i) => { view.page = i; syncLive(r); } });
   if (mine.timer) {
     $('#tGo').addEventListener('click', () => toggleTimer(r.round, mine.timer));
-    $('#tReset').addEventListener('click', () => { stopTimer(); timer.round = r.round; timer.left = mine.timer; paneBrew(r, mine); });
+    $('#tReset').addEventListener('click', () => { stopTimer(); timer.round = r.round; timer.left = mine.timer; $('#tT').textContent = mmss(mine.timer); $('#tGo').textContent = 'Start'; });
   }
+  L = { round: r.round, mode: '', recorder: '', draft: null, saved: null, loaded: false, unsupported: false, confirm: false };
+  syncLive(r);
 }
 
 function toggleTimer(round, total) {
@@ -310,178 +417,315 @@ function toggleTimer(round, total) {
     timer.id = setInterval(() => {
       timer.left = Math.max(0, Math.round((timer.end - Date.now()) / 1000));
       const el = $('#tT'); if (el) el.textContent = mmss(timer.left);
-      if (timer.left <= 0) { stopTimer(); toast('Time! Stop the brew.'); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
+      if (timer.left <= 0) { stopTimer(); const b = $('#tGo'); if (b) b.textContent = 'Start'; toast('Time! Stop the brew.'); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
     }, 250);
   }
   const b = $('#tGo'); if (b) b.textContent = timer.running ? 'Pause' : 'Start';
 }
 function stopTimer() { clearInterval(timer.id); timer.running = false; }
 
-function paneTaste(r) {
-  const order = [me.group].concat(groupIds().filter((g) => g !== me.group));
-  const myTds = (S.measurements[r.round] || {}).tds;
-  $('#pane').innerHTML = `<p class="muted" style="margin-top:6px">Taste each group's coffee at its station. Copy the TDS from the station and rate each category from 1 (terrible) to 10 (excellent).</p>` +
-    order.map((g) => {
-      const saved = S.tastings[r.round + ':' + g];
-      const d = store.get(`t:${me.team}:${me.name}:${r.round}:${g}`, null) || (saved ? { tds: saved.tds, scores: saved.scores, notes: saved.notes } : { tds: g === me.group && myTds ? myTds : '', scores: {}, notes: '' });
-      if (g === me.group && !d.tds && myTds) d.tds = myTds;
-      return `<form class="card" data-g="${esc(g)}">
-        <div class="bar"><div style="display:flex;gap:10px;align-items:center"><span class="badge" style="background:${esc(W.groups[g].color)}">${esc(g)}</span><div><h3>${g === me.group ? 'Your group' : 'Group ' + esc(g)}</h3><div class="muted">${esc(settingOf(g, r.round).setting)}</div></div></div>${saved ? '<span class="pill ok">Saved</span>' : ''}</div>
-        <label class="f">Their TDS (%)<input class="in" name="tds" inputmode="decimal" value="${esc(d.tds == null ? '' : d.tds)}" placeholder="from the station"></label>
-        ${W.categories.map((c) => `<div><div class="cat"><span>${esc(c)}</span><b data-v="${esc(c)}">${d.scores[c] || '–'}</b></div>
-          <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`).join('')}
-        <div class="ends"><span>1 terrible</span><span>10 excellent</span></div>
-        <label class="f">Tasting notes<textarea class="in" name="notes" maxlength="1000" placeholder="e.g. caramel, bright, a little thin">${esc(d.notes || '')}</textarea></label>
-        <div class="bar"><span class="muted">Total <b data-total>${W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0)}</b> / 60</span><button class="btn" type="submit">${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)}</button></div>
-      </form>`;
-    }).join('');
-  $('#pane').querySelectorAll('form[data-g]').forEach((f) => {
-    const g = f.dataset.g, key = `t:${me.team}:${me.name}:${r.round}:${g}`;
-    const saved = S.tastings[r.round + ':' + g];
-    const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: f.tds.value, scores: {}, notes: '' });
-    const keep = () => { d.tds = f.tds.value; d.notes = f.notes.value; store.set(key, d); f.querySelector('[data-total]').textContent = W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0); };
-    f.querySelectorAll('.scale button').forEach((b) => b.addEventListener('click', () => {
-      const c = b.dataset.c, n = Number(b.dataset.n); d.scores[c] = n;
-      f.querySelectorAll(`.scale button[data-c="${CSS.escape(c)}"]`).forEach((x) => { const on = Number(x.dataset.n) === n; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
-      f.querySelector(`[data-v="${CSS.escape(c)}"]`).textContent = n; keep();
-    }));
-    f.tds.addEventListener('input', keep); f.notes.addEventListener('input', keep);
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const missing = W.categories.filter((c) => !d.scores[c]);
-      if (missing.length) return toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true);
-      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-      try {
-        const res = await call('saveTasting', me.team, me.name, r.round, g, { tds: f.tds.value, scores: d.scores, notes: f.notes.value });
-        store.del(key); await refresh(); toast('Saved group ' + g + ': ' + res.total + ' / 60');
-        const left = groupIds().filter((x) => !S.tastings[r.round + ':' + x]);
-        if (!left.length) { view.tab = 'results'; renderRound(); window.scrollTo(0, 0); } else paneTaste(r);
-      } catch (err) { toast(err.message, true); btn.disabled = false; }
-    });
+/* --- live brew data: one recorder types, teammates watch --- */
+let L = {};
+let liveTimer = null, pushTimer = null;
+function stopLive() { clearInterval(liveTimer); liveTimer = null; }
+function syncLive(r) {
+  const want = view.name === 'round' && view.tab === 'brew' && view.page === 2;
+  stopLive();
+  if (!want) return;
+  loadLive(r);
+  liveTimer = setInterval(() => { if (!document.hidden) loadLive(r); }, 3000);
+}
+
+async function loadLive(r) {
+  if (L.unsupported) return renderLive(r);
+  try {
+    const t = await call('getTeamBrew', me.team, r.round);
+    if (view.name !== 'round' || view.round !== r.round) return;
+    Object.assign(L, { recorder: t.recorder || '', draft: t.draft, saved: t.saved, loaded: true });
+    const m = S.measurements[r.round];
+    if (t.saved && (!m || String(m.tds) !== String(t.saved.tds) || String(m.mass) !== String(t.saved.mass))) await refresh();
+  } catch (e) {
+    if (/Unknown request/.test(e.message)) { L.unsupported = true; L.loaded = true; stopLive(); }
+    else if (!L.loaded) { L.loaded = true; L.offline = true; }
+  }
+  renderLive(r);
+}
+
+/** What the team's numbers are right now: the live draft if newer than the last save. */
+function teamNumbers(r) {
+  const m = S.measurements[r.round] || null;
+  const saved = L.saved || (m ? { tds: m.tds, mass: m.mass, pe: m.pe, brewTime: m.brewTime, waterTemp: m.waterTemp, savedBy: m.savedBy, savedAt: m.savedAt || 0 } : null);
+  const d = L.draft;
+  if (d && (!saved || d.at > (saved.savedAt || 0))) return { ...d, live: true, by: d.by };
+  return saved ? { ...saved, live: false, by: saved.savedBy } : null;
+}
+
+function renderLive(r) {
+  const host = $('#live'); if (!host) return;
+  const mode = !L.loaded ? 'loading' : (L.unsupported || isMe(L.recorder)) ? 'record' : L.recorder ? 'watch' : 'claim';
+  if (mode === 'record' && L.mode === 'record') return; // keep the form as the recorder types
+  L.mode = mode;
+  if (mode === 'record') return renderRecordForm(r, host);
+  const n = teamNumbers(r);
+  const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}${unit ? `<small>${unit}</small>` : ''}` : '<span style="color:var(--ink3)">–</span>';
+  const pe = n ? (n.pe != null && n.pe !== '' ? Number(n.pe) : peOf(n.tds, n.mass, r.dose)) : null, z = peZone(pe);
+  const numbers = `<div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
+    <div class="stat"><div class="k">Brew time</div><div class="v">${v('brewTime')}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
+    <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
+  if (mode === 'claim') {
+    host.innerHTML = `${n ? numbers : ''}
+      <div class="card" style="text-align:center;align-items:center;gap:10px;${n ? '' : 'margin-top:auto'}">
+        <h2>Who records for Team ${esc(me.team)}?</h2>
+        <p class="body">One person enters the numbers. Everyone else on the team sees them live on their phone.</p>
+        <button class="btn" type="button" id="claim">I'll record</button></div>${n ? '' : '<div style="margin-bottom:auto"></div>'}`;
+    $('#claim').addEventListener('click', () => claim(r, false));
+    return;
+  }
+  // watch
+  const status = n && n.live ? `<span class="tag live"><span class="livedot"></span>Live</span>` : n ? '<span class="tag ok">Saved</span>' : '<span class="tag">Waiting</span>';
+  host.innerHTML = `
+    <div class="card" style="flex-direction:row;align-items:center;gap:12px">
+      <div style="flex:1"><div class="small">Recording for Team ${esc(me.team)}</div><h3>${esc(L.recorder)}</h3></div>${status}</div>
+    ${numbers}
+    <p class="small" style="text-align:center">${n && !n.live ? 'Saved. Head to Taste when your coffee is ready.' : esc(L.recorder) + "'s numbers appear here as they type."}</p>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:4px">
+      ${n && !n.live ? '<button class="btn tinted" type="button" id="toTaste">Go to Taste</button>' : ''}
+      <button class="btn plain" type="button" id="take">${L.confirm ? 'Tap again to take over from ' + esc(L.recorder) : 'Take over recording'}</button></div>`;
+  $('#take').addEventListener('click', () => {
+    if (!L.confirm) { L.confirm = true; L.mode = ''; renderLive(r); setTimeout(() => { if (L.confirm) { L.confirm = false; L.mode = ''; renderLive(r); } }, 4000); return; }
+    L.confirm = false; claim(r, true);
+  });
+  const tt = $('#toTaste'); if (tt) tt.addEventListener('click', () => go({ name: 'round', round: r.round, tab: 'taste', page: 0 }));
+}
+
+async function claim(r, force) {
+  try {
+    const res = await call('claimRecorder', me.team, me.name, force);
+    L.recorder = res.recorder; L.mode = '';
+    if (!res.claimed) toast(res.recorder + ' is already recording.');
+    renderLive(r);
+  } catch (err) { toast(err.message, true); }
+}
+
+function renderRecordForm(r, host) {
+  const mine = settingOf(me.group, r.round);
+  const n = teamNumbers(r) || {};
+  const draft = store.get(`m:${me.team}:${r.round}`, null);
+  const v = (k, d) => draft && draft[k] != null ? draft[k] : n[k] != null && n[k] !== '' ? n[k] : d;
+  const savedM = S.measurements[r.round];
+  host.innerHTML = `
+    <div><div class="sh">${L.unsupported ? "Your team's measurements" : 'You are recording for Team ' + esc(me.team)}</div>
+    <div class="list">
+      <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
+      <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
+      <label class="cell"><span class="lbl">Brew time</span><input id="mTime" inputmode="text" value="${esc(v('brewTime', mine.timer ? mmss(mine.timer) : ''))}"><span class="unit"></span></label>
+      <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
+    </div><div class="sf">Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.</div></div>
+    <div class="pe" id="mPe"></div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
+      <button class="btn" type="button" id="mSave">${savedM ? 'Update measurements' : 'Save measurements'}</button>
+      <p class="small" style="text-align:center">${L.unsupported ? 'One set per team.' : 'Your teammates see these numbers live.'}${savedM && savedM.savedBy ? ' Last saved by ' + esc(savedM.savedBy) + '.' : ''}</p></div>`;
+  const read = () => ({ tds: $('#mTds').value, mass: $('#mMass').value, brewTime: $('#mTime').value, waterTemp: $('#mTemp').value });
+  const upd = (push) => {
+    const d = read(), pe = peOf(d.tds, d.mass, r.dose), z = peZone(pe), el = $('#mPe');
+    el.className = 'pe ' + z;
+    el.innerHTML = `<div><div class="small">PE = TDS × brew mass ÷ ${esc(r.dose)} g</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div>`;
+    store.set(`m:${me.team}:${r.round}`, d);
+    if (push && !L.unsupported) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushDraft(r, d), 600); }
+  };
+  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => $(s).addEventListener('input', () => upd(true)));
+  upd(false);
+  $('#mSave').addEventListener('click', async () => {
+    $('#mSave').disabled = true; clearTimeout(pushTimer);
+    try {
+      const res = await call('saveMeasurement', me.team, me.name, r.round, read());
+      store.del(`m:${me.team}:${r.round}`); L.draft = null; L.saved = null; await refresh();
+      toast('Saved · PE ' + res.pe + '%'); go({ name: 'round', round: r.round, tab: 'taste', page: 0 });
+    } catch (err) {
+      toast(err.message, true); $('#mSave').disabled = false;
+      if (/recording for your team/.test(err.message)) { L.mode = ''; loadLive(r); }
+    }
   });
 }
 
-function rankingHtml(n) {
+async function pushDraft(r, d) {
+  try {
+    const res = await call('pushBrewDraft', me.team, me.name, r.round, d);
+    if (!res.ok && view.name === 'round') { L.recorder = res.recorder; L.mode = ''; toast((res.recorder || 'Someone else') + ' is recording now.'); renderLive(r); }
+  } catch (e) {}
+}
+
+/* Taste: pick a group, then 3 short pages of ratings */
+const TASTE_PAGES = [[0, 3], [3, 6]];
+function paneTaste(r) {
+  const order = [me.group].concat(groupIds().filter((g) => g !== me.group));
+  const g = view.g || order.find((x) => !S.tastings[r.round + ':' + x]) || me.group;
+  view.g = g;
+  const saved = S.tastings[r.round + ':' + g];
+  const key = `t:${me.team}:${me.name}:${r.round}:${g}`;
+  const myTds = (S.measurements[r.round] || {}).tds;
+  const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: g === me.group && myTds ? myTds : '', scores: {}, notes: '' });
+  if (g === me.group && !d.tds && myTds) d.tds = myTds;
+  main.insertAdjacentHTML('beforeend', `<div class="seg" style="margin-bottom:10px">${order.map((x) => `<button type="button" data-tg="${esc(x)}" class="${x === g ? 'on' : ''}">${x === me.group ? 'Yours' : esc(x)}${S.tastings[r.round + ':' + x] ? '<span class="ck">✓</span>' : ''}</button>`).join('')}</div>`);
+  $$('[data-tg]').forEach((b) => b.addEventListener('click', () => { view.g = b.dataset.tg; view.page = 0; render(); }));
+  const head = `<div style="display:flex;align-items:center;gap:10px"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><div class="two" style="padding:0"><b>${g === me.group ? 'Your group' : 'Group ' + esc(g)}</b><span>${esc(settingOf(g, r.round).setting)}</span></div>${saved ? '<span class="tag ok">Saved</span>' : ''}</div>`;
+  const rate = (c) => `<div class="rate"><div class="top"><b>${esc(c)}</b><span data-v="${esc(c)}">${d.scores[c] || ''}</span></div>
+    <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
+  const pages = TASTE_PAGES.map(([a, b]) => `${head}<div class="card" style="gap:16px">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`);
+  pages.push(`${head}
+    <div class="list"><label class="cell"><span class="lbl">Their TDS</span><input name="tds" id="tTds" inputmode="decimal" placeholder="from the station" value="${esc(d.tds == null ? '' : d.tds)}"><span class="unit">%</span></label></div>
+    <textarea class="ta" id="tNotes" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>
+    <div class="pe"><div><div class="small">Your total</div><div class="big" data-total>0</div></div><div class="zone" style="color:var(--ink2)">out of 60</div></div>
+    <button class="btn" type="button" id="tSave">${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)}</button>`);
+  const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Next', 'Notes'], onChange: (i) => { view.page = i; } });
+  const total = () => W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0);
+  const keep = () => { d.tds = $('#tTds').value; d.notes = $('#tNotes').value; store.set(key, d); $('[data-total]').textContent = total(); };
+  $$('.scale button').forEach((b) => b.addEventListener('click', () => {
+    const c = b.dataset.c, n = Number(b.dataset.n); d.scores[c] = n;
+    $$(`.scale button[data-c="${CSS.escape(c)}"]`).forEach((x) => { const on = Number(x.dataset.n) === n; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    $$(`[data-v="${CSS.escape(c)}"]`).forEach((x) => { x.textContent = n; });
+    keep();
+    // When every category on this page is rated, move on by itself.
+    const pi = P.i; if (pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(pi + 1), 280);
+  }));
+  $('#tTds').addEventListener('input', keep); $('#tNotes').addEventListener('input', keep); keep();
+  $('#tSave').addEventListener('click', async () => {
+    const missing = W.categories.filter((c) => !d.scores[c]);
+    if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 0 : 1); return; }
+    const btn = $('#tSave'); btn.disabled = true;
+    try {
+      const res = await call('saveTasting', me.team, me.name, r.round, g, { tds: $('#tTds').value, scores: d.scores, notes: $('#tNotes').value });
+      store.del(key); await refresh(); toast('Saved group ' + g + ' · ' + res.total + '/60');
+      const left = order.filter((x) => !S.tastings[r.round + ':' + x]);
+      if (!left.length) go({ name: 'round', round: r.round, tab: 'results', page: 0 });
+      else go({ name: 'round', round: r.round, tab: 'taste', g: left[0], page: 0 });
+    } catch (err) { toast(err.message, true); btn.disabled = false; }
+  });
+}
+
+/* Results: 1 your scores, 2 class ranking, 3 reflection */
+function rankingPage(n) {
   const list = (S.rankings || {})[n];
-  if (!list || !list.length) return `<div class="card"><h3>Class ranking</h3><p class="muted">Your instructor will reveal the class ranking when everyone has tasted. It will appear here by itself.</p></div>`;
-  const max = 60;
-  return `<div class="card"><h3>Class ranking</h3><p class="tiny">Average of everyone's ratings, out of 60.</p>
-    ${list.map((x) => `<div class="rank"><span class="num">${x.rank || '–'}</span>
-      <div><div style="display:flex;gap:8px;align-items:center"><b>Group ${esc(x.group)}</b><span class="muted">${esc(x.setting)}</span></div>
-      <div class="meter" style="margin-top:6px"><i style="width:${x.totalAvg ? x.totalAvg / max * 100 : 0}%;background:${esc((W.groups[x.group] || {}).color || '#6b4f3a')}"></i></div>
-      <div class="tiny" style="margin-top:4px">${W.categories.map((c) => esc(c) + ' ' + (x.averages[c] == null ? '–' : x.averages[c])).join(' · ')}</div></div>
-      <span style="text-align:right"><b style="font:700 20px Outfit,sans-serif">${x.totalAvg == null ? '–' : x.totalAvg}</b><div class="tiny">${x.votes} votes</div></span></div>`).join('')}</div>`;
+  if (!list || !list.length) return `<div class="center" style="text-align:center;align-items:center"><div class="icon" style="width:60px;height:60px;border-radius:16px"><svg viewBox="0 0 28 28" width="32" height="32" fill="#E5A823">${ICONS.brewoff.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div><h2>Class ranking</h2><p class="body" style="max-width:280px">Your instructor reveals the ranking when everyone has tasted. It will appear here by itself.</p></div>`;
+  return `<div><div class="sh">Class ranking · average of all ratings</div><div class="list">${list.map((x) => `
+    <div class="cell" style="align-items:flex-start;padding-top:10px;padding-bottom:10px">
+      <span style="font-size:22px;font-weight:700;width:22px;line-height:30px">${x.rank || '–'}</span>
+      <div style="flex:1;display:flex;flex-direction:column;gap:5px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap">Group ${esc(x.group)} <span class="small" style="font-weight:400">${esc(short(x.setting))}</span></b><b style="font-variant-numeric:tabular-nums">${x.totalAvg == null ? '–' : x.totalAvg}<span class="small" style="font-weight:400"> /60</span></b></div>
+        <div class="bar"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc(colorOf(x.group))}"></i></div>
+        <div class="small" style="font-size:12px">${W.categories.map((c) => esc(c) + ' ' + (x.averages[c] == null ? '–' : x.averages[c])).join(' · ')} · ${x.votes} votes</div>
+      </div></div>`).join('')}</div></div>`;
 }
 
 function paneResults(r) {
+  const m = S.measurements[r.round];
   const rows = groupIds().map((g) => {
     const t = S.tastings[r.round + ':' + g];
-    const tds = t && t.tds !== '' ? t.tds : g === me.group && S.measurements[r.round] ? S.measurements[r.round].tds : '';
-    const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : '';
-    return `<tr><td><b>${esc(g)}</b>${g === me.group ? ' (you)' : ''}</td><td>${esc(settingOf(g, r.round).setting)}</td><td class="n">${esc(tds)}</td><td class="n">${total === '' ? '–' : total}</td><td>${esc(t ? t.notes : '')}</td></tr>`;
+    const tds = t && t.tds !== '' ? t.tds : g === me.group && m ? m.tds : '';
+    const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : null;
+    return `<div class="cell"><span class="num" style="background:${esc(colorOf(g))};width:26px;height:26px;font-size:13px">${esc(g)}</span>
+      <span class="two" style="padding:7px 0"><b style="font-size:15px">${esc(short(settingOf(g, r.round).setting))}${g === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span>${t && t.notes ? esc(t.notes) : 'TDS ' + esc(tds || '–')}</span></span>
+      <span class="val" style="text-align:right"><b style="color:var(--ink);font-variant-numeric:tabular-nums">${total == null ? '–' : total}</b><span class="small">/60</span></span></div>`;
   }).join('');
   const qKey = 'pattern', ans = store.get(`r:${me.team}:${me.name}:${r.round}`, null) ?? (S.reflections[r.round + ':' + qKey] || '');
-  const m = S.measurements[r.round];
-  $('#pane').innerHTML = `
-    ${m ? `<div class="card dark"><div class="bar"><span class="muted">Your team's brew</span><span style="font:700 24px Outfit,sans-serif;color:var(--gold)">TDS ${esc(m.tds)} · PE ${esc(m.pe)}%</span></div></div>` : ''}
-    <div class="card"><h3>All four groups, as you tasted them</h3>
-      <div class="scroll"><table><thead><tr><th>Group</th><th>Setting</th><th class="n">TDS</th><th class="n">My score</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    ${rankingHtml(r.round)}
-    <form class="card" id="rForm"><label class="f" style="font-size:16px;color:var(--ink);font-weight:600">What pattern do you see in the data?<textarea class="in" id="rText" maxlength="2000">${esc(ans)}</textarea></label>
-      <button class="btn" type="submit">Save reflection</button></form>
-    ${r.round < W.rounds.length ? `<button class="btn ghost" type="button" id="nextR" style="margin-top:12px;width:100%">Next: Round ${r.round + 1}, ${esc(roundOf(r.round + 1).title.toLowerCase())}</button>` : ''}`;
+  const p1 = `${m ? `<div class="grid2"><div class="stat"><div class="k">Your TDS</div><div class="v">${esc(m.tds)}<small>%</small></div></div><div class="stat"><div class="k">Your PE</div><div class="v" style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(m.pe))] || 'inherit'}">${esc(m.pe)}<small>%</small></div></div></div>` : ''}
+    <div><div class="sh">How you rated each group</div><div class="list">${rows}</div></div>`;
+  const p3 = `<h2>What pattern do you see in the data?</h2>
+    <textarea class="ta" id="rText" maxlength="2000" placeholder="e.g. Longer contact time gave higher TDS, but…">${esc(ans)}</textarea>
+    <button class="btn" type="button" id="rSave">Save reflection</button>
+    ${r.round < W.rounds.length ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${r.round + 1}, ${esc(roundOf(r.round + 1).title.toLowerCase())}</button>` : ''}`;
+  pager(main, [p1, rankingPage(r.round), p3], { page: view.page || 0, nextLabels: ['Ranking', 'Reflect'], onChange: (i) => { view.page = i; } });
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
-  $('#rForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+  $('#rSave').addEventListener('click', async () => {
     try { await call('saveReflection', me.team, me.name, r.round, qKey, $('#rText').value); store.del(`r:${me.team}:${me.name}:${r.round}`); await refresh(); toast('Reflection saved'); } catch (err) { toast(err.message, true); }
   });
   const nx = $('#nextR');
-  if (nx) nx.addEventListener('click', () => { const n = roundOf(r.round + 1); if (!n.open) return toast('Round ' + n.round + ' is not open yet.'); go({ name: 'round', round: n.round, tab: 'brew' }); });
+  if (nx) nx.addEventListener('click', () => { const n = roundOf(r.round + 1); if (!n.open) return toast('Round ' + n.round + ' is not open yet.'); go({ name: 'round', round: n.round, tab: 'brew', page: 0 }); });
 }
 
-/* --- reference card --- */
-function renderRef() {
-  setTop('Reference card', 'Key science and ideal ranges', '', true);
-  main.innerHTML = `
-  <div class="card ref"><h3>Percent extraction</h3><p style="font:600 18px Outfit,sans-serif;color:var(--ink)">PE (%) = TDS × brew mass ÷ dose</p>
-    <p>Brew mass is the liquid in the cup (g). Dose is the dry coffee (g). Example: 1.3 × 240 ÷ 16 = 19.5%.</p></div>
-  <div class="card ref"><h3>Ideal ranges (SCA)</h3><div class="scroll"><table><thead><tr><th>Metric</th><th>Ideal</th><th>Workshop target</th></tr></thead><tbody>
-    <tr><td>TDS</td><td>1.15–1.45%</td><td>about 1.3%</td></tr><tr><td>Extraction (PE)</td><td>18–22%</td><td>about 20%</td></tr>
-    <tr><td>Water temp</td><td>90–96 °C</td><td>94 °C</td></tr><tr><td>Brew ratio</td><td>1:14–1:17</td><td>1:15 (16 g / 240 g)</td></tr><tr><td>Contact time</td><td>Variable</td><td>4 min</td></tr></tbody></table></div></div>
-  <div class="card ref"><h3>What extracts when</h3><ul><li><b>0–1 min, acids:</b> bright, fruity, citrus notes</li><li><b>1–4 min, sugars:</b> sweetness, body, balance</li><li><b>4+ min, tannins:</b> bitterness, dryness, harshness</li></ul></div>
-  <div class="card ref"><h3>Key concepts</h3>
-    <p><b>Extraction:</b> dissolving soluble compounds from coffee into water. Controlled by grind, temperature, time and agitation.</p>
-    <p><b>Under-extraction:</b> contact time too short or grind too coarse. Sour, weak and hollow; TDS below the ideal range.</p>
-    <p><b>Over-extraction:</b> contact time too long or grind too fine. Bitter, harsh, dry; TDS above the ideal range.</p>
-    <p><b>TDS:</b> concentration of dissolved coffee in the cup, as a percentage, read from a refractometer.</p>
-    <p><b>Maillard reaction:</b> heat-driven reaction between amino acids and sugars during roasting that creates hundreds of flavor compounds.</p></div>
-  <div class="card ref"><h3>Baratza Encore grind settings</h3><div class="scroll"><table><thead><tr><th>Grind</th><th>Setting</th><th>Typical use</th></tr></thead><tbody>
-    <tr><td>Coarse</td><td>26–28</td><td>Clever Dripper</td></tr><tr><td>Medium</td><td>14–16</td><td>Pour over, AeroPress</td></tr><tr><td>Fine</td><td>4–6</td><td>AeroPress (fine)</td></tr></tbody></table></div></div>
-  <div class="card ref"><h3>Roast level</h3><div class="grid2">
-    <div><b>Light</b><ul style="padding-left:18px;margin:4px 0"><li>196–210 °C</li><li>Dry surface</li><li>Bright and floral</li><li>Higher acidity</li><li>Tends to lower TDS</li></ul></div>
-    <div><b>Dark</b><ul style="padding-left:18px;margin:4px 0"><li>224–230 °C</li><li>Oily surface</li><li>Chocolate and smoky</li><li>Lower acidity</li><li>Tends to higher TDS</li></ul></div></div></div>`;
-}
-
-/* --- my readings + summary reflection --- */
+/* --- My Data: readings table, then one reflection question per page --- */
 const SUMMARY_QS = ['Which round produced the highest TDS? Why do you think that is?', 'Which round produced your favorite cup?', 'Was your favorite cup in the ideal TDS/PE range?'];
-function renderReadings() {
-  setTop('Team ' + me.team, 'My readings', 'Your team\'s brew in each round', true);
+function renderData() {
+  setNav({ eyebrow: 'Team ' + me.team, title: 'My Data', sub: '' });
   const fav = S.reflections['summary:favorite'] || '';
-  main.innerHTML = `
-    <div class="card"><div class="scroll"><table><thead><tr><th>Round</th><th>Your setting</th><th class="n">TDS (%)</th><th class="n">PE (%)</th><th>Fav?</th></tr></thead><tbody>
-    ${W.rounds.map((r) => { const m = S.measurements[r.round] || {}; return `<tr><td>${r.round} · ${esc(r.title)}</td><td>${esc(settingOf(me.group, r.round).setting)}</td><td class="n">${esc(m.tds || '–')}</td><td class="n">${esc(m.pe || '–')}</td><td><button type="button" class="pill ${String(fav) === String(r.round) ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;min-height:32px">${String(fav) === String(r.round) ? '★ Fav' : 'Pick'}</button></td></tr>`; }).join('')}
-    </tbody></table></div><p class="tiny">Target: TDS about 1.3%, PE about 20%.</p></div>
-    <form class="card" id="sumForm"><h3>Reflection questions</h3>
-      ${SUMMARY_QS.map((q, i) => `<label class="f">${esc(q)}<textarea class="in" data-q="q${i + 1}" maxlength="2000">${esc(store.get(`s:${me.team}:${me.name}:q${i + 1}`, null) ?? (S.reflections['summary:q' + (i + 1)] || ''))}</textarea></label>`).join('')}
-      <button class="btn" type="submit">Save answers</button></form>`;
-  main.querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', async () => {
-    try { await call('saveReflection', me.team, me.name, 'summary', 'favorite', b.dataset.fav); await refresh(); renderReadings(); } catch (err) { toast(err.message, true); }
+  const p1 = `<div><div class="sh">Your team's brew each round</div><div class="list">
+    ${W.rounds.map((r) => { const m = S.measurements[r.round] || {}; const on = String(fav) === String(r.round); return `<div class="cell">
+      <span class="num" style="background:${esc(colorOf(me.group))}">${r.round}</span>
+      <span class="two"><b style="font-size:15px">${esc(r.title)}</b><span>${esc(short(settingOf(me.group, r.round).setting))} · TDS ${esc(m.tds || '–')} · PE ${esc(m.pe || '–')}</span></span>
+      <button type="button" class="tag ${on ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;height:30px;font-size:13px">${on ? '★ Favorite' : '☆'}</button></div>`; }).join('')}
+    </div><div class="sf">Target: TDS about 1.3%, PE about 20%. Tap ☆ to mark your favorite cup.</div></div>`;
+  const qs = SUMMARY_QS.map((q, i) => `<span class="small">Question ${i + 1} of ${SUMMARY_QS.length}</span><h2>${esc(q)}</h2>
+    <textarea class="ta" data-q="q${i + 1}" maxlength="2000" placeholder="Your answer">${esc(store.get(`s:${me.team}:${me.name}:q${i + 1}`, null) ?? (S.reflections['summary:q' + (i + 1)] || ''))}</textarea>
+    <button class="btn" type="button" data-save="q${i + 1}">Save answer</button>`);
+  pager(main, [p1].concat(qs), { page: view.page || 0, nextLabels: ['Questions'], onChange: (i) => { view.page = i; } });
+  $$('[data-fav]').forEach((b) => b.addEventListener('click', async () => {
+    try { await call('saveReflection', me.team, me.name, 'summary', 'favorite', b.dataset.fav); await refresh(); view.page = 0; render(); } catch (err) { toast(err.message, true); }
   }));
-  main.querySelectorAll('textarea[data-q]').forEach((t) => t.addEventListener('input', () => store.set(`s:${me.team}:${me.name}:${t.dataset.q}`, t.value)));
-  $('#sumForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      for (const t of main.querySelectorAll('textarea[data-q]')) {
-        if ((S.reflections['summary:' + t.dataset.q] || '') !== t.value) await call('saveReflection', me.team, me.name, 'summary', t.dataset.q, t.value);
-        store.del(`s:${me.team}:${me.name}:${t.dataset.q}`);
-      }
-      await refresh(); toast('Answers saved');
-    } catch (err) { toast(err.message, true); }
-  });
+  $$('textarea[data-q]').forEach((t) => t.addEventListener('input', () => store.set(`s:${me.team}:${me.name}:${t.dataset.q}`, t.value)));
+  $$('[data-save]').forEach((b) => b.addEventListener('click', async () => {
+    const q = b.dataset.save, t = $(`textarea[data-q="${q}"]`);
+    try { await call('saveReflection', me.team, me.name, 'summary', q, t.value); store.del(`s:${me.team}:${me.name}:${q}`); await refresh(); toast('Answer saved'); } catch (err) { toast(err.message, true); }
+  }));
 }
 
-/* --- brew-off --- */
+/* --- Brew-Off: plan, recipe, why, results, next time --- */
 function renderBrewOff() {
-  setTop('The Brew-Off', 'Brew your best cup', 'Target: TDS about 1.3%, PE about 20%', true);
+  setNav({ eyebrow: 'Target: TDS 1.3% · PE 20%', title: 'The Brew-Off', sub: '' });
   const saved = S.brewOff || {};
   const d = Object.assign({}, saved, store.get(`b:${me.team}:${me.name}`, {}));
-  const choice = (k, opts) => `<div class="f">${esc(k)}<div class="choice" data-k="${esc(k)}">${opts.map((o) => `<button type="button" class="${d[k] === o ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
-  const field = (k, label, mode) => `<label class="f">${esc(label || k)}<input class="in" data-k="${esc(k)}" ${mode ? 'inputmode="decimal"' : ''} value="${esc(d[k] || '')}"></label>`;
-  main.innerHTML = `
-  <form class="card" id="bForm"><h3>My brew plan</h3>
-    ${choice('Equipment', ['Clever Dripper', 'AeroPress'])}${choice('Grind', ['Coarse', 'Medium', 'Fine'])}${choice('Filter', ['Paper', 'Metal'])}${choice('Roast', ['Light', 'Medium', 'Dark'])}
-    <div class="grid2">${field('Dose (g)', '', 1)}${field('Water (g)', '', 1)}${field('Temp (C)', 'Temp (°C)', 1)}${field('Time (min)', '', 1)}</div>
-    <label class="f">Why I chose these variables<textarea class="in" data-k="Why">${esc(d.Why || '')}</textarea></label>
-    <h3 style="margin-top:8px">Brew-Off results</h3>
-    <div class="grid2">${field('TDS (%)', '', 1)}${field('Brew mass (g)', '', 1)}</div>
-    <div class="pe" id="bPe">–</div>
-    <div class="grid2">${field('Blind votes')}${field('Final ranking')}</div>
-    <label class="f">What I'd do differently next time<textarea class="in" data-k="Next time">${esc(d['Next time'] || '')}</textarea></label>
-    <button class="btn" type="submit">Save Brew-Off</button></form>`;
+  const choice = (k, opts) => `<div><div class="sh">${esc(k)}</div><div class="seg big" data-k="${esc(k)}">${opts.map((o) => `<button type="button" class="${d[k] === o ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+  const field = (k, label, unit, mode = 'decimal') => `<label class="cell"><span class="lbl">${esc(label || k)}</span><input data-k="${esc(k)}" inputmode="${mode}" value="${esc(d[k] || '')}"><span class="unit">${unit || ''}</span></label>`;
+  const pages = [
+    `<h2>My brew plan</h2>${choice('Equipment', ['Clever Dripper', 'AeroPress'])}${choice('Grind', ['Coarse', 'Medium', 'Fine'])}${choice('Filter', ['Paper', 'Metal'])}${choice('Roast', ['Light', 'Medium', 'Dark'])}`,
+    `<h2>Recipe</h2><div class="list">${field('Dose (g)', 'Dose', 'g')}${field('Water (g)', 'Water', 'g')}${field('Temp (C)', 'Water temp', '°C')}${field('Time (min)', 'Time', 'min')}</div>
+     <div class="sh" style="margin-top:4px;padding-bottom:0">Why I chose these variables</div><textarea class="ta" data-k="Why" placeholder="e.g. Finer grind for more sweetness…">${esc(d.Why || '')}</textarea>`,
+    `<h2>Results</h2><div class="list">${field('TDS (%)', 'TDS', '%')}${field('Brew mass (g)', 'Brew mass', 'g')}${field('Blind votes', 'Blind votes', '', 'numeric')}${field('Final ranking', 'Final ranking', '', 'text')}</div><div class="pe" id="bPe"></div>`,
+    `<h2>What I'd do differently next time</h2><textarea class="ta" data-k="Next time" placeholder="Your answer">${esc(d['Next time'] || '')}</textarea>
+     <button class="btn" type="button" id="bSave">Save Brew-Off</button><p class="small" style="text-align:center">Saves every page of your plan and results.</p>`
+  ];
+  pager(main, pages, { page: view.page || 0, nextLabels: ['Recipe', 'Results', 'Next time'], onChange: (i) => { view.page = i; } });
   const keep = () => {
     store.set(`b:${me.team}:${me.name}`, d);
     const pe = peOf(d['TDS (%)'], d['Brew mass (g)'], parseFloat(d['Dose (g)'])), z = peZone(pe);
-    $('#bPe').className = 'pe ' + z; $('#bPe').textContent = pe == null ? 'PE appears when TDS, brew mass and dose are filled in' : 'PE ' + pe.toFixed(1) + '% · ' + zoneText[z];
+    const el = $('#bPe'); el.className = 'pe ' + z;
+    el.innerHTML = pe == null ? '<div class="small">PE appears when dose, TDS and brew mass are filled in.</div>' : `<div><div class="small">Percent extraction</div><div class="big">${pe.toFixed(1)}%</div></div><div class="zone">${zoneText[z]}</div>`;
   };
-  main.querySelectorAll('.choice').forEach((c) => c.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    d[c.dataset.k] = b.dataset.o; c.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); keep();
+  $$('.seg[data-k]').forEach((c) => $$('button', c).forEach((b) => b.addEventListener('click', () => {
+    d[c.dataset.k] = b.dataset.o; $$('button', c).forEach((x) => x.classList.toggle('on', x === b)); keep();
   })));
-  main.querySelectorAll('input[data-k],textarea[data-k]').forEach((i) => i.addEventListener('input', () => { d[i.dataset.k] = i.value; keep(); }));
+  $$('input[data-k],textarea[data-k]').forEach((i) => i.addEventListener('input', () => { d[i.dataset.k] = i.value; keep(); }));
   keep();
-  $('#bForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+  $('#bSave').addEventListener('click', async () => {
     try { await call('saveBrewOff', me.team, me.name, d); store.del(`b:${me.team}:${me.name}`); await refresh(); toast('Brew-Off saved'); } catch (err) { toast(err.message, true); }
   });
+}
+
+/* --- Guide (reference card), one topic per page --- */
+function renderGuide() {
+  setNav({ eyebrow: 'Reference card', title: 'Guide', sub: '' });
+  const rows = (list) => `<div class="list">${list.map(([a, b, c]) => `<div class="cell"><span class="lbl">${a}</span><span class="val">${b}${c ? `<br><span class="small">${c}</span>` : ''}</span></div>`).join('')}</div>`;
+  const pages = [
+    `<div class="sh">Percent extraction</div><div class="card hero"><span class="k">Formula</span><span class="v" style="font-size:22px">PE = TDS × brew mass ÷ dose</span></div>
+     <div class="card"><p class="body">Brew mass is the liquid in the cup (g). Dose is the dry coffee (g).</p><p class="body"><b>Example:</b> 1.3 × 240 ÷ 16 = 19.5%</p></div>
+     <div class="grid2"><div class="stat"><div class="k">Under</div><div class="v" style="color:var(--amber)">&lt;18<small>%</small></div></div><div class="stat"><div class="k">Over</div><div class="v" style="color:var(--orange)">&gt;22<small>%</small></div></div></div>`,
+    `<div class="sh">Ideal ranges (SCA) · workshop target</div>${rows([['TDS', '1.15–1.45%', 'target about 1.3%'], ['Extraction (PE)', '18–22%', 'target about 20%'], ['Water temp', '90–96 °C', 'we use 94 °C'], ['Brew ratio', '1:14–1:17', '1:15 (16 g / 240 g)'], ['Contact time', 'Variable', 'usually 4 min']])}`,
+    `<div class="sh">What extracts when</div><div class="list">
+       <div class="cell"><span class="num" style="background:#F2C14E;color:#2B1A12;width:auto;padding:0 8px">0–1</span><span class="two"><b>Acids</b><span>Bright, fruity, citrus notes</span></span></div>
+       <div class="cell"><span class="num" style="background:#C98A0B;color:#2B1A12;width:auto;padding:0 8px">1–4</span><span class="two"><b>Sugars</b><span>Sweetness, body, balance</span></span></div>
+       <div class="cell"><span class="num" style="background:#7A4A2A;width:auto;padding:0 8px">4+</span><span class="two"><b>Tannins</b><span>Bitterness, dryness, harshness</span></span></div></div>
+     <div class="sf">Minutes of contact time.</div>`,
+    `<div class="sh">Key concepts</div><div class="card"><p class="body"><b>Extraction:</b> dissolving soluble compounds from coffee into water. Controlled by grind, temperature, time and agitation.</p>
+     <p class="body"><b>Under-extraction:</b> contact time too short or grind too coarse. Sour, weak and hollow; TDS below the ideal range.</p>
+     <p class="body"><b>Over-extraction:</b> contact time too long or grind too fine. Bitter, harsh, dry; TDS above the ideal range.</p></div>`,
+    `<div class="sh">More key concepts</div><div class="card"><p class="body"><b>TDS:</b> concentration of dissolved coffee in the cup, as a percentage, read from a refractometer.</p>
+     <p class="body"><b>Maillard reaction:</b> heat-driven reaction between amino acids and sugars during roasting that creates hundreds of flavor compounds.</p></div>
+     <div class="sh" style="margin-top:4px">Using the refractometer</div><div class="list">${['Zero it with distilled water (reads 0.0%)', 'Let the brew cool about 1 min', 'Put 2–3 drops on the prism', 'Press the button, read TDS (%)'].map((x, i) => `<div class="cell" style="min-height:40px"><span class="small" style="width:14px">${i + 1}</span><span class="lbl" style="font-size:15px">${x}</span></div>`).join('')}</div>`,
+    `<div class="sh">Baratza Encore grind settings</div>${rows([['Coarse', '26–28', 'Clever Dripper'], ['Medium', '14–16', 'Pour over, AeroPress'], ['Fine', '4–6', 'AeroPress (fine)']])}`,
+    `<div class="sh">Roast level</div><div class="grid2">
+       <div class="card"><h3>Light</h3><p class="body">196–210 °C<br>Dry surface<br>Bright, floral<br>Higher acidity<br>Lower TDS</p></div>
+       <div class="card hero"><h3>Dark</h3><p class="body" style="color:rgba(255,255,255,.85)">224–230 °C<br>Oily surface<br>Chocolate, smoky<br>Lower acidity<br>Higher TDS</p></div></div>`
+  ];
+  pager(main, pages, { page: view.page || 0, onChange: (i) => { view.page = i; } });
 }
 
 boot();

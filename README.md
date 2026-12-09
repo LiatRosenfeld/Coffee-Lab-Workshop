@@ -2,12 +2,14 @@
 
 A phone web app for the SJSU Coffee Lab workshop. Participants scan a QR code, join their team with their name and a team code (for example A2), and work through four rounds: grind size, extraction time, roast level and filter materials. Each round has two parts:
 
-1. **Brew.** The team brews its own group's coffee and enters TDS, brew mass, brew time and water temperature once. The app calculates PE = TDS × brew mass ÷ dose, using 15 g for the Round 4 AeroPress and 16 g for the other rounds.
+1. **Brew.** The team brews its own group's coffee. One person per team taps **I'll record** and enters TDS, brew mass, brew time and water temperature; teammates' phones show those numbers live (read-only) as they are typed, and anyone can tap **Take over recording** if the recorder's phone dies. The app calculates PE = TDS × brew mass ÷ dose, using 15 g for the Round 4 AeroPress and 16 g for the other rounds.
 2. **Taste.** Each person tastes all four groups' coffee at their stations. The app fills in each group's setting, the taster copies that station's TDS, and rates fragrance, acidity, flavor, body, aftertaste and balance from 1 (terrible) to 10 (excellent).
 
 After a round, the instructor presses **Reveal** and the class ranking shows up on every phone within about 20 seconds: each group's average rating per category and its overall average out of 60. Otherwise the app shows a team only its own entries.
 
 It costs nothing. The pages are hosted free on GitHub Pages, and they save to a Google Sheet through a Google Apps Script web app.
+
+The phone app is laid out like an iOS app: every screen fits on the phone without scrolling. Long screens are split into pages (swipe, or tap Next), each round has Brew / Taste / Results tabs, and a tab bar holds Rounds, My Data, Brew-Off and Guide.
 
 ## Where things live
 
