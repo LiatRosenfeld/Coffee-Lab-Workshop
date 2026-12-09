@@ -88,6 +88,13 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await leo.goto(html('Index.html'));
     await leo.click('#start');
     await leo.waitForSelector('#jName');
+    // Leo first types Maya's name: the app asks whether he is a different person.
+    await leo.fill('#jName', 'Maya');
+    await leo.fill('#jTeam', team);
+    await leo.click('#jGo');
+    await leo.waitForSelector('#jTaken:not(.hide)');
+    if (size.name === 'iphone15') await shot(leo, '01b-join-name-taken', size);
+    await leo.click('#jOther');
     await leo.fill('#jName', 'Leo');
     await leo.fill('#jTeam', team);
     await leo.click('#jGo');
@@ -149,6 +156,10 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await maya.waitForSelector('#rText');
     await shot(maya, '12-results-mine', size);
     await next(maya);
+    await maya.waitForFunction(() => /PE/.test(document.querySelector('#classM').textContent));
+    if (!/2 teams|3 teams|1 team/.test(await maya.textContent('#classM'))) throw new Error('class measurements missing');
+    await shot(maya, '12b-results-all-groups', size);
+    await next(maya);
     await shot(maya, '13-results-ranking-hidden', size);
     await next(maya);
     await shot(maya, '14-results-reflect', size);
@@ -159,7 +170,7 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await maya.waitForSelector('[data-round="2"]');
     await maya.click('[data-round="2"]');
     await maya.waitForSelector('#rText');
-    await next(maya);
+    await next(maya); await maya.waitForTimeout(200); await next(maya);
     await maya.waitForSelector('.bar i');
     await shot(maya, '15-results-ranking', size);
     g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', false);

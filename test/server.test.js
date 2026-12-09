@@ -39,6 +39,13 @@ assert.strictEqual(w.rounds[3].dose, 15);
 // Bad input is refused with a readable message.
 assert.throws(() => g.join('Z9', 'Pat'), /not on the list/);
 assert.throws(() => g.join('A1', ''), /type your name/);
+// Two different phones can't join one team under the same name without saying it's the same person.
+assert.strictEqual(g.join('C3', 'Noa', 'phone-1').nameTaken, undefined);
+assert.strictEqual(g.join('C3', 'noa ', 'phone-2').nameTaken, true, 'second phone, same name');
+assert.strictEqual(g.join('C3', 'Noa', 'phone-1').nameTaken, undefined, 'same phone again is fine');
+assert.strictEqual(g.join('C3', 'Noa', 'phone-2', true).nameTaken, undefined, "\"That's me\" lets the new phone in");
+assert.strictEqual(g.join('C2', 'Noa', 'phone-3').nameTaken, undefined, 'other teams are separate');
+assert.strictEqual(g.join('C3', 'Noa R', 'phone-3').nameTaken, undefined);
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 1, { tds: 'abc', mass: 200 }), /TDS/);
 
 // 13 teams of 3 (A1-A4, B1-B3, C1-C3, D1-D3) run round 1.
@@ -64,6 +71,15 @@ assert.strictEqual(Object.keys(st.measurements).join(), '1');
 assert.strictEqual(Object.keys(st.tastings).length, 4);
 assert.strictEqual(Object.keys(st.rankings).length, 0, 'nothing revealed yet');
 assert.strictEqual(Object.keys(g.getStatus().rankings).length, 0);
+
+// Every group's brew measurements are shared with the class (no taste scores).
+const cm = g.getClassMeasurements(1);
+assert.strictEqual(cm.groups.length, 4);
+assert.strictEqual(cm.groups[1].group, 'B');
+assert.strictEqual(cm.groups[1].teams.length, 3);
+assert.strictEqual(cm.groups[0].avg.brewTime, 4);
+assert.ok(cm.groups[0].avg.tds > 1.2 && cm.groups[0].avg.pe > 15);
+assert.ok(!JSON.stringify(cm).includes('Fragrance'), 'no taste scores');
 
 // Instructor: live ranking visible to instructor only.
 let ins = g.instructorState(key);

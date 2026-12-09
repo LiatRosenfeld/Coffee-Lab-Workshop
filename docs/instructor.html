@@ -37,6 +37,10 @@ td.c{text-align:center}
 .meter{height:12px;border-radius:6px;background:#F4ECE2;position:relative;overflow:hidden}.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .hide{display:none!important}
 .err{color:#8A3018}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:4px}
+.btn.ghost .spin{border-color:rgba(0,0,0,.2);border-top-color:currentColor}
+.btn.working{opacity:1!important}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -64,10 +68,16 @@ async function load() {
   catch (e) { $('#app').classList.remove('hide'); $('#app').innerHTML = '<div class="card"><p class="err">' + esc(e.message) + '</p></div>'; setTimeout(load, 5000); }
 }
 
+// The button pressed last, so it can say "Working…" while the Sheet updates (Reveal can take several seconds).
+let lastBtn = null;
+document.addEventListener('click', (e) => { lastBtn = e.target.closest && e.target.closest('.btn'); }, true);
+document.addEventListener('submit', (e) => { lastBtn = e.submitter || (e.target.querySelector && e.target.querySelector('button[type=submit]')); }, true);
 async function act(fn, ...args) {
   if (busy) return; busy = true;
+  const pressed = lastBtn, label = pressed ? pressed.innerHTML : '';
   document.querySelectorAll('#app .btn').forEach((b) => b.disabled = true);
-  try { S = await call(fn, KEY, ...args); render(); } catch (e) { alertBox(e.message); } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => b.disabled = false); }
+  if (pressed) { pressed.innerHTML = '<span class="spin"></span> Working…'; pressed.classList.add('working'); }
+  try { S = await call(fn, KEY, ...args); render(); } catch (e) { alertBox(e.message); if (pressed && pressed.isConnected) pressed.innerHTML = label; } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => { b.disabled = false; b.classList.remove('working'); }); }
 }
 function alertBox(m) { const el = $('#msg'); if (el) el.textContent = m; }
 

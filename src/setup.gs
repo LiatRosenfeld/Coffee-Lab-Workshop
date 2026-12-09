@@ -113,9 +113,9 @@ function clearResults() {
     var sh = ss.getSheetByName(name);
     if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
   });
-  // Forget each team's recorder too, so a new class starts fresh.
+  // Forget each team's recorder and joined names too, so a new class starts fresh.
   var props = PropertiesService.getScriptProperties();
-  Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf('rec:') === 0) props.deleteProperty(k); });
+  Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf('rec:') === 0 || k.indexOf('who:') === 0) props.deleteProperty(k); });
   var rounds = ss.getSheetByName('Rounds');
   if (rounds && rounds.getLastRow() > 1) {
     var head = rounds.getRange(1, 1, 1, rounds.getLastColumn()).getValues()[0].map(String);

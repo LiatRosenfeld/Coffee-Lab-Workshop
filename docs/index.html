@@ -279,6 +279,8 @@ const minutes = (v) => {
 };
 const fmtMin = (v) => { const n = minutes(v); return n == null ? '' : String(n); };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.floor(s % 60))).padStart(2, '0');
+// A random id for this phone, so two different people can't join one team under the same name.
+const deviceId = () => { let d = store.get('device', ''); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('device', d); } return d; };
 const isMe = (n) => !!n && norm(n) === norm(me && me.name);
 
 /* --- shell: nav bar and tab bar --- */
@@ -420,18 +422,38 @@ function renderJoin() {
       <label class="cell"><span class="lbl">Name</span><input id="jName" name="name" autocomplete="name" required maxlength="60" placeholder="Your name" value="${esc(store.get('lastName', ''))}"></label>
       <label class="cell"><span class="lbl">Team code</span><input id="jTeam" name="team" required maxlength="6" placeholder="e.g. A2" style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" value="${esc(store.get('lastTeam', ''))}"></label>
     </div>
+    <div class="card hide" id="jTaken" style="text-align:center;align-items:center;gap:8px">
+      <h3 id="jTakenText"></h3>
+      <p class="small">Is that you on another phone, or a different person with the same name?</p>
+      <button class="btn sm" type="button" id="jSame" style="width:100%">That's me, on another phone</button>
+      <button class="btn sm tinted" type="button" id="jOther" style="width:100%">I'm a different person</button>
+    </div>
     <button class="btn" type="submit" id="jGo">Join my team</button>
     <p class="small" style="text-align:center">Everyone on your team joins with the same code. Groups today: ${groupIds().map((g) => `<span class="chip" style="background:${esc(colorOf(g))};height:22px;min-width:24px;font-size:13px;padding:0 6px;border-radius:6px">${esc(g)}</span>`).join(' ')}</p>
   </form>`;
   $('#joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    doJoin(false);
+  });
+  async function doJoin(same) {
     const name = $('#jName').value.trim(), team = $('#jTeam').value.trim().toUpperCase();
-    $('#jGo').disabled = true;
+    $('#jGo').disabled = true; $('#jTaken').classList.add('hide');
     try {
-      const r = await call('join', team, name);
+      const r = await call('join', team, name, deviceId(), same);
+      if (r.nameTaken) {
+        // Someone else on this team already uses this name: ask, so two people never share tasting scores.
+        $('#jTakenText').textContent = `Someone on Team ${r.team} already joined as "${name}".`;
+        $('#jTaken').classList.remove('hide'); $('#jGo').disabled = false; return;
+      }
       me = { name, team: r.team, group: r.group }; store.set('me', me); store.set('lastName', name); store.set('lastTeam', r.team);
       await refresh(); go({ name: 'home' });
     } catch (err) { toast(err.message, true); $('#jGo').disabled = false; }
+  }
+  $('#jSame').addEventListener('click', () => doJoin(true));
+  $('#jOther').addEventListener('click', () => {
+    $('#jTaken').classList.add('hide');
+    const el = $('#jName'); el.value = el.value.trim() + ' '; el.focus();
+    toast('Add your last initial, like "' + el.value.trim() + ' R."');
   });
 }
 
@@ -701,6 +723,10 @@ function paneTaste(r) {
     const pi = P.i; if (pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(pi + 1), 280);
   }));
   $('#tTds').addEventListener('input', keep); $('#tNotes').addEventListener('input', keep); keep();
+  if (g !== me.group && !d.tds) classMeasurements(r.round).then((data) => {
+    const x = data && data.groups.find((y) => y.group === g), el = $('#tTds');
+    if (x && x.avg.tds != null && el && !el.value) { el.value = x.avg.tds; keep(); }
+  });
   $('#tSave').addEventListener('click', async () => {
     const missing = W.categories.filter((c) => !d.scores[c]);
     if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 0 : 1); return; }
@@ -715,7 +741,31 @@ function paneTaste(r) {
   });
 }
 
-/* Results: 1 your scores, 2 class ranking, 3 reflection */
+/* Every group's brew measurements for a round (settings + TDS/PE etc.; never anyone's taste scores). */
+const CM = {};
+async function classMeasurements(round, fresh) {
+  const c = CM[round];
+  if (c && !fresh && Date.now() - c.at < 30000) return c.data;
+  try { const data = await call('getClassMeasurements', round); CM[round] = { at: Date.now(), data }; return data; } catch (e) { return c ? c.data : null; }
+}
+function classPage(round) {
+  return `<div><div class="sh">Every group's brew · average of its teams</div><div class="list" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
+    <div class="sf">Updates as teams save. Tap Refresh to check again.</div></div>
+    <button class="btn tinted" type="button" id="cmRefresh">Refresh</button>`;
+}
+async function fillClassPage(round, fresh) {
+  const data = await classMeasurements(round, fresh);
+  const host = $('#classM'); if (!host) return;
+  if (!data) { host.querySelectorAll('.two span').forEach((x) => { x.textContent = "Couldn't load. Tap Refresh."; }); return; }
+  host.innerHTML = data.groups.map((x) => {
+    const a = x.avg, n = x.teams.length, z = peZone(a.pe);
+    const line = n ? `TDS ${a.tds == null ? '–' : a.tds + '%'} · PE <b style="font-size:inherit;color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[z] || 'inherit'}">${a.pe == null ? '–' : a.pe + '%'}</b>${a.brewTime != null ? ' · ' + a.brewTime + ' min' : ''}${a.waterTemp != null ? ' · ' + a.waterTemp + ' °C' : ''}` : 'No brews saved yet';
+    return `<div class="cell"><span class="num" style="background:${esc(colorOf(x.group))}">${esc(x.group)}</span>
+      <span class="two"><b>${esc(x.setting)}${x.group === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span style="white-space:normal">${line}</span></span>${n ? `<span class="tag">${n} team${n > 1 ? 's' : ''}</span>` : ''}</div>`;
+  }).join('');
+}
+
+/* Results: 1 your scores, 2 every group's brew, 3 class ranking, 4 reflection */
 function rankingPage(n) {
   const list = (S.rankings || {})[n];
   if (!list || !list.length) return `<div class="center" style="text-align:center;align-items:center"><div class="icon" style="width:60px;height:60px;border-radius:16px"><svg viewBox="0 0 28 28" width="32" height="32" fill="#E5A823">${ICONS.brewoff.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div><h2>Class ranking</h2><p class="body" style="max-width:280px">Your instructor reveals the ranking when everyone has tasted. It will appear here by itself.</p></div>`;
@@ -746,7 +796,9 @@ function paneResults(r) {
     <textarea class="ta" id="rText" maxlength="2000" placeholder="e.g. Longer contact time gave higher TDS, but…">${esc(ans)}</textarea>
     <button class="btn" type="button" id="rSave">Save reflection</button>
     ${r.round < W.rounds.length ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${r.round + 1}, ${esc(roundOf(r.round + 1).title.toLowerCase())}</button>` : ''}`;
-  pager(main, [p1, rankingPage(r.round), p3], { page: view.page || 0, nextLabels: ['Ranking', 'Reflect'], onChange: (i) => { view.page = i; } });
+  pager(main, [p1, classPage(r.round), rankingPage(r.round), p3], { page: view.page || 0, nextLabels: ['All groups', 'Ranking', 'Reflect'], onChange: (i) => { view.page = i; if (i === 1) fillClassPage(r.round); } });
+  fillClassPage(r.round);
+  $('#cmRefresh').addEventListener('click', () => fillClassPage(r.round, true));
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
   $('#rSave').addEventListener('click', async () => {
     try { await call('saveReflection', me.team, me.name, r.round, qKey, $('#rText').value); store.del(`r:${me.team}:${me.name}:${r.round}`); await refresh(); toast('Reflection saved'); } catch (err) { toast(err.message, true); }

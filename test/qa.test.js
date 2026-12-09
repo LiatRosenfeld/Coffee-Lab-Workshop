@@ -50,6 +50,9 @@ fs.mkdirSync(out, { recursive: true });
     await page.fill('#jName', name);
     await page.fill('#jTeam', team);
     await page.click('#jGo');
+    // The same person on another phone answers "That's me" when the name is already on the team.
+    await page.waitForSelector('[data-round="1"], #jTaken:not(.hide)', { timeout: 5000 });
+    if (await page.$('#jTaken:not(.hide)')) await page.click('#jSame');
     await page.waitForSelector('[data-round="1"]', { timeout: 5000 });
   }
   const next = (page) => page.click('[data-pn]');
@@ -271,7 +274,7 @@ fs.mkdirSync(out, { recursive: true });
         document.querySelector(`[data-round="${r}"]`).click(); await sl(300);
         for (const tab of ['brew', 'taste', 'results']) {
           document.querySelector(`[data-rt="${tab}"]`).click(); await sl(400);
-          for (let i = 0; i < 3; i++) { await sl(tab === 'brew' && i === 2 ? 600 : 0); note(`Round ${r} ${tab} page ${i + 1}`); const nb = document.querySelector('[data-pn]'); if (nb && !nb.disabled) { nb.click(); await sl(450); } }
+          for (let i = 0; i < (tab === 'results' ? 4 : 3); i++) { await sl(tab === 'brew' && i === 2 ? 600 : tab === 'results' && i === 1 ? 400 : 0); note(`Round ${r} ${tab} page ${i + 1}`); const nb = document.querySelector('[data-pn]'); if (nb && !nb.disabled) { nb.click(); await sl(450); } }
         }
         document.querySelector('#backBtn').click(); await sl(300);
       }
