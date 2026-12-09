@@ -280,10 +280,14 @@ function getMyState(team, name) {
  */
 function brewMinutes_(v) {
   if (v === null || v === undefined || v === '') return '';
-  if (Object.prototype.toString.call(v) === '[object Date]') return round2_(v.getHours() + v.getMinutes() / 60);
+  if (Object.prototype.toString.call(v) === '[object Date]') return Math.round((v.getHours() + v.getMinutes() / 60) * 2) / 2;
   var s = String(v).trim();
   var m = s.match(/^(\d+):(\d{1,2})/);
   if (m) return round2_(Number(m[1]) + Number(m[2]) / 60);
+  // A date saved as text, like "Sat Dec 30 1899 04:00:00 GMT-0800": its hours:minutes are the minutes:seconds typed.
+  var t = /\d{4}/.test(s) && s.match(/(\d{1,2}):(\d{2})(:\d{2})?/);
+  if (t) return Math.round((Number(t[1]) + Number(t[2]) / 60) * 2) / 2;
+  if (!/^\d+([.,]\d+)?(\s*min)?$/i.test(s)) return '';
   var n = num_(s);
   return n === null || n < 0 || n > 120 ? '' : round2_(n);
 }

@@ -64,6 +64,8 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     await maya.waitForSelector('[data-round="2"]');
     await shot(maya, '02-rounds', size);
 
+    // A phone that still holds an old draft where brew time became a date shows it as minutes.
+    if (size.name === 'iphoneSE') await maya.evaluate((t) => localStorage.setItem('coffeelab:m:' + t + ':2', JSON.stringify({ tds: '', mass: '', brewTime: 'Sat Dec 30 1899 03:30:00 GMT-0752 (Pacific Standard Time)', waterTemp: '94' })), team);
     // Brew pages
     await maya.click('[data-round="2"]');
     await maya.waitForSelector('.hero');
@@ -91,6 +93,11 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
 
     await maya.click('#claim');
     await maya.waitForSelector('#mTds');
+    const bt = await maya.inputValue('#mTime');
+    if (bt !== (size.name === 'iphoneSE' ? '3.5' : '1')) throw new Error('brew time not in minutes: ' + bt);
+    const opts = await maya.$$eval('#mTime option[value]:not([value=""])', (o) => o.map((x) => x.value));
+    if (opts[0] !== '0.5' || opts[opts.length - 1] !== '10' || opts.length !== 20) throw new Error('brew time choices wrong: ' + opts.join());
+    await maya.selectOption('#mTime', '1');
     await maya.fill('#mTds', '0.95');
     await maya.fill('#mMass', '210');
     const peText = await maya.textContent('#mPe');
