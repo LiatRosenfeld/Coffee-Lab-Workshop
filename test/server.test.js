@@ -106,6 +106,12 @@ assert.strictEqual(tb.saved, null);
 assert.strictEqual(g.getTeamBrew('A2', 4).recorder, 'Person A2-1', 'other teams are separate');
 assert.strictEqual(g.getTeamBrew('A2', 4).draft, null);
 
+// Brew time is stored and returned in minutes.
+assert.strictEqual(g.brewMinutes_('1:30'), 1.5);
+assert.strictEqual(g.brewMinutes_('4'), 4);
+assert.strictEqual(g.brewMinutes_(new Date(1899, 11, 30, 4, 0)), 4, 'old rows Sheets turned into a time');
+assert.strictEqual(g.getMyState('A1', 'Pat').measurements[1].brewTime, 4, 'round 1 typed as 4:00');
+
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
 tb = g.getTeamBrew('A1', 4);
