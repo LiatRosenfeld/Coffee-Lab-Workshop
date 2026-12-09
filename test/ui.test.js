@@ -56,6 +56,9 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     const team = size.name === 'iphone15' ? 'A2' : 'A3';
     const maya = await phone(size);
     await maya.goto(html('Index.html'));
+    await maya.waitForSelector('#start');
+    await shot(maya, '00-welcome', size);
+    await maya.click('#start');
     await maya.waitForSelector('#jName');
     await shot(maya, '01-join', size);
     await maya.fill('#jName', 'Maya');
@@ -81,6 +84,7 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     // Leo joins the same team and opens the same page before anyone records.
     const leo = await phone(size);
     await leo.goto(html('Index.html'));
+    await leo.click('#start');
     await leo.waitForSelector('#jName');
     await leo.fill('#jName', 'Leo');
     await leo.fill('#jTeam', team);
@@ -90,6 +94,10 @@ const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE'
     await leo.waitForSelector('.hero');
     await next(leo); await next(leo);
     await leo.waitForSelector('#claim');
+    // Leo says someone else records; his phone waits, then follows Maya live.
+    await leo.click('#other');
+    await leo.waitForSelector('#mine');
+    if (size.name === 'iphone15') await shot(leo, '05b-brew-teammate-waiting', size);
 
     await maya.click('#claim');
     await maya.waitForSelector('#mTds');
