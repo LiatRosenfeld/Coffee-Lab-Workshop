@@ -218,6 +218,8 @@ const short = (s) => String(s || '').split(' (')[0];
 const peOf = (tds, mass, dose) => { const a = parseFloat(String(tds).replace(',', '.')), b = parseFloat(String(mass).replace(',', '.')); return a > 0 && b > 0 && dose ? Math.round(a * b / dose * 10) / 10 : null; };
 const peZone = (pe) => pe == null ? '' : pe < 18 ? 'under' : pe > 22 ? 'over' : 'ideal';
 const zoneText = { under: 'Under-extracted', ideal: 'Ideal range', over: 'Over-extracted', '': '' };
+// Brew time is kept in minutes. Old drafts may say "4:00" (m:ss); show that as 4.
+const minutes = (v) => { const s = String(v == null ? '' : v).trim(); const m = s.match(/^(\d+):(\d{1,2})/); const n = m ? Number(m[1]) + Number(m[2]) / 60 : parseFloat(s.replace(',', '.')); return s === '' || !isFinite(n) ? s : String(Math.round(n * 100) / 100); };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.floor(s % 60))).padStart(2, '0');
 const isMe = (n) => !!n && norm(n) === norm(me && me.name);
 
@@ -470,7 +472,7 @@ function renderLive(r) {
   const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}${unit ? `<small>${unit}</small>` : ''}` : '<span style="color:var(--ink3)">–</span>';
   const pe = n ? (n.pe != null && n.pe !== '' ? Number(n.pe) : peOf(n.tds, n.mass, r.dose)) : null, z = peZone(pe);
   const numbers = `<div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
-    <div class="stat"><div class="k">Brew time</div><div class="v">${v('brewTime')}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
+    <div class="stat"><div class="k">Brew time</div><div class="v">${v('brewTime', 'min')}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
     <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
   if (mode === 'claim') {
     host.innerHTML = `${n ? numbers : ''}
@@ -518,7 +520,7 @@ function renderRecordForm(r, host) {
     <div class="list">
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
-      <label class="cell"><span class="lbl">Brew time</span><input id="mTime" inputmode="text" value="${esc(v('brewTime', mine.timer ? mmss(mine.timer) : ''))}"><span class="unit"></span></label>
+      <label class="cell"><span class="lbl">Brew time</span><input id="mTime" inputmode="decimal" placeholder="4" value="${esc(minutes(v('brewTime', mine.timer ? mine.timer / 60 : '')))}"><span class="unit">min</span></label>
       <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
     </div><div class="sf">Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.</div></div>
     <div class="pe" id="mPe"></div>

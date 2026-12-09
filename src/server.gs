@@ -248,7 +248,7 @@ function getMyState(team, name) {
     if (String(r['Team']).toUpperCase() !== tg.team) return;
     meas[Number(r['Round'])] = {
       tds: r['TDS (%)'], mass: r['Brew mass (g)'], pe: r['PE (%)'],
-      brewTime: String(r['Brew time']), waterTemp: r['Water temp (C)'], savedBy: String(r['Saved by']),
+      brewTime: brewMinutes_(r['Brew time']), waterTemp: r['Water temp (C)'], savedBy: String(r['Saved by']),
       savedAt: stamp_(r['Saved at'])
     };
   });
@@ -274,6 +274,21 @@ function getMyState(team, name) {
   return { team: tg.team, group: tg.group, measurements: meas, tastings: tast, reflections: refl, brewOff: brew, rankings: getRevealedRankings() };
 }
 
+/**
+ * Brew time in minutes, as a number (4, 1.5, 12). Accepts "4", "1.5", "4 min" or "m:ss" like "1:30".
+ * Older rows may hold a Date: Sheets turned typed "4:00" into a time of day (4 hours), which meant 4 minutes.
+ */
+function brewMinutes_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') return round2_(v.getHours() + v.getMinutes() / 60);
+  var s = String(v).trim();
+  var m = s.match(/^(\d+):(\d{1,2})/);
+  if (m) return round2_(Number(m[1]) + Number(m[2]) / 60);
+  var n = num_(s);
+  return n === null || n < 0 || n > 120 ? '' : round2_(n);
+}
+function round2_(n) { return Math.round(n * 100) / 100; }
+
 function stamp_(d) { return d instanceof Date ? d.getTime() : null; }
 
 function saveMeasurement(team, name, round, data) {
@@ -292,13 +307,13 @@ function saveMeasurement(team, name, round, data) {
     appendRow_(TAB.MEASUREMENTS, {
       'Saved at': new Date(), 'Team': tg.team, 'Group': tg.group, 'Round': r.round,
       'Setting': setting ? setting.setting : '', 'TDS (%)': tds, 'Brew mass (g)': mass, 'Dose (g)': r.dose,
-      'PE (%)': pe, 'Brew time': String(data.brewTime || '').slice(0, 20), 'Water temp (C)': num_(data.waterTemp) === null ? '' : num_(data.waterTemp),
+      'PE (%)': pe, 'Brew time': brewMinutes_(data.brewTime), 'Water temp (C)': num_(data.waterTemp) === null ? '' : num_(data.waterTemp),
       'Saved by': who
     });
     if (!rec) setRecorder_(tg.team, who);
     var savedAt = Date.now();
     var cache = CacheService.getScriptCache();
-    cache.put(liveKey_('saved', tg.team, r.round), JSON.stringify({ tds: tds, mass: mass, pe: pe, brewTime: String(data.brewTime || '').slice(0, 20),
+    cache.put(liveKey_('saved', tg.team, r.round), JSON.stringify({ tds: tds, mass: mass, pe: pe, brewTime: brewMinutes_(data.brewTime),
       waterTemp: num_(data.waterTemp) === null ? '' : num_(data.waterTemp), savedBy: who, savedAt: savedAt }), LIVE_TTL);
     cache.remove(liveKey_('draft', tg.team, r.round));
     return { pe: pe, savedAt: savedAt };
