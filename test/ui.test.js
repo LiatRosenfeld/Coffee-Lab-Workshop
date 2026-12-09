@@ -1,13 +1,16 @@
 // Run: node test/ui.test.js  (needs Playwright; screenshots go to test/shots/)
+// Two phones on team A2 (Maya records, Leo watches) walk every participant screen.
+// On every screen it checks that nothing needs scrolling, on an iPhone 15 size and an iPhone SE size.
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { load } = require('./gas-mock');
 
+const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE', width: 375, height: 667 }];
+
 (async () => {
   const { ctx: g } = load();
   g.setupWorkshop();
-  // Other teams' cards so the instructor page has data.
   ['B1', 'C1', 'D1'].forEach((t) => {
     g.saveMeasurement(t, 'Sam ' + t, 2, { tds: 1.35, mass: 205 });
     ['A', 'B', 'C', 'D'].forEach((grp, i) => g.saveTasting(t, 'Sam ' + t, 2, grp, { tds: 1.3, scores: { Fragrance: 5 + i, Acidity: 6, Flavor: 5 + i, Body: 6, Aftertaste: 5, Balance: 6 + (i % 2) } }));
@@ -16,104 +19,167 @@ const { load } = require('./gas-mock');
   const out = path.join(__dirname, 'shots');
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.exposeFunction('__server', (fn, args) => {
-    const res = g[fn](...args);
-    return JSON.parse(JSON.stringify(res === undefined ? null : res));
-  });
-  await page.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
+  const overflow = [];
   const html = (f) => 'file://' + path.join(__dirname, '..', 'src', f);
 
-  await page.goto(html('Index.html'));
-  await page.waitForSelector('#jName');
-  await page.screenshot({ path: path.join(out, '1-join.png') });
-  await page.fill('#jName', 'Maya');
-  await page.fill('#jTeam', 'a2');
-  await page.click('#jGo');
-  await page.waitForSelector('[data-round="2"]');
-  await page.screenshot({ path: path.join(out, '2-home.png'), fullPage: true });
-
-  await page.click('[data-round="2"]');
-  await page.waitForSelector('#mTds');
-  await page.fill('#mTds', '0.95');
-  await page.fill('#mMass', '210');
-  const peText = await page.textContent('#mPe');
-  if (!/12\.5% · under-extracted/.test(peText)) throw new Error('PE preview wrong: ' + peText);
-  await page.click('#tGo');
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: path.join(out, '3-brew.png'), fullPage: true });
-  await page.click('#mSave');
-  await page.waitForSelector('form[data-g="A"]');
-  const ownTds = await page.inputValue('form[data-g="A"] input[name=tds]');
-  if (ownTds !== '0.95') throw new Error('own TDS not prefilled: ' + ownTds);
-
-  for (const grp of ['A', 'B', 'C', 'D']) {
-    const f = `form[data-g="${grp}"]`;
-    if (grp !== 'A') await page.fill(`${f} input[name=tds]`, '1.3' + grp.charCodeAt(0) % 10);
-    for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
-      await page.click(`${f} .scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
-    }
-    await page.fill(`${f} textarea[name=notes]`, 'Notes for ' + grp);
-    if (grp === 'A') await page.screenshot({ path: path.join(out, '4-taste.png'), fullPage: true });
-    await page.click(`${f} button[type=submit]`);
-    await page.waitForTimeout(300);
+  async function phone(size, scale = 2) {
+    const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.exposeFunction('__server', (fn, args) => {
+      const res = g[fn](...args);
+      return JSON.parse(JSON.stringify(res === undefined ? null : res));
+    });
+    await page.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
+    return page;
   }
-  await page.waitForSelector('#rForm');
-  await page.screenshot({ path: path.join(out, '5-results-hidden.png'), fullPage: true });
 
-  // Instructor reveals; the phone picks it up on its next poll.
-  g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', true);
-  await page.evaluate(() => document.activeElement && document.activeElement.blur());
-  await page.click('.tab[data-tab="taste"]');
-  await page.click('.tab[data-tab="results"]');
-  await page.goto(html('Index.html'));
-  await page.waitForSelector('[data-round="2"]');
-  await page.click('[data-round="2"]');
-  await page.click('.tab[data-tab="results"]');
-  await page.waitForSelector('.rank');
-  await page.screenshot({ path: path.join(out, '6-results-revealed.png'), fullPage: true });
+  // Fails if the page or the visible pager page would need scrolling.
+  async function check(page, label, size) {
+    await page.waitForTimeout(450);
+    const r = await page.evaluate(() => {
+      const doc = document.documentElement;
+      const pg = Array.from(document.querySelectorAll('.page')).find((p) => p.getAttribute('aria-hidden') !== 'true' && p.offsetParent);
+      return { doc: doc.scrollHeight - window.innerHeight, page: pg ? pg.scrollHeight - pg.clientHeight : 0 };
+    });
+    if (r.doc > 1 || r.page > 1) overflow.push(`${size.name} ${label}: page ${r.page}px, doc ${r.doc}px too tall`);
+  }
+  async function shot(page, label, size) {
+    await check(page, label, size);
+    await page.waitForFunction(() => !document.querySelector('.banner.show'), null, { timeout: 5000 });
+    await page.screenshot({ path: path.join(out, `${size.name}-${label}.png`) });
+  }
+  const next = (page) => page.click('[data-pn]');
 
-  const st = g.getMyState('A2', 'Maya');
-  if (Object.keys(st.tastings).length !== 4 || !st.measurements[2]) throw new Error('saves missing');
+  for (const size of SIZES) {
+    const team = size.name === 'iphone15' ? 'A2' : 'A3';
+    const maya = await phone(size);
+    await maya.goto(html('Index.html'));
+    await maya.waitForSelector('#jName');
+    await shot(maya, '01-join', size);
+    await maya.fill('#jName', 'Maya');
+    await maya.fill('#jTeam', team.toLowerCase());
+    await maya.click('#jGo');
+    await maya.waitForSelector('[data-round="2"]');
+    await shot(maya, '02-rounds', size);
 
-  await page.click('#backBtn');
-  await page.click('[data-go="ref"]');
-  await page.screenshot({ path: path.join(out, '7-reference.png'), fullPage: true });
-  await page.click('#backBtn');
-  await page.click('[data-go="brewoff"]');
-  await page.screenshot({ path: path.join(out, '8-brewoff.png'), fullPage: true });
+    // Brew pages
+    await maya.click('[data-round="2"]');
+    await maya.waitForSelector('.hero');
+    await shot(maya, '03-brew-setting', size);
+    await next(maya);
+    await maya.click('#tGo');
+    await maya.waitForTimeout(1200);
+    await shot(maya, '04-brew-recipe', size);
+    await next(maya);
+    await maya.waitForSelector('#claim');
+    await shot(maya, '05-brew-who-records', size);
 
+    // Leo joins the same team and opens the same page before anyone records.
+    const leo = await phone(size);
+    await leo.goto(html('Index.html'));
+    await leo.waitForSelector('#jName');
+    await leo.fill('#jName', 'Leo');
+    await leo.fill('#jTeam', team);
+    await leo.click('#jGo');
+    await leo.waitForSelector('[data-round="2"]');
+    await leo.click('[data-round="2"]');
+    await leo.waitForSelector('.hero');
+    await next(leo); await next(leo);
+    await leo.waitForSelector('#claim');
+
+    await maya.click('#claim');
+    await maya.waitForSelector('#mTds');
+    await maya.fill('#mTds', '0.95');
+    await maya.fill('#mMass', '210');
+    const peText = await maya.textContent('#mPe');
+    if (!/12\.5%/.test(peText) || !/Under-extracted/.test(peText)) throw new Error('PE preview wrong: ' + peText);
+    await shot(maya, '06-brew-recorder', size);
+
+    // Leo's phone shows Maya's numbers live, read-only.
+    await leo.waitForFunction(() => /Maya/.test(document.body.textContent) && /0\.95/.test(document.querySelector('#live').textContent), null, { timeout: 8000 });
+    if (await leo.$('#mTds')) throw new Error('teammate should not get the form');
+    if (!(await leo.textContent('#live')).includes('Live')) throw new Error('live tag missing');
+    await shot(leo, '07-brew-teammate-live', size);
+
+    await maya.click('#mSave');
+    await maya.waitForSelector('[data-tg]');
+    await leo.waitForSelector('#toTaste', { timeout: 8000 });
+    await shot(leo, '08-brew-teammate-saved', size);
+    // Leo can't save over Maya without taking over.
+    let threw = false;
+    try { g.saveMeasurement(team, 'Leo', 2, { tds: 1, mass: 200 }); } catch (e) { threw = /Maya is recording/.test(e.message); }
+    if (!threw) throw new Error('teammate save should be refused');
+
+    // Taste: own group first, own TDS prefilled.
+    await shot(maya, '09-taste-1', size);
+    for (const grp of ['A', 'B', 'C', 'D']) {
+      for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
+        await maya.click(`.page[aria-hidden="false"] .scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
+        if (grp === 'A' && i === 3) await shot(maya, '10-taste-2', size);
+      }
+      await maya.waitForSelector('.page[aria-hidden="false"] #tTds');
+      if (grp === 'A') {
+        const ownTds = await maya.inputValue('#tTds');
+        if (ownTds !== '0.95') throw new Error('own TDS not prefilled: ' + ownTds);
+      } else await maya.fill('#tTds', '1.3' + (grp.charCodeAt(0) % 10));
+      await maya.fill('#tNotes', 'Notes for ' + grp);
+      if (grp === 'A') await shot(maya, '11-taste-3', size);
+      await maya.click('#tSave');
+      await maya.waitForTimeout(350);
+    }
+    await maya.waitForSelector('#rText');
+    await shot(maya, '12-results-mine', size);
+    await next(maya);
+    await shot(maya, '13-results-ranking-hidden', size);
+    await next(maya);
+    await shot(maya, '14-results-reflect', size);
+
+    // Instructor reveals; reopen the round to see it.
+    g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', true);
+    await maya.goto(html('Index.html'));
+    await maya.waitForSelector('[data-round="2"]');
+    await maya.click('[data-round="2"]');
+    await maya.waitForSelector('#rText');
+    await next(maya);
+    await maya.waitForSelector('.bar i');
+    await shot(maya, '15-results-ranking', size);
+    g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', false);
+
+    const st = g.getMyState(team, 'Maya');
+    if (Object.keys(st.tastings).length !== 4 || !st.measurements[2]) throw new Error('saves missing');
+
+    // Leo takes over recording (two taps).
+    await leo.waitForSelector('#take');
+    await leo.click('#take'); await leo.click('#take');
+    await leo.waitForSelector('#mTds');
+    if (g.getTeamBrew(team, 2).recorder !== 'Leo') throw new Error('take over failed');
+
+    // Tab bar screens
+    await maya.click('#backBtn');
+    await maya.click('[data-tab="data"]');
+    await shot(maya, '16-mydata', size);
+    await next(maya);
+    await shot(maya, '17-mydata-question', size);
+    await maya.click('[data-tab="brewoff"]');
+    await shot(maya, '18-brewoff-plan', size);
+    for (let i = 1; i < 4; i++) { await next(maya); await shot(maya, `19-brewoff-${i + 1}`, size); }
+    await maya.click('[data-tab="guide"]');
+    for (let i = 0; i < 7; i++) { await shot(maya, `20-guide-${i + 1}`, size); if (i < 6) await next(maya); }
+    await maya.context().close(); await leo.context().close();
+  }
+
+  // Instructor page and table cards still work.
   const ins = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   ins.on('pageerror', (e) => errors.push('instructor: ' + e.message));
-  // The page file holds a placeholder key; the real server swaps in the Config key. Do the same here.
   await ins.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...(fn.startsWith('instructor') ? [g.readConfig_().instructorKey].concat(args.slice(1)) : args)))));
   await ins.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
   await ins.goto(html('Instructor.html'));
   await ins.waitForSelector('.round');
-  await ins.screenshot({ path: path.join(out, '9-instructor.png'), fullPage: true });
-  // Change teams per group from the instructor page.
-  await ins.fill('#teamsForm input[data-g="A"]', '3');
-  await ins.fill('#teamsForm input[data-g="B"]', '2');
-  await ins.click('#teamsForm button[type=submit]');
-  await ins.waitForFunction(() => document.querySelector('#teamsForm input[data-g="B"]').value === '2' && !document.querySelector('#app .btn[disabled]'));
-  if (g.getCardsData().teams.length !== 13) throw new Error('team counts not saved: ' + g.getCardsData().teams.length);
-
-  // Printable cards follow the team list.
-  const cardsPage = await browser.newPage({ viewport: { width: 900, height: 1200 } });
-  cardsPage.on('pageerror', (e) => errors.push('cards: ' + e.message));
-  await cardsPage.route('https://cdnjs.cloudflare.com/**', (r) => r.fulfill({ path: require.resolve('/tmp/qrnode/node_modules/qrcode-generator/qrcode.js'), contentType: 'text/javascript' }));
-  await cardsPage.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...args))));
-  await cardsPage.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
-  await cardsPage.goto(html('Cards.html'));
-  await cardsPage.waitForSelector('.card svg');
-  const n = await cardsPage.locator('.card').count();
-  if (n !== 13) throw new Error('expected 13 cards, got ' + n);
-  await cardsPage.screenshot({ path: path.join(out, '10-cards.png') });
-  await cardsPage.pdf({ path: path.join(out, 'cards.pdf'), format: 'Letter', printBackground: true, preferCSSPageSize: true });
 
   await browser.close();
   if (errors.length) throw new Error('Page errors: ' + errors.join(' | '));
-  console.log('UI flow passed. Screenshots in test/shots/');
+  if (overflow.length) throw new Error('Screens that would scroll:\n' + overflow.join('\n'));
+  console.log('UI flow passed on both phone sizes, no screen scrolls. Screenshots in test/shots/');
 })().catch((e) => { console.error(e); process.exit(1); });

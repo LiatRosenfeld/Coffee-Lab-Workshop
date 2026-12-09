@@ -90,8 +90,28 @@ g.instructorSetRound(key, 2, 'open', false);
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
 g.instructorSetRound(key, 2, 'open', true);
 
+// One recorder per team. The first save made Person A1-1 the recorder, so Pat can't save until taking over.
+assert.strictEqual(g.getTeamBrew('A1', 1).recorder, 'Person A1-1');
+assert.strictEqual(g.getTeamBrew('a1', 1).saved.tds, 1.2, 'teammates see the last save');
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }), /Person A1-1 is recording/);
+assert.deepStrictEqual(JSON.parse(JSON.stringify(g.claimRecorder('A1', 'Pat', false))), { recorder: 'Person A1-1', claimed: false });
+assert.strictEqual(g.pushBrewDraft('A1', 'Pat', 4, { tds: '1.5' }).ok, false, 'only the recorder sends live values');
+assert.strictEqual(g.claimRecorder('A1', 'Pat', true).claimed, true, 'take over');
+assert.strictEqual(g.pushBrewDraft('A1', 'pat ', 4, { tds: '1.5', mass: '18' }).ok, true);
+let tb = g.getTeamBrew('A1', 4);
+assert.strictEqual(tb.recorder, 'Pat');
+assert.strictEqual(tb.draft.tds, '1.5');
+assert.strictEqual(tb.draft.mass, '18');
+assert.strictEqual(tb.saved, null);
+assert.strictEqual(g.getTeamBrew('A2', 4).recorder, 'Person A2-1', 'other teams are separate');
+assert.strictEqual(g.getTeamBrew('A2', 4).draft, null);
+
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
+tb = g.getTeamBrew('A1', 4);
+assert.strictEqual(tb.draft, null, 'saving clears the live draft');
+assert.strictEqual(tb.saved.pe, 18);
+assert.strictEqual(tb.saved.savedBy, 'Pat');
 
 // Reflections and brew-off round-trip.
 g.saveReflection('A1', 'Pat', 1, 'pattern', 'Finer grind, more extraction');
@@ -122,6 +142,7 @@ g.clearResults();
 assert.strictEqual(sheets.Tasting.getLastRow(), 1);
 assert.strictEqual(g.getStatus().rounds[0].revealed, false);
 assert.strictEqual(sheets.Teams.getLastRow(), 17);
+assert.strictEqual(g.getTeamBrew('A1', 1).recorder, '', 'clearing results forgets recorders');
 
 // JSON API used by the GitHub Pages copies.
 const api = (fn, args) => JSON.parse(g.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).text);
@@ -130,6 +151,7 @@ assert.strictEqual(api('instructorState', ['wrong-key-wrong-key']).ok, false, 'A
 assert.ok(api('instructorState', [key]).ok, 'API instructor with key');
 assert.match(api('setupWorkshop', []).error, /Unknown request/, 'API refuses other functions');
 assert.match(api('readConfig_', []).error, /Unknown request/);
+assert.ok(api('getTeamBrew', ['A1', 1]).ok, 'API live brew view');
 assert.strictEqual(g.getCardsData().url, g.SITE_URL, 'QR codes use the hosted pages');
 assert.ok(g.instructorUrl_().startsWith(g.SITE_URL + 'instructor.html?k='));
 console.log('All server tests passed.');

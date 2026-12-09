@@ -77,7 +77,8 @@ function doGet(e) {
 function apiFunctions_() {
   return { getWorkshop: getWorkshop, join: join, getMyState: getMyState, saveMeasurement: saveMeasurement,
     saveTasting: saveTasting, saveReflection: saveReflection, saveBrewOff: saveBrewOff, getStatus: getStatus,
-    getCardsData: getCardsData, instructorState: instructorState, instructorSetRound: instructorSetRound,
+    getCardsData: getCardsData, getTeamBrew: getTeamBrew, claimRecorder: claimRecorder, pushBrewDraft: pushBrewDraft,
+    instructorState: instructorState, instructorSetRound: instructorSetRound,
     instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts };
 }
 
@@ -279,6 +280,8 @@ function saveMeasurement(team, name, round, data) {
   var tg = teamGroup_(team);
   var who = requireName_(name);
   var r = requireOpen_(round);
+  var rec = recorder_(tg.team);
+  if (rec && norm_(rec.name) !== norm_(who)) throw new Error(rec.name + ' is recording for your team. Tap "Take over" to record instead.');
   var tds = num_(data.tds), mass = num_(data.mass);
   if (tds === null || tds <= 0 || tds > 5) throw new Error('TDS should be a number like 1.30.');
   if (mass === null || mass <= 0 || mass > 1000) throw new Error('Brew mass should be in grams, like 210.');
@@ -292,8 +295,65 @@ function saveMeasurement(team, name, round, data) {
       'PE (%)': pe, 'Brew time': String(data.brewTime || '').slice(0, 20), 'Water temp (C)': num_(data.waterTemp) === null ? '' : num_(data.waterTemp),
       'Saved by': who
     });
-    return { pe: pe, savedAt: Date.now() };
+    if (!rec) setRecorder_(tg.team, who);
+    var savedAt = Date.now();
+    var cache = CacheService.getScriptCache();
+    cache.put(liveKey_('saved', tg.team, r.round), JSON.stringify({ tds: tds, mass: mass, pe: pe, brewTime: String(data.brewTime || '').slice(0, 20),
+      waterTemp: num_(data.waterTemp) === null ? '' : num_(data.waterTemp), savedBy: who, savedAt: savedAt }), LIVE_TTL);
+    cache.remove(liveKey_('draft', tg.team, r.round));
+    return { pe: pe, savedAt: savedAt };
   });
+}
+
+/* ---------- One recorder per team, with a live view for teammates ----------
+ * The recorder is kept in Script Properties ("rec:A2"), so it lasts across the workshop.
+ * What the recorder is typing, and the team's last save, are kept in the script cache for 6 hours.
+ * Teammates' phones poll getTeamBrew every few seconds; it never reads the Sheet, so it stays fast.
+ * Nothing here changes the Sheet's tabs: saved measurements still go to the Measurements tab.
+ */
+var LIVE_TTL = 21600;
+
+function teamKey_(team) { return String(team || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); }
+function liveKey_(kind, team, round) { return kind + ':' + teamKey_(team) + ':' + (Number(round) || 0); }
+
+function recorder_(team) {
+  var v = PropertiesService.getScriptProperties().getProperty('rec:' + teamKey_(team));
+  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+
+function setRecorder_(team, name) {
+  PropertiesService.getScriptProperties().setProperty('rec:' + teamKey_(team), JSON.stringify({ name: name, since: Date.now() }));
+}
+
+/** Becomes the team's recorder if nobody is, or always when force is true (the "Take over" button). */
+function claimRecorder(team, name, force) {
+  var tg = teamGroup_(team);
+  var who = requireName_(name);
+  return withLock_(function () {
+    var cur = recorder_(tg.team);
+    if (cur && norm_(cur.name) !== norm_(who) && !force) return { recorder: cur.name, claimed: false };
+    if (!cur || norm_(cur.name) !== norm_(who)) setRecorder_(tg.team, who);
+    return { recorder: who, claimed: true };
+  });
+}
+
+/** The recorder's phone sends what they are typing; teammates see it on their next poll. */
+function pushBrewDraft(team, name, round, data) {
+  var rec = recorder_(team);
+  if (!rec || norm_(rec.name) !== norm_(name)) return { ok: false, recorder: rec ? rec.name : '' };
+  var d = data || {};
+  var clip = function (v) { return String(v == null ? '' : v).slice(0, 20); };
+  CacheService.getScriptCache().put(liveKey_('draft', team, round),
+    JSON.stringify({ tds: clip(d.tds), mass: clip(d.mass), brewTime: clip(d.brewTime), waterTemp: clip(d.waterTemp), by: rec.name, at: Date.now() }), LIVE_TTL);
+  return { ok: true, recorder: rec.name };
+}
+
+/** Light call for teammates' phones: who records, what they are typing, and the last save. */
+function getTeamBrew(team, round) {
+  var rec = recorder_(team);
+  var cache = CacheService.getScriptCache();
+  var parse = function (v) { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  return { recorder: rec ? rec.name : '', draft: parse(cache.get(liveKey_('draft', team, round))), saved: parse(cache.get(liveKey_('saved', team, round))), now: Date.now() };
 }
 
 function saveTasting(team, name, round, groupTasted, data) {
