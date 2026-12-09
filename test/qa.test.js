@@ -179,15 +179,18 @@ fs.mkdirSync(out, { recursive: true });
   await check('A tasting card cannot be saved until all 6 categories are rated, and the total is right', async () => {
     await p1.click('[data-rt="taste"]');
     await p1.waitForSelector('[data-tg]');
+    await p1.waitForSelector('#tBrew');
+    await p1.click('[data-pn]'); await p1.waitForTimeout(400); // past the group's brew numbers
     const vals = [7, 6, 8, 5, 7, 6];
-    for (const [i, c] of CATS.entries()) if (c !== 'Aftertaste') await p1.click(`.page[data-page="${i < 3 ? 0 : 1}"] .scale button[data-c="${c}"][data-n="${vals[i]}"]`);
+    for (const [i, c] of CATS.entries()) if (c !== 'Aftertaste') await p1.click(`.page[data-page="${i < 3 ? 1 : 2}"] .scale button[data-c="${c}"][data-n="${vals[i]}"]`);
     await p1.waitForTimeout(400);
     await p1.click('[data-pn]'); await p1.waitForTimeout(400);
-    if ((await p1.$eval('.page[aria-hidden="false"]', (p) => p.dataset.page)) !== '2') await p1.click('[data-pn]');
+    if ((await p1.$eval('.page[aria-hidden="false"]', (p) => p.dataset.page)) !== '3') await p1.click('[data-pn]');
     await p1.click('#tSave');
     const t = await waitToast(p1);
     if (!/aftertaste/i.test(t)) return 'saved with a missing category, message: ' + t;
-    await p1.click('.page[data-page="1"] .scale button[data-c="Aftertaste"][data-n="7"]');
+    await p1.waitForTimeout(400); // saving with a gap jumps back to that page
+    await p1.click('.page[data-page="2"] .scale button[data-c="Aftertaste"][data-n="7"]');
     await p1.waitForTimeout(400);
     await p1.click('[data-pn]'); await p1.waitForTimeout(400);
     await p1.click('#tSave');

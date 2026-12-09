@@ -690,6 +690,20 @@ async function pushDraft(r, d) {
 
 /* Taste: pick a group, then 3 short pages of ratings */
 const TASTE_PAGES = [[0, 3], [3, 6]];
+
+/** A group's brew numbers for the tasting screen: your own team's for your group, the group's team average for others. */
+function tasteBrewHtml(g, r, data) {
+  let n = null, sub = '';
+  if (g === me.group && S.measurements[r.round]) { const m = S.measurements[r.round]; n = { tds: m.tds, mass: m.mass, pe: m.pe, brewTime: m.brewTime, waterTemp: m.waterTemp }; sub = 'Your team'; }
+  else if (data) { const x = data.groups.find((y) => y.group === g); if (x && x.teams.length) { n = x.avg; sub = x.teams.length > 1 ? `Average of ${x.teams.length} teams` : `Team ${x.teams[0].team}`; } }
+  const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}<small>${unit}</small>` : '<span style="color:var(--ink3)">–</span>';
+  const pe = n && n.pe !== '' && n.pe != null ? Number(n.pe) : null, z = peZone(pe);
+  const status = n ? sub : data || g === me.group ? 'No measurements saved yet' : 'Loading…';
+  return `<div class="sh" style="padding-bottom:0">Their brew · ${esc(status)}</div>
+    <div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
+    <div class="stat"><div class="k">Brew time</div><div class="v">${n && fmtMin(n.brewTime) ? esc(fmtMin(n.brewTime)) + '<small>min</small>' : '<span style="color:var(--ink3)">–</span>'}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
+    <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
+}
 function paneTaste(r) {
   const order = [me.group].concat(groupIds().filter((g) => g !== me.group));
   const g = view.g || order.find((x) => !S.tastings[r.round + ':' + x]) || me.group;
@@ -704,13 +718,17 @@ function paneTaste(r) {
   const head = `<div style="display:flex;align-items:center;gap:10px"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><div class="two" style="padding:0"><b>${g === me.group ? 'Your group' : 'Group ' + esc(g)}</b><span>${esc(settingOf(g, r.round).setting)}</span></div>${saved ? '<span class="tag ok">Saved</span>' : ''}</div>`;
   const rate = (c) => `<div class="rate"><div class="top"><b>${esc(c)}</b><span data-v="${esc(c)}">${d.scores[c] || ''}</span></div>
     <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
-  const pages = TASTE_PAGES.map(([a, b]) => `${head}<div class="card ratecard">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`);
+  // Page 1: the group's brew numbers, so tasters see them before scoring. Rating pages follow.
+  const brewPage = `${head}<div id="tBrew" style="display:flex;flex-direction:column;gap:10px">${tasteBrewHtml(g, r, null)}</div>
+    <p class="small" style="text-align:center">Look at their numbers, then taste and rate.</p>`;
+  const pages = [brewPage].concat(TASTE_PAGES.map(([a, b]) => `${head}<div class="card ratecard">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`));
   pages.push(`${head}
     <div class="list"><label class="cell"><span class="lbl">Their TDS</span><input name="tds" id="tTds" inputmode="decimal" placeholder="from the station" value="${esc(d.tds == null ? '' : d.tds)}"><span class="unit">%</span></label></div>
     <textarea class="ta" id="tNotes" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>
     <div class="pe"><div><div class="small">Your total</div><div class="big" data-total>0</div></div><div class="zone" style="color:var(--ink2)">out of 60</div></div>
     <button class="btn" type="button" id="tSave">${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)}</button>`);
-  const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Next', 'Notes'], onChange: (i) => { view.page = i; } });
+  const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Rate it', 'Next', 'Notes'], onChange: (i) => { view.page = i; } });
+  classMeasurements(r.round).then((data) => { const el = $('#tBrew'); if (el && view.g === g) el.innerHTML = tasteBrewHtml(g, r, data); });
   const total = () => W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0);
   const keep = () => { d.tds = $('#tTds').value; d.notes = $('#tNotes').value; store.set(key, d); $('[data-total]').textContent = total(); };
   $$('.scale button').forEach((b) => b.addEventListener('click', () => {
@@ -719,7 +737,7 @@ function paneTaste(r) {
     $$(`[data-v="${CSS.escape(c)}"]`).forEach((x) => { x.textContent = n; });
     keep();
     // When every category on this page is rated, move on by itself.
-    const pi = P.i; if (pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(pi + 1), 280);
+    const pi = P.i - 1; if (pi >= 0 && pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(P.i + 1), 280);
   }));
   $('#tTds').addEventListener('input', keep); $('#tNotes').addEventListener('input', keep); keep();
   if (g !== me.group && !d.tds) classMeasurements(r.round).then((data) => {
@@ -728,7 +746,7 @@ function paneTaste(r) {
   });
   $('#tSave').addEventListener('click', async () => {
     const missing = W.categories.filter((c) => !d.scores[c]);
-    if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 0 : 1); return; }
+    if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 1 : 2); return; }
     const btn = $('#tSave'); btn.disabled = true;
     try {
       const res = await call('saveTasting', me.team, me.name, r.round, g, { tds: $('#tTds').value, scores: d.scores, notes: $('#tNotes').value });

@@ -139,6 +139,13 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     // Taste: own group first, own TDS prefilled.
     await shot(maya, '09-taste-1', size);
     for (const grp of ['A', 'B', 'C', 'D']) {
+      // First page: that group's brew numbers, before scoring.
+      await maya.waitForSelector('.page[aria-hidden="false"] #tBrew');
+      if (grp === 'B') {
+        await maya.waitForFunction(() => /1\.35/.test(document.querySelector('#tBrew').textContent) && /205/.test(document.querySelector('#tBrew').textContent));
+        await shot(maya, '09b-taste-their-brew', size);
+      }
+      await next(maya); await maya.waitForTimeout(300);
       for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
         await maya.click(`.page[aria-hidden="false"] .scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
         if (grp === 'A' && i === 3) await shot(maya, '10-taste-2', size);

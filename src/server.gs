@@ -458,7 +458,7 @@ function getClassMeasurements(round) {
   };
   return { round: n, groups: Object.keys(out).sort().map(function (g) {
     var o = out[g];
-    o.avg = { tds: avg(o.teams, 'tds', 2), pe: avg(o.teams, 'pe', 1), brewTime: avg(o.teams, 'brewTime', 1), waterTemp: avg(o.teams, 'waterTemp', 0) };
+    o.avg = { tds: avg(o.teams, 'tds', 2), mass: avg(o.teams, 'mass', 0), pe: avg(o.teams, 'pe', 1), brewTime: avg(o.teams, 'brewTime', 1), waterTemp: avg(o.teams, 'waterTemp', 0) };
     return o;
   }) };
 }
