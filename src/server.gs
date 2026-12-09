@@ -229,7 +229,7 @@ function requireOpen_(round) {
   if (!cfg.savingOpen) throw new Error('Saving is closed for this workshop.');
   var r = readRounds_().filter(function (x) { return x.round === Number(round); })[0];
   if (!r) throw new Error('Unknown round ' + round + '.');
-  if (!r.open) throw new Error('Round ' + round + ' is not open yet. Your instructor will open it.');
+  if (!r.open) throw new Error('Round ' + round + ' is closed right now. Your instructor can open it again.');
   return r;
 }
 
@@ -304,6 +304,8 @@ function saveMeasurement(team, name, round, data) {
   var tds = num_(data.tds), mass = num_(data.mass);
   if (tds === null || tds <= 0 || tds > 5) throw new Error('TDS should be a number like 1.30.');
   if (mass === null || mass <= 0 || mass > 1000) throw new Error('Brew mass should be in grams, like 210.');
+  var temp = num_(data.waterTemp);
+  if (temp !== null && (temp < 50 || temp > 100)) throw new Error('Water temperature should be in °C, between 50 and 100 (like 94).');
   var pe = r.dose ? round1_(tds * mass / r.dose) : '';
   var groups = readGroups_();
   var setting = ((groups[tg.group] || {}).rounds || {})[r.round];
@@ -617,9 +619,12 @@ function teamCounts_(groups, teams) {
 function instructorSetTeamCounts(key, counts) {
   checkKey_(key);
   var groups = readGroups_();
+  var current = teamCounts_(groups, readTeams_());
   var rows = [];
   Object.keys(groups).sort().forEach(function (g) {
-    var n = Math.round(Number((counts || {})[g]));
+    var given = (counts || {})[g];
+    // A blank box keeps the group's current teams instead of deleting them.
+    var n = given === '' || given === null || given === undefined || (typeof given === 'number' && isNaN(given)) ? current[g] : Math.round(Number(given));
     if (!(n >= 0 && n <= 20)) throw new Error('Teams per group must be between 0 and 20 (group ' + g + ').');
     for (var i = 1; i <= n; i++) rows.push([g + i, g]);
   });

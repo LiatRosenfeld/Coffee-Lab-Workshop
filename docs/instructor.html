@@ -111,7 +111,7 @@ function render() {
   tf.addEventListener('submit', (e) => {
     e.preventDefault();
     const counts = {};
-    tf.querySelectorAll('input[data-g]').forEach((i) => { counts[i.dataset.g] = Number(i.value); });
+    tf.querySelectorAll('input[data-g]').forEach((i) => { counts[i.dataset.g] = i.value.trim() === '' ? S.teamCounts[i.dataset.g] : Number(i.value); });
     dirty = false; act('instructorSetTeamCounts', counts);
   });
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {

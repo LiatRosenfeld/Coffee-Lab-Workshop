@@ -49,6 +49,9 @@ p{margin:0}
 .seg button.on{background:#fff;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 1px rgba(0,0,0,.08)}
 .seg button .ck{color:var(--green);font-weight:700;margin-left:3px}
 .seg.big button{height:34px;line-height:34px;font-size:15px}
+.rtabs{margin-bottom:12px}
+.rkrow{align-items:flex-start;padding-top:10px;padding-bottom:10px}.rkcats{font-size:12px}
+.gtabs{margin-bottom:10px}
 
 /* Grouped lists (inset grouped, like Settings) */
 .sh{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em;padding:0 16px 6px;margin-top:2px}
@@ -109,6 +112,7 @@ h3{font-size:17px;font-weight:600;margin:0}
 
 /* Rating scale */
 .rate{display:flex;flex-direction:column;gap:7px}
+.ratecard{gap:16px}
 .rate .top{display:flex;justify-content:space-between;align-items:baseline}
 .rate .top b{font-weight:600}
 .rate .top span{font-size:22px;font-weight:700;color:var(--tint);min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
@@ -148,7 +152,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .icon{width:72px;height:72px;border-radius:18px;background:linear-gradient(160deg,#4A2E1E,#1E120C);display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 8px 24px rgba(43,26,18,.25)}
 
 /* Banner (instead of a toast) */
-.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.22,.8,.24,1);background:rgba(30,30,30,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9;max-width:calc(100vw - 32px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.22,.8,.24,1);background:rgba(30,30,30,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;padding:12px 18px;border-radius:16px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9;width:max-content;max-width:calc(100vw - 32px);text-align:center;line-height:1.3}
 .banner.show{transform:translate(-50%,0)}
 .banner.err{background:rgba(180,40,20,.95)}
 /* Welcome screen */
@@ -165,6 +169,35 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .feat p{font-size:15px;color:var(--ink2);line-height:1.35;margin-top:2px}
 .wbot{display:flex;flex-direction:column;gap:10px}
 @media (max-height:700px){.wicon{width:76px;height:76px;border-radius:19px}.wt{font-size:27px}.feats{gap:14px}.welcome{padding-top:18px}.cell select{height:42px;line-height:42px}.lt{font-size:26px}.nav{padding-bottom:8px}.page{gap:10px}.cell,button.cell{min-height:42px}.cell input{height:42px}.scale button{height:34px;line-height:34px}.btn{height:46px}.timer{font-size:44px}.stat .v{font-size:22px}}
+/* Short screens (iPhone SE in Safari with the address bar showing is about 548px tall) */
+@media (max-height:600px){
+  .nav{padding:2px 16px 6px}.navrow{height:28px}.navbtn{height:28px}.lt{font-size:22px}.st{font-size:13px;margin-top:0}.eyebrow{font-size:11.5px}
+  .chip{height:24px;min-width:28px;font-size:13px}
+  .seg button{height:26px;line-height:26px;font-size:13px}.seg.big button{height:28px;line-height:28px;font-size:14px}
+  .rtabs{margin-bottom:8px}.gtabs{margin-bottom:6px}
+  .pfoot{height:40px}.pfoot .pb{height:36px;font-size:16px}
+  .page{gap:8px;padding-top:0}
+  .sh{font-size:12px;padding-bottom:4px}.sf{font-size:12px;padding-top:4px}
+  .cell,button.cell{min-height:36px}.cell input,.cell select{height:36px;line-height:36px;font-size:16px}
+  .two{padding:5px 0}.two b{font-size:15px}.two span{font-size:13px}
+  .num{width:26px;height:26px;font-size:13px}
+  .card{padding:9px 14px;gap:5px}.ratecard{gap:9px}
+  .rate{gap:4px}.rate .top span{font-size:18px}.scale button{height:30px;line-height:30px;font-size:14px}.ends{font-size:11px}
+  .btn{height:40px;font-size:16px}.btn.plain{height:32px}.btn.sm{height:32px}
+  .pe{padding:7px 14px}.pe .big{font-size:22px}.pe .zone{font-size:13px}
+  .stat{padding:6px 12px}.stat .v{font-size:19px}.stat .k{font-size:12px}
+  .grid2{gap:8px}
+  .hero .v{font-size:21px}.hero .k{font-size:11.5px}.zones{font-size:11px}.zones div{padding:3px 0}
+  .body{font-size:13.5px;line-height:1.33}.small{font-size:12px}
+  h2{font-size:17px}h3{font-size:15px}
+  .timer{font-size:36px}
+  textarea.ta{min-height:64px;padding:9px 14px;font-size:16px}
+  .tabbar{padding-top:3px}.tabbar button svg{width:22px;height:22px}.tabbar button{font-size:10px}
+  .welcome{padding-top:10px;gap:10px}.wicon{width:62px;height:62px;border-radius:15px;margin-bottom:2px}.wicon svg{width:34px;height:34px}.wt{font-size:23px}
+  .feats{gap:10px}.feat{gap:12px}.feat .fi{width:36px;height:36px;border-radius:9px}.feat .fi svg{width:22px;height:22px}.feat b{font-size:15px}.feat p{font-size:13px}
+  .rkrow{padding-top:6px;padding-bottom:6px}.rkcats{font-size:11px;line-height:1.25}
+  .icon:not(.wicon){width:52px;height:52px;border-radius:13px}
+}
 @media (prefers-reduced-motion:reduce){.track,.banner{transition:none}}
 </style>
 </head>
@@ -438,7 +471,7 @@ function renderRound() {
   const mine = settingOf(me.group, r.round);
   setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.round + ' of ' + W.rounds.length + ' · You brew ' + short(mine.setting), back: 'Rounds' });
   const tab = view.tab || 'brew';
-  main.innerHTML = `<div class="seg big" role="tablist" style="margin-bottom:12px">${['brew', 'taste', 'results'].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-rt="${t}">${{ brew: 'Brew', taste: 'Taste', results: 'Results' }[t]}</button>`).join('')}</div>`;
+  main.innerHTML = `<div class="seg big rtabs" role="tablist">${['brew', 'taste', 'results'].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-rt="${t}">${{ brew: 'Brew', taste: 'Taste', results: 'Results' }[t]}</button>`).join('')}</div>`;
   $$('[data-rt]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.rt !== view.tab) { view.tab = b.dataset.rt; view.page = 0; view.g = null; render(); } }));
   ({ brew: paneBrew, taste: paneTaste, results: paneResults }[tab])(r, mine);
 }
@@ -597,7 +630,7 @@ function renderRecordForm(r, host) {
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
       <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
-      <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
+      <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" min="50" max="100" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
     </div><div class="sf">Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.</div></div>
     <div class="pe" id="mPe"></div>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
@@ -644,12 +677,12 @@ function paneTaste(r) {
   const myTds = (S.measurements[r.round] || {}).tds;
   const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: g === me.group && myTds ? myTds : '', scores: {}, notes: '' });
   if (g === me.group && !d.tds && myTds) d.tds = myTds;
-  main.insertAdjacentHTML('beforeend', `<div class="seg" style="margin-bottom:10px">${order.map((x) => `<button type="button" data-tg="${esc(x)}" class="${x === g ? 'on' : ''}">${x === me.group ? 'Yours' : esc(x)}${S.tastings[r.round + ':' + x] ? '<span class="ck">✓</span>' : ''}</button>`).join('')}</div>`);
+  main.insertAdjacentHTML('beforeend', `<div class="seg gtabs">${order.map((x) => `<button type="button" data-tg="${esc(x)}" class="${x === g ? 'on' : ''}">${x === me.group ? 'Yours' : esc(x)}${S.tastings[r.round + ':' + x] ? '<span class="ck">✓</span>' : ''}</button>`).join('')}</div>`);
   $$('[data-tg]').forEach((b) => b.addEventListener('click', () => { view.g = b.dataset.tg; view.page = 0; render(); }));
   const head = `<div style="display:flex;align-items:center;gap:10px"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><div class="two" style="padding:0"><b>${g === me.group ? 'Your group' : 'Group ' + esc(g)}</b><span>${esc(settingOf(g, r.round).setting)}</span></div>${saved ? '<span class="tag ok">Saved</span>' : ''}</div>`;
   const rate = (c) => `<div class="rate"><div class="top"><b>${esc(c)}</b><span data-v="${esc(c)}">${d.scores[c] || ''}</span></div>
     <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
-  const pages = TASTE_PAGES.map(([a, b]) => `${head}<div class="card" style="gap:16px">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`);
+  const pages = TASTE_PAGES.map(([a, b]) => `${head}<div class="card ratecard">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`);
   pages.push(`${head}
     <div class="list"><label class="cell"><span class="lbl">Their TDS</span><input name="tds" id="tTds" inputmode="decimal" placeholder="from the station" value="${esc(d.tds == null ? '' : d.tds)}"><span class="unit">%</span></label></div>
     <textarea class="ta" id="tNotes" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>
@@ -686,12 +719,12 @@ function rankingPage(n) {
   const list = (S.rankings || {})[n];
   if (!list || !list.length) return `<div class="center" style="text-align:center;align-items:center"><div class="icon" style="width:60px;height:60px;border-radius:16px"><svg viewBox="0 0 28 28" width="32" height="32" fill="#E5A823">${ICONS.brewoff.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div><h2>Class ranking</h2><p class="body" style="max-width:280px">Your instructor reveals the ranking when everyone has tasted. It will appear here by itself.</p></div>`;
   return `<div><div class="sh">Class ranking · average of all ratings</div><div class="list">${list.map((x) => `
-    <div class="cell" style="align-items:flex-start;padding-top:10px;padding-bottom:10px">
+    <div class="cell rkrow">
       <span style="font-size:22px;font-weight:700;width:22px;line-height:30px">${x.rank || '–'}</span>
       <div style="flex:1;display:flex;flex-direction:column;gap:5px">
         <div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap">Group ${esc(x.group)} <span class="small" style="font-weight:400">${esc(short(x.setting))}</span></b><b style="font-variant-numeric:tabular-nums">${x.totalAvg == null ? '–' : x.totalAvg}<span class="small" style="font-weight:400"> /60</span></b></div>
         <div class="bar"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc(colorOf(x.group))}"></i></div>
-        <div class="small" style="font-size:12px">${W.categories.map((c) => esc(c) + ' ' + (x.averages[c] == null ? '–' : x.averages[c])).join(' · ')} · ${x.votes} votes</div>
+        <div class="small rkcats">${W.categories.map((c) => esc(c) + ' ' + (x.averages[c] == null ? '–' : x.averages[c])).join(' · ')} · ${x.votes} votes</div>
       </div></div>`).join('')}</div></div>`;
 }
 

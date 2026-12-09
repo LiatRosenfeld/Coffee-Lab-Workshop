@@ -7,6 +7,8 @@ const { chromium } = require('playwright');
 const { load } = require('./gas-mock');
 
 const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE', width: 375, height: 667 }];
+// UI_SIZE=safari checks the smaller space Safari leaves with its address bar showing (iPhone SE).
+if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', width: 375, height: 548 });
 
 (async () => {
   const { ctx: g } = load();

@@ -87,7 +87,7 @@ assert.strictEqual(g.getMyState('D3', 'Person D3-2').rankings[1].length, 4);
 
 // Closing a round blocks saves.
 g.instructorSetRound(key, 2, 'open', false);
-assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /not open/);
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 2, { tds: 1.3, mass: 200 }), /closed/);
 g.instructorSetRound(key, 2, 'open', true);
 
 // One recorder per team. The first save made Person A1-1 the recorder, so Pat can't save until taking over.
@@ -114,6 +114,7 @@ assert.strictEqual(g.brewMinutes_('soon'), '');
 assert.strictEqual(g.brewMinutes_(new Date(1899, 11, 30, 4, 0)), 4, 'old rows Sheets turned into a time');
 assert.strictEqual(g.getMyState('A1', 'Pat').measurements[1].brewTime, 4, 'round 1 typed as 4:00');
 
+assert.throws(() => g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180, waterTemp: 930 }), /between 50 and 100/);
 // Round 4 uses the AeroPress dose (15 g).
 assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
 tb = g.getTeamBrew('A1', 4);
@@ -139,6 +140,7 @@ assert.strictEqual(sheets.Measurements.getLastRow(), before);
 assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
 assert.strictEqual(g.join('B4', 'Pat').group, 'B');
 assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
+assert.strictEqual(g.instructorSetTeamCounts(key, { A: 3, B: '', C: 3, D: 3 }).teamCounts.B, 4, 'a blank box keeps the teams');
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
