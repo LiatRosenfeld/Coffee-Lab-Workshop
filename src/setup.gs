@@ -73,6 +73,7 @@ function setupWorkshop() {
   ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'].forEach(function (name) {
     if (ensureTab_(ss, name, [HEADERS[name]])) made.push(name);
   });
+  forgetSetup_();
   instructorKey_();
   var def = ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
@@ -104,6 +105,11 @@ function showLinks() {
   SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(240), 'Coffee Lab links');
 }
 
+/** Any edit in the Sheet (a setting, a team, a round) reaches the phones right away instead of within a minute. */
+function onEdit() {
+  try { forgetSetup_(); } catch (e) { /* ignore */ }
+}
+
 function clearResults() {
   var ui = SpreadsheetApp.getUi();
   var ok = ui.alert('Start a new workshop?', 'This deletes every row in Measurements, Tasting, Reflections, BrewOff and Rankings, and hides all results again. Make a copy of the Sheet first if you want to keep them.', ui.ButtonSet.OK_CANCEL);
@@ -122,5 +128,9 @@ function clearResults() {
     var c = head.indexOf('Results revealed') + 1;
     if (c) rounds.getRange(2, c, rounds.getLastRow() - 1, 1).setValue(false);
   }
+  // Forget cached results and teams' last live brew numbers.
+  forgetSetup_();
+  var cache = CacheService.getScriptCache();
+  Object.keys(readTeams_()).forEach(function (t) { [1, 2, 3, 4].forEach(function (n) { cache.remove(liveKey_('saved', t, n)); cache.remove(liveKey_('draft', t, n)); }); });
   ui.alert('Results cleared.');
 }

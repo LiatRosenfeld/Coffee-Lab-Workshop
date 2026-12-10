@@ -79,6 +79,8 @@ node test/server.test.js          # server logic with 13 simulated teams
 NODE_PATH=$(npm root -g) node test/ui.test.js   # clicks through the phone app and instructor page (needs Playwright)
 ```
 node test/qa.test.js              # QA checks: real student and instructor actions, edge inputs, no scrolling in Safari
+node test/busy.test.js            # setup changes reach phones at once; saves survive a busy or flaky connection
+node test/load-test.js <key>      # mock workshop on the LIVE app: 48 phones, 4 rounds (writes Mock rows; clear results afterwards)
 node test/live-check.js           # after publishing: the live site matches this code and the backend was redeployed (read-only)
 bash test/run-all.sh              # everything except the live check; add --live after publishing
 ```

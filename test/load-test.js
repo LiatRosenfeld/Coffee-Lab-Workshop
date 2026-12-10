@@ -19,19 +19,31 @@ const stats = {}; // fn -> {n, err, ms: []}
 const errors = [];
 let inFlight = 0, maxInFlight = 0;
 
+// Like the phones: a call that times out, drops or gets a Google error page is tried up to 3 times.
+const RETRIES = Number(process.env.RETRIES || 3);
+const BUSY = /too many|simultaneous|Lock timeout|timed out|try again later|Service (error|invoked)|Internal error|Exceeded|not JSON|fetch failed|aborted/i;
+let retried = 0;
 async function api(fn, ...args) {
+  for (let i = 0; ; i++) {
+    try { return await api1(fn, ...args); } catch (e) {
+      if (i >= RETRIES - 1 || !BUSY.test(e.message)) { const s = stats[fn]; s.lost = (s.lost || 0) + 1; throw e; }
+      retried++; await sleep(1500 * (i + 1) + Math.random() * 1500);
+    }
+  }
+}
+async function api1(fn, ...args) {
   const s = stats[fn] || (stats[fn] = { n: 0, err: 0, ms: [] });
   const t0 = Date.now();
   inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow' });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow', signal: AbortSignal.timeout(fn.startsWith('instructor') ? 45000 : 30000) });
     const text = await r.text();
     let d;
     try { d = JSON.parse(text); } catch (e) { throw new Error('HTTP ' + r.status + ' not JSON: ' + text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)); }
     if (!d.ok) throw new Error(d.error);
     return d.result;
   } catch (e) {
-    s.err++; errors.push(`${fn}: ${e.message}`);
+    s.err++; errors.push(`${fn}: ${e.message}${e.cause ? ' [' + (e.cause.code || e.cause.message) + ']' : ''}`);
     throw e;
   } finally {
     inFlight--; s.n++; s.ms.push(Date.now() - t0);
@@ -81,7 +93,7 @@ async function main() {
         await safe(api('claimRecorder', p.team, p.name, true));
         for (const k of ['tds', 'mass', 'brewTime', 'waterTemp']) { await sleep(1200 + Math.random() * 800); await safe(api('pushBrewDraft', p.team, p.name, n, b)); void k; }
         try { await api('saveMeasurement', p.team, p.name, n, b); brewDone[p.team] = true; } catch (e) { /* counted */ }
-        await safe(api('getMyState', p.team, p.name));
+        if (process.env.OLD_CLIENT) await safe(api('getMyState', p.team, p.name));
       } else {
         const start = Date.now();
         while (Date.now() - start < 90000) {
@@ -89,7 +101,7 @@ async function main() {
           if (t && t.saved && String(t.saved.tds) === String(Number(b.tds))) break;
           await sleep(3000);
         }
-        await safe(api('getMyState', p.team, p.name));
+        if (process.env.OLD_CLIENT) await safe(api('getMyState', p.team, p.name));
       }
     }));
     rs.brewSec = (Date.now() - t0) / 1000;
@@ -103,7 +115,7 @@ async function main() {
       for (const g of order) {
         await sleep(1500 + Math.random() * 2500); // tapping 6 scores
         await safe(api('saveTasting', p.team, p.name, n, g, { tds: '', scores: scoresOf(p.name, n, g), notes: 'mock' }));
-        await safe(api('getMyState', p.team, p.name));
+        if (process.env.OLD_CLIENT) await safe(api('getMyState', p.team, p.name));
       }
     }));
     rs.tasteSec = (Date.now() - t0) / 1000;
@@ -132,22 +144,23 @@ async function main() {
   }
 
   // Put rounds and teams back the way they were.
+  const retry = async (f) => { for (let i = 0; i < 5; i++) { try { return await f(); } catch (e) { await sleep(5000); } } console.log('Could not restore one setting; check the instructor page.'); };
   for (const r of roundsBefore) {
     if (!ROUNDS.includes(r.round)) continue;
-    await api('instructorSetRound', KEY, r.round, 'revealed', r.revealed);
-    await api('instructorSetRound', KEY, r.round, 'open', r.open);
+    await retry(() => api('instructorSetRound', KEY, r.round, 'revealed', r.revealed));
+    await retry(() => api('instructorSetRound', KEY, r.round, 'open', r.open));
   }
-  if (GROUPS.some((g) => countsBefore[g] !== 4)) await api('instructorSetTeamCounts', KEY, countsBefore);
+  if (GROUPS.some((g) => countsBefore[g] !== 4)) await retry(() => api('instructorSetTeamCounts', KEY, countsBefore));
   console.log('Restored rounds and teams per group.');
 
   const pct = (a, q) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
-  console.log('\nResponse times (seconds)   calls  errors   median   95%    slowest');
-  Object.keys(stats).sort().forEach((fn) => { const s = stats[fn]; console.log(`${fn.padEnd(26)} ${String(s.n).padStart(5)} ${String(s.err).padStart(7)} ${(pct(s.ms, 0.5) / 1000).toFixed(1).padStart(8)} ${(pct(s.ms, 0.95) / 1000).toFixed(1).padStart(6)} ${(Math.max(...s.ms) / 1000).toFixed(1).padStart(9)}`); });
-  console.log(`\nMost requests in flight at once: ${maxInFlight}`);
+  console.log('\nResponse times (seconds)   tries  failed   lost   median   95%    slowest');
+  Object.keys(stats).sort().forEach((fn) => { const s = stats[fn]; console.log(`${fn.padEnd(26)} ${String(s.n).padStart(5)} ${String(s.err).padStart(7)} ${String(s.lost || 0).padStart(6)} ${(pct(s.ms, 0.5) / 1000).toFixed(1).padStart(8)} ${(pct(s.ms, 0.95) / 1000).toFixed(1).padStart(6)} ${(Math.max(...s.ms) / 1000).toFixed(1).padStart(9)}`); });
+  console.log(`\nMost requests in flight at once: ${maxInFlight}. Calls that needed a retry: ${retried}.`);
   const kinds = {};
   errors.forEach((e) => { const k = e.slice(0, 140); kinds[k] = (kinds[k] || 0) + 1; });
   console.log(`Errors: ${errors.length}`);
   Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 15).forEach(([k, v]) => console.log(`  ${v} x ${k}`));
   fs.writeFileSync(path.join(__dirname, 'load-report.json'), JSON.stringify({ report, stats: Object.fromEntries(Object.entries(stats).map(([k, s]) => [k, { n: s.n, err: s.err, median: pct(s.ms, 0.5), p95: pct(s.ms, 0.95), max: Math.max(...s.ms) }])), maxInFlight, errors: kinds }, null, 2));
 }
-main().catch((e) => { console.error('Stopped:', e.message); process.exit(1); });
+main().catch((e) => { console.error('Stopped:', e.message, e.cause ? '[' + (e.cause.code || e.cause.message) + ']' : ''); process.exit(1); });
