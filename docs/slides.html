@@ -14,8 +14,8 @@ html,body{margin:0;height:100%;background:#120b07;overflow:hidden}
 #stage>section{position:absolute;inset:0;box-sizing:border-box;display:none}
 #stage>section.on{display:flex}
 #stage>section aside{display:none}
-.coverlogo{position:absolute;right:160px;top:50%;width:520px;height:520px;margin-top:-260px;border-radius:50%;background:#fff;padding:24px;object-fit:contain;box-sizing:border-box}
-#stage>section:not(#cover)::after{content:'';position:absolute;top:56px;right:72px;width:120px;height:120px;border-radius:50%;background:#fff url(sjsu-coffee-lab-logo.png) center/90% no-repeat}
+.coverlogo{position:absolute;right:160px;top:50%;width:520px;height:520px;margin-top:-260px;object-fit:contain;box-sizing:border-box}
+#stage>section:not(#cover)::after{content:'';position:absolute;top:56px;right:72px;width:120px;height:120px;background:url(sjsu-coffee-lab-logo.png) center/contain no-repeat}
 section *{box-sizing:border-box}
 #stage>section .qr{box-sizing:content-box}
 .qr svg{width:100%;height:100%;display:block}
