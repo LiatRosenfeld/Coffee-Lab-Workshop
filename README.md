@@ -1,6 +1,6 @@
 # Coffee Lab Experience workshop app
 
-A phone web app for the SJSU Coffee Lab workshop. Participants scan a QR code, join their team with their name and a team code (for example A2), and work through four rounds: grind size, extraction time, roast level and filter materials. Each round has two parts:
+A phone web app for the SJSU Coffee Lab workshop. Participants scan a QR code, join their team with their name (each table card's QR code carries the team code, for example A2; typing it in still works), and work through four rounds: grind size, extraction time, roast level and filter materials. Each round has two parts:
 
 1. **Brew.** The team brews its own group's coffee. One person per team taps **I'll record** and enters TDS, brew mass, brew time and water temperature; teammates' phones show those numbers live (read-only) as they are typed, and anyone can tap **Take over recording** if the recorder's phone dies. The app calculates PE = TDS × brew mass ÷ dose, using 15 g for the Round 4 AeroPress and 16 g for the other rounds.
 2. **Taste.** Each person tastes all four groups' coffee at their stations. The app fills in each group's setting, the taster copies that station's TDS, and rates fragrance, acidity, flavor, body, aftertaste and balance from 1 (terrible) to 10 (excellent).
@@ -49,7 +49,7 @@ The pages used to be served from script.google.com, but Google shows "Sorry, una
 
 ## Before the workshop
 
-- **Teams per group:** set them on the instructor page (Teams per group > Save teams). The setup starts with 4 teams per group (A1–D4). **Open printable table cards** on the same page prints one card per team, each with the QR code, the team code and that group's settings.
+- **Teams per group:** set them on the instructor page (Teams per group > Save teams). The setup starts with 4 teams per group (A1–D4). **Open printable table cards** on the same page prints one card per team, each with its own QR code (the link ends in `?team=A2`, so students only type their name), the team code and that group's settings.
 - **Rounds, Groups and Settings tabs:** these hold each round's text, recipe and dose, and each group's setting and timer for each round, copied from the workbooks. Edit them to change the experiment. The app picks up changes the next time a page loads.
 - **Config tab:** the workshop name and **Saving open** (set it to FALSE after the workshop to stop new entries).
 - **Stations:** put each group's TDS reading on a card or whiteboard at its station so tasters can copy it.
