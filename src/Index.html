@@ -225,16 +225,42 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const main = $('#main');
 
-/* --- server calls (google.script.run, a test mock, or the JSON API) --- */
+/* --- server calls (google.script.run, a test mock, or the JSON API) ---
+   On the JSON API a call that times out, loses its connection or gets a Google error page instead of data
+   is tried again by itself (up to 3 tries), so a busy moment with the whole class saving at once is not a lost save.
+   Saving the same card twice is harmless: the latest card per person counts. */
+const BUSY = /too many|simultaneous|Lock timeout|timed out|try again later|Service (error|invoked)|Internal error|Exceeded/i;
+function fetchApi(fn, args, timeoutMs) {
+  const ctl = window.AbortController ? new AbortController() : null;
+  const tid = ctl && setTimeout(() => ctl.abort(), timeoutMs);
+  return fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined })
+    .then((r) => r.text())
+    .then((t) => { let d; try { d = JSON.parse(t); } catch (e) { const err = new Error('busy'); err.retry = true; throw err; } return d; },
+      (e) => { const err = new Error('net'); err.retry = true; throw err; })
+    .finally(() => tid && clearTimeout(tid));
+}
+async function callApi(fn, args) {
+  const tries = 3;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const d = await fetchApi(fn, args, 30000);
+      if (d.ok) return d.result;
+      if (BUSY.test(d.error || '') && i < tries - 1) { await new Promise((r) => setTimeout(r, 1500 * (i + 1) + Math.random() * 1500)); continue; }
+      throw new Error(d.error || 'Something went wrong.');
+    } catch (e) {
+      if (!e.retry) throw e;
+      if (i === tries - 1) throw new Error('The lab is busy or your connection dropped. Tap again in a moment.');
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1) + Math.random() * 1500));
+    }
+  }
+}
 function call(fn, ...args) {
-  return new Promise((resolve, reject) => {
-    if (window.google && google.script && google.script.run) {
-      google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args);
-    } else if (window.__mock) {
-      Promise.resolve().then(() => window.__mock[fn](...args)).then(resolve, reject);
-    } else if (window.API_URL) fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then((r) => r.json()).then((d) => d.ok ? resolve(d.result) : reject(new Error(d.error || 'Something went wrong.')), () => reject(new Error('Could not reach the lab. Check your connection and try again.')));
-    else reject(new Error('Not connected.'));
-  });
+  if (window.google && google.script && google.script.run) {
+    return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args));
+  }
+  if (window.__mock) return Promise.resolve().then(() => window.__mock[fn](...args));
+  if (window.API_URL) return callApi(fn, args);
+  return Promise.reject(new Error('Not connected.'));
 }
 
 /* --- local storage (remember who you are, keep drafts) --- */
@@ -554,7 +580,10 @@ async function loadLive(r) {
     if (view.name !== 'round' || view.round !== r.round) return;
     Object.assign(L, { recorder: t.recorder || '', draft: t.draft, saved: t.saved, loaded: true });
     const m = S.measurements[r.round];
-    if (t.saved && (!m || String(m.tds) !== String(t.saved.tds) || String(m.mass) !== String(t.saved.mass))) await refresh();
+    if (t.saved && (!m || String(m.tds) !== String(t.saved.tds) || String(m.mass) !== String(t.saved.mass))) {
+      const x = t.saved;
+      S.measurements[r.round] = { tds: x.tds, mass: x.mass, pe: x.pe, brewTime: x.brewTime, waterTemp: x.waterTemp, savedBy: x.savedBy, savedAt: x.savedAt };
+    }
   } catch (e) {
     if (/Unknown request/.test(e.message)) { L.unsupported = true; L.loaded = true; stopLive(); }
     else if (!L.loaded) { L.loaded = true; L.offline = true; }
@@ -671,8 +700,12 @@ function renderRecordForm(r, host) {
   $('#mSave').addEventListener('click', async () => {
     $('#mSave').disabled = true; clearTimeout(pushTimer);
     try {
-      const res = await call('saveMeasurement', me.team, me.name, r.round, read());
-      store.del(`m:${me.team}:${r.round}`); L.draft = null; L.saved = null; await refresh();
+      const d = read();
+      const res = await call('saveMeasurement', me.team, me.name, r.round, d);
+      // Keep the saved numbers on this phone instead of reloading everything (lighter on the server when the whole class saves).
+      const nm = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : ''; };
+      S.measurements[r.round] = { tds: nm(d.tds), mass: nm(d.mass), pe: res.pe, brewTime: minutes(d.brewTime) || '', waterTemp: nm(d.waterTemp), savedBy: me.name, savedAt: res.savedAt };
+      store.del(`m:${me.team}:${r.round}`); L.draft = null; L.saved = null;
       toast('Saved · PE ' + res.pe + '%'); go({ name: 'round', round: r.round, tab: 'taste', page: 0 });
     } catch (err) {
       toast(err.message, true); $('#mSave').disabled = false;
@@ -749,8 +782,11 @@ function paneTaste(r) {
     if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 1 : 2); return; }
     const btn = $('#tSave'); btn.disabled = true;
     try {
-      const res = await call('saveTasting', me.team, me.name, r.round, g, { tds: $('#tTds').value, scores: d.scores, notes: $('#tNotes').value });
-      store.del(key); await refresh(); toast('Saved group ' + g + ' · ' + res.total + '/60');
+      const card = { tds: $('#tTds').value, scores: d.scores, notes: $('#tNotes').value };
+      const res = await call('saveTasting', me.team, me.name, r.round, g, card);
+      const tv = parseFloat(String(card.tds).replace(',', '.'));
+      S.tastings[r.round + ':' + g] = { tds: isFinite(tv) ? tv : '', scores: { ...card.scores }, notes: String(card.notes || '').slice(0, 1000), savedAt: res.savedAt };
+      store.del(key); toast('Saved group ' + g + ' · ' + res.total + '/60');
       const left = order.filter((x) => !S.tastings[r.round + ':' + x]);
       if (!left.length) go({ name: 'round', round: r.round, tab: 'results', page: 0 });
       else go({ name: 'round', round: r.round, tab: 'taste', g: left[0], page: 0 });
@@ -818,7 +854,7 @@ function paneResults(r) {
   $('#cmRefresh').addEventListener('click', () => fillClassPage(r.round, true));
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
   $('#rSave').addEventListener('click', async () => {
-    try { await call('saveReflection', me.team, me.name, r.round, qKey, $('#rText').value); store.del(`r:${me.team}:${me.name}:${r.round}`); await refresh(); toast('Reflection saved'); } catch (err) { toast(err.message, true); }
+    try { const a = $('#rText').value; await call('saveReflection', me.team, me.name, r.round, qKey, a); S.reflections[r.round + ':' + qKey] = a; store.del(`r:${me.team}:${me.name}:${r.round}`); toast('Reflection saved'); } catch (err) { toast(err.message, true); }
   });
   const nx = $('#nextR');
   if (nx) nx.addEventListener('click', () => { const n = roundOf(r.round + 1); if (!n.open) return toast('Round ' + n.round + ' is not open yet.'); go({ name: 'round', round: n.round, tab: 'brew', page: 0 }); });
@@ -840,12 +876,12 @@ function renderData() {
     <button class="btn" type="button" data-save="q${i + 1}">Save answer</button>`);
   pager(main, [p1].concat(qs), { page: view.page || 0, nextLabels: ['Questions'], onChange: (i) => { view.page = i; } });
   $$('[data-fav]').forEach((b) => b.addEventListener('click', async () => {
-    try { await call('saveReflection', me.team, me.name, 'summary', 'favorite', b.dataset.fav); await refresh(); view.page = 0; render(); } catch (err) { toast(err.message, true); }
+    try { await call('saveReflection', me.team, me.name, 'summary', 'favorite', b.dataset.fav); S.reflections['summary:favorite'] = b.dataset.fav; view.page = 0; render(); } catch (err) { toast(err.message, true); }
   }));
   $$('textarea[data-q]').forEach((t) => t.addEventListener('input', () => store.set(`s:${me.team}:${me.name}:${t.dataset.q}`, t.value)));
   $$('[data-save]').forEach((b) => b.addEventListener('click', async () => {
     const q = b.dataset.save, t = $(`textarea[data-q="${q}"]`);
-    try { await call('saveReflection', me.team, me.name, 'summary', q, t.value); store.del(`s:${me.team}:${me.name}:${q}`); await refresh(); toast('Answer saved'); } catch (err) { toast(err.message, true); }
+    try { await call('saveReflection', me.team, me.name, 'summary', q, t.value); S.reflections['summary:' + q] = t.value; store.del(`s:${me.team}:${me.name}:${q}`); toast('Answer saved'); } catch (err) { toast(err.message, true); }
   }));
 }
 

@@ -123,9 +123,36 @@ function readTable_(name) {
   return out;
 }
 
+/*
+ * Speed: with 48 phones at once, every Sheet read counts. The setup tabs (Config, Rounds, Groups, Settings,
+ * Teams), revealed rankings and each tab's header row are kept in the script cache, so polling and saving
+ * do not read them from the Sheet each time. Instructor actions and edits in the Sheet (onEdit) clear the
+ * cache at once; otherwise it refreshes itself after a minute.
+ */
+var CACHE_V = 'v1:';
+var SETUP_KEYS = ['config', 'rounds', 'groups', 'teams', 'rankings'];
+function cached_(key, ttl, build) {
+  var cache = CacheService.getScriptCache();
+  var hit = null;
+  try { hit = cache.get(CACHE_V + key); } catch (e) { hit = null; }
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
+  var val = build();
+  try { var str = JSON.stringify(val); if (str.length < 90000) cache.put(CACHE_V + key, str, ttl); } catch (e) { /* too big or cache busy: fine */ }
+  return val;
+}
+function forget_(keys) {
+  var cache = CacheService.getScriptCache();
+  keys.forEach(function (k) { try { cache.remove(CACHE_V + k); } catch (e) { /* ignore */ } });
+}
+/** Clears every cached setup tab and header row (after setup or an edit in the Sheet). */
+function forgetSetup_() {
+  forget_(SETUP_KEYS.concat(Object.keys(TAB).map(function (k) { return 'head:' + TAB[k]; })).concat(['cm:1', 'cm:2', 'cm:3', 'cm:4']));
+}
+
+/** Appends one row. appendRow is atomic in Apps Script, so saves need no script lock and never queue behind each other. */
 function appendRow_(name, obj) {
   var sh = sheet_(name);
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  var head = cached_('head:' + name, 21600, function () { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); });
   sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
 }
 
@@ -142,7 +169,8 @@ function withLock_(fn) {
 
 /* ---------- Config ---------- */
 
-function readConfig_() {
+function readConfig_() { return cached_('config', 60, readConfigSheet_); }
+function readConfigSheet_() {
   var cfg = { workshopName: 'The Coffee Lab Experience', instructorKey: '', savingOpen: true };
   try {
     readTable_(TAB.CONFIG).forEach(function (r) {
@@ -155,7 +183,8 @@ function readConfig_() {
   return cfg;
 }
 
-function readRounds_() {
+function readRounds_() { return cached_('rounds', 60, readRoundsSheet_); }
+function readRoundsSheet_() {
   return readTable_(TAB.ROUNDS).map(function (r) {
     return {
       round: Number(r['Round']),
@@ -173,7 +202,8 @@ function readRounds_() {
 }
 
 /** Groups with their per-round settings: {A: {color, rounds: {1: {setting, timer}}}} */
-function readGroups_() {
+function readGroups_() { return cached_('groups', 60, readGroupsSheet_); }
+function readGroupsSheet_() {
   var groups = {};
   readTable_(TAB.GROUPS).forEach(function (r) {
     var g = String(r['Group']).trim().toUpperCase();
@@ -187,7 +217,8 @@ function readGroups_() {
   return groups;
 }
 
-function readTeams_() {
+function readTeams_() { return cached_('teams', 60, readTeamsSheet_); }
+function readTeamsSheet_() {
   var teams = {};
   readTable_(TAB.TEAMS).forEach(function (r) {
     var t = String(r['Team']).trim().toUpperCase();
@@ -324,7 +355,7 @@ function saveMeasurement(team, name, round, data) {
   var pe = r.dose ? round1_(tds * mass / r.dose) : '';
   var groups = readGroups_();
   var setting = ((groups[tg.group] || {}).rounds || {})[r.round];
-  return withLock_(function () {
+  return (function () {
     appendRow_(TAB.MEASUREMENTS, {
       'Saved at': new Date(), 'Team': tg.team, 'Group': tg.group, 'Round': r.round,
       'Setting': setting ? setting.setting : '', 'TDS (%)': tds, 'Brew mass (g)': mass, 'Dose (g)': r.dose,
@@ -337,8 +368,9 @@ function saveMeasurement(team, name, round, data) {
     cache.put(liveKey_('saved', tg.team, r.round), JSON.stringify({ tds: tds, mass: mass, pe: pe, brewTime: brewMinutes_(data.brewTime),
       waterTemp: num_(data.waterTemp) === null ? '' : num_(data.waterTemp), savedBy: who, savedAt: savedAt }), LIVE_TTL);
     cache.remove(liveKey_('draft', tg.team, r.round));
+    forget_(['cm:' + r.round]);
     return { pe: pe, savedAt: savedAt };
-  });
+  })();
 }
 
 /* ---------- One recorder per team, with a live view for teammates ----------
@@ -411,17 +443,18 @@ function saveTasting(team, name, round, groupTasted, data) {
     row[c] = v; total += v;
   });
   row['Total'] = total;
-  return withLock_(function () { appendRow_(TAB.TASTING, row); return { total: total, savedAt: Date.now() }; });
+  appendRow_(TAB.TASTING, row);
+  return { total: total, savedAt: Date.now() };
 }
 
 function saveReflection(team, name, round, question, answer) {
   var tg = teamGroup_(team);
   var who = requireName_(name);
   if (!readConfig_().savingOpen) throw new Error('Saving is closed for this workshop.');
-  return withLock_(function () {
+  return (function () {
     appendRow_(TAB.REFLECTIONS, { 'Saved at': new Date(), 'Name': who, 'Team': tg.team, 'Round': String(round), 'Question': String(question).slice(0, 200), 'Answer': String(answer || '').slice(0, 2000) });
     return { savedAt: Date.now() };
-  });
+  })();
 }
 
 function saveBrewOff(team, name, data) {
@@ -432,13 +465,17 @@ function saveBrewOff(team, name, data) {
   HEADERS.BrewOff.slice(3).forEach(function (h) { row[h] = String((data || {})[h] || '').slice(0, 500); });
   var tds = num_(row['TDS (%)']), mass = num_(row['Brew mass (g)']), dose = num_(row['Dose (g)']);
   row['PE (%)'] = tds && mass && dose ? round1_(tds * mass / dose) : '';
-  return withLock_(function () { appendRow_(TAB.BREWOFF, row); return { pe: row['PE (%)'], savedAt: Date.now() }; });
+  appendRow_(TAB.BREWOFF, row);
+  return { pe: row['PE (%)'], savedAt: Date.now() };
 }
 
 /* ---------- Every group's brew measurements (shared with the whole class) ---------- */
 
 /** Each team's latest measurements for one round, grouped, with group averages. Taste scores are not included. */
 function getClassMeasurements(round) {
+  return cached_('cm:' + (Number(round) || 0), 10, function () { return classMeasurementsSheet_(round); });
+}
+function classMeasurementsSheet_(round) {
   var n = Number(round);
   var groups = readGroups_();
   var latest = {};
@@ -502,7 +539,8 @@ function computeRanking_(round, groups, tastingRows) {
 }
 
 /** Rankings for rounds the instructor has revealed, read from the Rankings tab. */
-function getRevealedRankings() {
+function getRevealedRankings() { return cached_('rankings', 60, readRankingsSheet_); }
+function readRankingsSheet_() {
   var revealed = {};
   readRounds_().forEach(function (r) { if (r.revealed) revealed[r.round] = true; });
   var out = {};
@@ -527,6 +565,7 @@ function getStatus() {
 }
 
 function writeRanking_(round, list) {
+  forget_(['rankings']);
   var sh = sheet_(TAB.RANKINGS);
   var values = sh.getDataRange().getValues();
   for (var i = values.length - 1; i >= 1; i--) if (Number(values[i][0]) === Number(round)) sh.deleteRow(i + 1);
@@ -557,9 +596,10 @@ function instructorKey_() {
     var row = ['Instructor key', newKey, 'Secret part of the instructor link. Change it to lock out an old link.'];
     for (var j = 1; j < vals.length; j++) {
       var name = norm_(vals[j][0]);
-      if (name === 'instructor key' || name === 'instructor passcode') { sh.getRange(j + 1, 1, 1, 3).setValues([row]); return newKey; }
+      if (name === 'instructor key' || name === 'instructor passcode') { sh.getRange(j + 1, 1, 1, 3).setValues([row]); forget_(['config']); return newKey; }
     }
     sh.appendRow(row);
+    forget_(['config']);
     return newKey;
   });
 }
@@ -636,6 +676,7 @@ function instructorSetRound(key, round, field, value) {
     if (!r || !c) throw new Error('Round not found.');
     if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, readGroups_(), readTable_(TAB.TASTING)));
     sh.getRange(r._row, c).setValue(!!value);
+    forget_(['rounds', 'rankings']);
     return instructorState(key);
   });
 }
@@ -676,6 +717,7 @@ function instructorSetTeamCounts(key, counts) {
     var sh = sheet_(TAB.TEAMS);
     if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
     sh.getRange(2, 1, rows.length, 2).setValues(rows);
+    forget_(['teams']);
     return instructorState(key);
   });
 }

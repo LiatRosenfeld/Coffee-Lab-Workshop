@@ -52,13 +52,24 @@ td.c{text-align:center}
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A call that times out, drops, or gets a Google error page instead of data is tried again (up to 3 tries).
+// Every instructor action is safe to repeat (it sets a value), so a retry can't do anything twice.
+async function callApi(fn, args) {
+  for (let i = 0; i < 3; i++) {
+    const ctl = new AbortController(); const tid = setTimeout(() => ctl.abort(), 45000);
+    let d = null;
+    try { const t = await (await fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl.signal })).text(); try { d = JSON.parse(t); } catch (e) { d = null; } } catch (e) { d = null; } finally { clearTimeout(tid); }
+    if (d && d.ok) return d.result;
+    if (d && !/too many|simultaneous|Lock timeout|timed out|try again later|Service (error|invoked)|Internal error|Exceeded/i.test(d.error || '')) throw new Error(d.error || 'Something went wrong.');
+    if (i < 2) await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+  }
+  throw new Error('Could not reach the lab (it may be busy). Check your connection and try again.');
+}
 function call(fn, ...args) {
-  return new Promise((resolve, reject) => {
-    if (window.google && google.script && google.script.run) google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args);
-    else if (window.__mock) Promise.resolve().then(() => window.__mock[fn](...args)).then(resolve, reject);
-    else if (window.API_URL) fetch(window.API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }).then((r) => r.json()).then((d) => d.ok ? resolve(d.result) : reject(new Error(d.error || 'Something went wrong.')), () => reject(new Error('Could not reach the lab. Check your connection and try again.')));
-    else reject(new Error('Not connected.'));
-  });
+  if (window.google && google.script && google.script.run) return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(new Error(e && e.message ? e.message : String(e))))[fn](...args));
+  if (window.__mock) return Promise.resolve().then(() => window.__mock[fn](...args));
+  if (window.API_URL) return callApi(fn, args);
+  return Promise.reject(new Error('Not connected.'));
 }
 const KEY = (() => { const k = '__INSTRUCTOR_KEY__'; return k.startsWith('__INSTRUCTOR') ? (new URLSearchParams(location.search).get('k') || '') : k; })();
 let S = null, busy = false, dirty = false;
