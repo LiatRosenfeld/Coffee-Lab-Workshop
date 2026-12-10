@@ -37,6 +37,23 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); };
   g.instructorSetRound(KEY, 1, 'revealed', false);
   ok(!g.getStatus().rankings[1], 'Hide did not reach getStatus at once');
 
+  // A status check that read the Sheet just before Reveal must not keep the old answer afterwards.
+  g.forget_(['rounds']); // the next check reads the Sheet
+  g.cached_('rounds', 60, () => { const old = g.readRoundsSheet_(); g.instructorSetRound(KEY, 2, 'revealed', true); return old; });
+  ok(g.getStatus().rounds.find((r) => r.round === 2).revealed === true, 'a status check racing with Reveal kept the old "not revealed" answer');
+  g.instructorSetRound(KEY, 2, 'revealed', false);
+
+  // Every save gets its own row, even if someone typed a row at the bottom of the tab in between.
+  const tast = g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Tasting');
+  const before = g.readTable_('Tasting').length;
+  const sc = { Fragrance: 5, Acidity: 5, Flavor: 5, Body: 5, Aftertaste: 5, Balance: 5 };
+  g.saveTasting('A1', 'Row One', 1, 'A', { scores: sc });
+  tast.appendRow(['typed by hand']);
+  g.saveTasting('A1', 'Row Two', 1, 'B', { scores: sc });
+  g.saveTasting('A1', 'Row Three', 1, 'C', { scores: sc });
+  const names = g.readTable_('Tasting').map((r) => r['Taster'] || r['Saved at']);
+  ok(g.readTable_('Tasting').length === before + 4 && ['Row One', 'Row Two', 'Row Three'].every((n) => names.includes(n)) && names.includes('typed by hand'), 'saves overwrote each other or a typed row: ' + names.join(', '));
+
   // 2. A flaky server: the first try of every save fails (alternating error page, dropped connection, busy error).
   let n = 0;
   const server = http.createServer((req, res) => {

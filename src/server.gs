@@ -129,31 +129,72 @@ function readTable_(name) {
  * do not read them from the Sheet each time. Instructor actions and edits in the Sheet (onEdit) clear the
  * cache at once; otherwise it refreshes itself after a minute.
  */
-var CACHE_V = 'v1:';
+var CACHE_V = 'v2:';
 var SETUP_KEYS = ['config', 'rounds', 'groups', 'teams', 'rankings'];
+/*
+ * The setup values live under a "generation" number kept in Script Properties. Changing a setting starts a new
+ * generation, so a phone's status check that read the Sheet just before Reveal can't put the old answer back
+ * under the new name: the next check reads the Sheet again.
+ */
+var gen__ = null;
+function gen_() {
+  if (gen__ === null) { try { gen__ = PropertiesService.getScriptProperties().getProperty('cacheGen') || '0'; } catch (e) { gen__ = '0'; } }
+  return gen__;
+}
+function cacheKey_(key) { return CACHE_V + (SETUP_KEYS.indexOf(key) >= 0 ? 'g' + gen_() + ':' : '') + key; }
 function cached_(key, ttl, build) {
   var cache = CacheService.getScriptCache();
+  var ck = cacheKey_(key);
   var hit = null;
-  try { hit = cache.get(CACHE_V + key); } catch (e) { hit = null; }
+  try { hit = cache.get(ck); } catch (e) { hit = null; }
   if (hit) { try { return JSON.parse(hit); } catch (e) { /* rebuild */ } }
   var val = build();
-  try { var str = JSON.stringify(val); if (str.length < 90000) cache.put(CACHE_V + key, str, ttl); } catch (e) { /* too big or cache busy: fine */ }
+  try { var str = JSON.stringify(val); if (str.length < 90000) cache.put(ck, str, ttl); } catch (e) { /* too big or cache busy: fine */ }
   return val;
 }
 function forget_(keys) {
   var cache = CacheService.getScriptCache();
-  keys.forEach(function (k) { try { cache.remove(CACHE_V + k); } catch (e) { /* ignore */ } });
+  if (keys.some(function (k) { return SETUP_KEYS.indexOf(k) >= 0; })) {
+    try { SpreadsheetApp.flush(); } catch (e) { /* make the change visible before the new generation starts */ }
+    gen__ = String(Date.now()) + String(Math.floor(Math.random() * 1000));
+    try { PropertiesService.getScriptProperties().setProperty('cacheGen', gen__); } catch (e) { /* ignore */ }
+  }
+  keys.forEach(function (k) { if (SETUP_KEYS.indexOf(k) < 0) { try { cache.remove(CACHE_V + k); } catch (e) { /* ignore */ } } });
 }
 /** Clears every cached setup tab and header row (after setup or an edit in the Sheet). */
 function forgetSetup_() {
   forget_(SETUP_KEYS.concat(Object.keys(TAB).map(function (k) { return 'head:' + TAB[k]; })).concat(['cm:1', 'cm:2', 'cm:3', 'cm:4']));
 }
 
-/** Appends one row. appendRow is atomic in Apps Script, so saves need no script lock and never queue behind each other. */
+/*
+ * Saving rows. Many phones save at the same moment, and Sheets' appendRow can put two of them on the same row
+ * (one is lost without an error). So each save first takes the next free row number under a very short lock
+ * (a counter in Script Properties, "row:Tasting"), then writes its own row outside the lock. No two saves share
+ * a row, and saves don't wait for each other's writing. Clear results resets the counters.
+ */
+var RESERVED_TABS = { Measurements: true, Tasting: true, Reflections: true, BrewOff: true };
 function appendRow_(name, obj) {
   var sh = sheet_(name);
   var head = cached_('head:' + name, 21600, function () { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); });
-  sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
+  var row = [head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; })];
+  if (!RESERVED_TABS[name]) { sh.appendRow(row[0]); return; }
+  var floor = sh.getLastRow() + 1;
+  var at = withLock_(function () {
+    var props = PropertiesService.getScriptProperties();
+    var next = Math.max(Number(props.getProperty('row:' + name)) || 0, floor);
+    props.setProperty('row:' + name, String(next + 1));
+    return next;
+  });
+  for (var tries = 0; ; tries++) {
+    try {
+      if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), Math.max(200, at - sh.getMaxRows() + 50));
+      sh.getRange(at, 1, 1, head.length).setValues(row);
+      return;
+    } catch (e) {
+      if (tries >= 2) throw e;
+      Utilities.sleep(300 + Math.floor(Math.random() * 400));
+    }
+  }
 }
 
 function bool_(v) { return v === true || String(v).trim().toUpperCase() === 'TRUE' || String(v).trim().toUpperCase() === 'YES'; }
@@ -163,7 +204,7 @@ function round1_(n) { return Math.round(n * 10) / 10; }
 
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(20000)) throw new Error('The lab is busy right now. Try again later.');
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
