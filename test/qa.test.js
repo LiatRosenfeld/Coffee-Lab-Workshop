@@ -58,9 +58,8 @@ fs.mkdirSync(out, { recursive: true });
   const next = (page) => page.click('[data-pn]');
   async function openMeasure(page, round) {
     await page.click(`[data-round="${round}"]`);
-    await page.click('[data-rt="brew"]');
-    await next(page); await page.waitForTimeout(150); await next(page);
-    await page.waitForSelector('#claim, #take, #mTds', { timeout: 6000 });
+    await page.click('[data-tile="brew"]');
+    await page.waitForSelector('#claimB, #take, #toMeasure, #mTds', { timeout: 6000 });
   }
   const toastText = (page) => page.$eval('#toast', (t) => t.textContent);
   const toastFits = (page) => page.$eval('#toast', (t) => t.scrollWidth <= t.clientWidth + 1);
@@ -97,24 +96,24 @@ fs.mkdirSync(out, { recursive: true });
   await join(p2, 'Leo', 'D4');
   await openMeasure(p1, 2); await openMeasure(p2, 2);
   await check('Two teammates tap "I\'ll record" at once: only one records, the other is told who', async () => {
-    await Promise.all([p1.click('#claim'), p2.click('#claim')]);
+    await Promise.all([p1.click('#claimB'), p2.click('#claimB')]);
     await p1.waitForTimeout(600);
     const forms = (await p1.$('#mTds') ? 1 : 0) + (await p2.$('#mTds') ? 1 : 0);
     if (forms !== 1) return forms + ' phones got the recording form';
     if (g.getTeamBrew('D4', 2).recorder !== 'Maya') return 'recorder is ' + g.getTeamBrew('D4', 2).recorder;
-    if (!/Maya/.test(await p2.textContent('#live'))) return "Leo's phone does not say Maya is recording";
+    if (!/Maya/.test(await p2.textContent('#brewWho'))) return "Leo's phone does not say Maya is recording";
   }, p2);
 
   await check('"Someone else is recording": that phone waits, then shows the recorder\'s numbers by itself', async () => {
     const a = await phone(); const b = await phone();
     await join(a, 'Ana', 'C2'); await join(b, 'Ben', 'C2');
-    await openMeasure(a, 1); await openMeasure(b, 1);
+    await a.click('[data-round="1"]'); await a.waitForSelector('#claim, #strip', { timeout: 6000 }); await openMeasure(b, 1);
     if (!(await a.$('#other'))) return 'no "Someone else is recording" button';
     await a.click('#other');
     await a.waitForSelector('#mine', { timeout: 3000 });
-    await b.click('#claim'); await b.waitForSelector('#mTds');
+    await b.click('#claimB'); await b.waitForSelector('#mTds');
     await b.fill('#mTds', '1.27');
-    await a.waitForFunction(() => /Ben/.test(document.querySelector('#live').textContent) && /1\.27/.test(document.querySelector('#live').textContent), null, { timeout: 9000 });
+    await a.waitForFunction(() => /Ben/.test(document.querySelector('#strip').textContent) && /1\.27/.test(document.querySelector('#strip').textContent), null, { timeout: 9000 });
     if (await a.$('#mTds')) return 'the waiting phone got the form';
     await a.context().close(); await b.context().close();
   });
@@ -128,7 +127,7 @@ fs.mkdirSync(out, { recursive: true });
 
   await check("Teammate's phone shows the recorder's numbers live while they type", async () => {
     await p1.fill('#mTds', '1.32'); await p1.fill('#mMass', '205');
-    await p2.waitForFunction(() => /1\.32/.test(document.querySelector('#live').textContent) && /Live/.test(document.querySelector('#live').textContent), null, { timeout: 8000 });
+    await p2.waitForFunction(() => /1\.32/.test(document.querySelector('#strip').textContent) && /Live/.test(document.querySelector('#strip').textContent), null, { timeout: 8000 });
   }, p2);
 
   await check('A TDS typed without the decimal point (13) is refused', async () => {
@@ -148,10 +147,15 @@ fs.mkdirSync(out, { recursive: true });
   await check('Saved brew time shows as "12 min" on the teammate\'s phone, not a date', async () => {
     await p1.fill('#mTemp', '93');
     await p1.click('#mSave');
-    await p1.waitForSelector('[data-tg]', { timeout: 6000 });
-    await p2.waitForSelector('#toTaste', { timeout: 8000 });
-    const txt = await p2.textContent('#live');
-    if (!/12\s*min/.test(txt)) return 'brew time shows as: ' + (txt.match(/Brew time(.{0,30})/) || [])[1];
+    if (await p1.$('#sheet #mSave')) { await p1.waitForTimeout(200); if (/anyway/i.test(await p1.textContent('#mSave'))) await p1.click('#mSave'); }
+    await p1.waitForSelector('#sheet', { state: 'detached', timeout: 6000 });
+    await p2.waitForFunction(() => /Saved/.test(document.querySelector('#strip').textContent), null, { timeout: 8000 });
+    await p2.click('#sClose'); await p2.click('[data-tile="results"]'); await p2.click('[data-sub="classdata"]');
+    await p2.waitForFunction(() => /PE/.test(document.querySelector('#classM').textContent), null, { timeout: 6000 });
+    const txt = await p2.textContent('#classM');
+    await p2.click('#sClose'); await p2.click('#sClose');
+    await p2.click('[data-tile="brew"]'); await p2.waitForSelector('#take');
+    if (!/12\s*min/.test(txt)) return 'brew time shows as: ' + txt;
   }, p2);
 
   await check('"Take over recording" needs two taps, and then the old recorder cannot save', async () => {
@@ -166,8 +170,8 @@ fs.mkdirSync(out, { recursive: true });
 
   await check('The "someone else is recording" message can be read in full', async () => {
     // Maya still has the form from before Leo took over: she presses Save.
-    await p1.click('[data-rt="brew"]'); await next(p1); await p1.waitForTimeout(150); await next(p1);
-    await p1.waitForSelector('#live', { timeout: 5000 });
+    await p1.click('[data-tile="brew"]');
+    await p1.waitForSelector('#brewWho', { timeout: 5000 });
     let t = '';
     try { await g.saveMeasurement('D4', 'Maya', 2, { tds: 1.3, mass: 200 }); } catch (e) { t = e.message; }
     const fits = await p1.evaluate((m) => { const el = document.querySelector('#toast'); el.textContent = m; el.className = 'banner show err'; return el.scrollWidth <= el.clientWidth + 1; }, t);
@@ -177,24 +181,19 @@ fs.mkdirSync(out, { recursive: true });
 
   /* ---------- Tasting ---------- */
   await check('A tasting card cannot be saved until all 6 categories are rated, and the total is right', async () => {
-    await p1.click('[data-rt="taste"]');
-    await p1.waitForSelector('[data-tg]');
-    await p1.waitForSelector('#tBrew');
-    await p1.click('[data-pn]'); await p1.waitForTimeout(400); // past the group's brew numbers
+    await p1.click('#sClose');
+    await p1.click('[data-tile="taste"]');
+    await p1.click('[data-cup="D"]');
+    await p1.waitForSelector('#tSave');
     const vals = [7, 6, 8, 5, 7, 6];
-    for (const [i, c] of CATS.entries()) if (c !== 'Aftertaste') await p1.click(`.page[data-page="${i < 3 ? 1 : 2}"] .scale button[data-c="${c}"][data-n="${vals[i]}"]`);
-    await p1.waitForTimeout(400);
-    await p1.click('[data-pn]'); await p1.waitForTimeout(400);
-    if ((await p1.$eval('.page[aria-hidden="false"]', (p) => p.dataset.page)) !== '3') await p1.click('[data-pn]');
+    for (const [i, c] of CATS.entries()) if (c !== 'Aftertaste') await p1.click(`.scale button[data-c="${c}"][data-n="${vals[i]}"]`);
     await p1.click('#tSave');
     const t = await waitToast(p1);
     if (!/aftertaste/i.test(t)) return 'saved with a missing category, message: ' + t;
-    await p1.waitForTimeout(400); // saving with a gap jumps back to that page
-    await p1.click('.page[data-page="2"] .scale button[data-c="Aftertaste"][data-n="7"]');
-    await p1.waitForTimeout(400);
-    await p1.click('[data-pn]'); await p1.waitForTimeout(400);
+    await p1.click('.scale button[data-c="Aftertaste"][data-n="7"]');
+    if (!/39\/60/.test(await p1.textContent('#tSave'))) return 'button total: ' + (await p1.textContent('#tSave'));
     await p1.click('#tSave');
-    await p1.waitForFunction(() => /Saved group D/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });
+    await p1.waitForFunction(() => /Saved your group/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });
     if (!/39\/60/.test(await toastText(p1))) return 'total shown: ' + (await toastText(p1));
   }, p1);
 
@@ -227,12 +226,14 @@ fs.mkdirSync(out, { recursive: true });
   });
 
   await check('When the instructor presses Reveal, the ranking shows on phones without reloading (within 25 s)', async () => {
+    if (await p1.$('#sClose')) await p1.click('#sClose');
     await p1.click('#backBtn');
     await p1.click('[data-round="2"]');
-    await p1.click('[data-rt="results"]');
-    await next(p1);
+    await p1.click('[data-tile="results"]');
+    await p1.waitForSelector('[data-sub="classdata"]');
     g.instructorSetRound(KEY, 2, 'revealed', true);
-    await p1.waitForFunction(() => /Class ranking ·/i.test(document.querySelector('#main').textContent), null, { timeout: 25000 });
+    await p1.waitForFunction(() => /Round 2 · class ranking/i.test(document.querySelector('#sheet').textContent) && document.querySelector('.bar i'), null, { timeout: 25000 });
+    await p1.click('#sClose');
     g.instructorSetRound(KEY, 2, 'revealed', false);
   }, p1);
 
@@ -263,7 +264,7 @@ fs.mkdirSync(out, { recursive: true });
     await join(p, 'Maya', 'D4');
     const tall = firstScreens.concat(await p.evaluate(async () => {
       const sl = (ms) => new Promise((r) => setTimeout(r, ms));
-      const over = () => { const pg = [...document.querySelectorAll('.page')].find((x) => x.getAttribute('aria-hidden') !== 'true' && x.offsetParent); return Math.max(document.documentElement.scrollHeight - innerHeight, pg ? pg.scrollHeight - pg.clientHeight : 0); };
+      const over = () => { const pg = [...document.querySelectorAll('.page')].find((x) => x.getAttribute('aria-hidden') !== 'true' && x.offsetParent); const sb = document.querySelector('#sheet .sbody'); return Math.max(document.documentElement.scrollHeight - innerHeight, pg ? pg.scrollHeight - pg.clientHeight : 0, sb ? sb.scrollHeight - sb.clientHeight : 0); };
       const found = [];
       const note = (label) => { const o = over(); if (o > 1) found.push(`${label} (${o}px too tall)`); };
       note('Rounds list');
@@ -275,9 +276,14 @@ fs.mkdirSync(out, { recursive: true });
       document.querySelector('[data-tab="home"]').click(); await sl(300);
       for (const r of [1, 2, 3, 4]) {
         document.querySelector(`[data-round="${r}"]`).click(); await sl(300);
-        for (const tab of ['brew', 'taste', 'results']) {
-          document.querySelector(`[data-rt="${tab}"]`).click(); await sl(400);
-          for (let i = 0; i < (tab === 'results' ? 4 : 3); i++) { await sl(tab === 'brew' && i === 2 ? 600 : tab === 'results' && i === 1 ? 400 : 0); note(`Round ${r} ${tab} page ${i + 1}`); const nb = document.querySelector('[data-pn]'); if (nb && !nb.disabled) { nb.click(); await sl(450); } }
+        note(`Round ${r} dashboard`);
+        const tap = async (sel, wait = 450) => { const el = document.querySelector(sel); if (el) { el.click(); await sl(wait); return true; } return false; };
+        for (const tile of ['info', 'brew', 'taste', 'results']) {
+          await tap(`[data-tile="${tile}"]`, 600); note(`Round ${r} ${tile} card`);
+          if (tile === 'brew' && await tap('#vOpen')) { note(`Round ${r} video card`); await tap('#sClose'); }
+          if (tile === 'taste' && await tap('[data-cup]', 700)) { note(`Round ${r} rating card`); await tap('#sClose', 600); }
+          if (tile === 'results') for (const sub of ['myscores', 'classdata', 'reflect']) { if (await tap(`[data-sub="${sub}"]`, 600)) { note(`Round ${r} ${sub} card`); await tap('#sClose', 400); } }
+          await tap('#sClose', 400);
         }
         document.querySelector('#backBtn').click(); await sl(300);
       }

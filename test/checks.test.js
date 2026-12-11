@@ -33,16 +33,15 @@ fs.mkdirSync(out, { recursive: true });
 
   const next = () => p.click('[data-pn]');
   const toast = async () => { await p.waitForSelector('#toast.show', { timeout: 4000 }); const t = await p.$eval('#toast', (x) => x.textContent); await p.evaluate(() => document.getElementById('toast').classList.remove('show')); return t; };
-  const fits = () => p.evaluate(() => { const pg = Array.from(document.querySelectorAll('.page')).find((x) => x.getAttribute('aria-hidden') !== 'true'); return !pg || pg.scrollHeight <= pg.clientHeight + 1; });
+  const fits = () => p.evaluate(() => { const pg = document.querySelector('#sheet .sbody') || Array.from(document.querySelectorAll('.page')).find((x) => x.getAttribute('aria-hidden') !== 'true'); return !pg || pg.scrollHeight <= pg.clientHeight + 1; });
   async function check(name, fn) {
     try { const why = await fn(); if (why) throw new Error(why); results.push({ ok: true, name }); }
     catch (e) { results.push({ ok: false, name, why: e.message.split('\n')[0] }); await p.screenshot({ path: path.join(out, 'checks-fail-' + results.length + '.png') }); }
   }
 
   // Brew form, round 2 (group B brews 4 minutes, 16 g / 240 g water, 94 °C).
-  await p.click('[data-round="2"]'); await p.click('[data-rt="brew"]');
-  await next(); await p.waitForTimeout(150); await next();
-  await p.waitForSelector('#claim'); await p.click('#claim'); await p.waitForSelector('#mTds');
+  await p.click('[data-round="2"]'); await p.click('[data-tile="brew"]');
+  await p.waitForSelector('#claimB'); await p.click('#claimB'); await p.waitForSelector('#mTds');
   const before = rows('Measurements');
 
   await check('TDS typed as 13 is blocked, and the message suggests 1.3%', async () => {
@@ -80,39 +79,32 @@ fs.mkdirSync(out, { recursive: true });
     await p.screenshot({ path: path.join(out, 'checks-time-warning.png') });
     if (!(await fits())) return 'the form needs scrolling with the warning showing';
     await p.click('#mSave');
-    await p.waitForSelector('[data-tg]', { timeout: 5000 });
+    await p.waitForSelector('#sheet', { state: 'detached', timeout: 5000 });
     if (rows('Measurements') !== before + 1) return 'second tap did not save';
   });
 
   await check('Normal numbers (1.35%, 208 g, 4 min, 94 °C) save on the first tap with no warning', async () => {
-    await p.click('[data-rt="brew"]'); await next(); await p.waitForTimeout(150); await next();
+    await p.click('[data-tile="brew"]'); await p.click('#toMeasure');
     await p.waitForSelector('#mTds');
     await p.fill('#mTds', '1.35'); await p.fill('#mMass', '208'); await p.selectOption('#mTime', '4');
     const n = rows('Measurements');
     await p.click('#mSave');
-    await p.waitForSelector('[data-tg]', { timeout: 5000 });
+    await p.waitForSelector('#sheet', { state: 'detached', timeout: 5000 });
     if (rows('Measurements') !== n + 1) return 'not saved';
   });
 
-  await check('Taster TDS typed as 0.013 is blocked; the scores are kept', async () => {
-    await p.click('[data-tg="A"]');
-    await next();
-    for (const cat of CATS.slice(0, 3)) await p.click(`.scale button[data-c="${cat}"][data-n="6"]`);
-    await p.waitForTimeout(400);
-    for (const cat of CATS.slice(3)) await p.click(`.scale button[data-c="${cat}"][data-n="7"]`);
-    await p.waitForTimeout(400);
-    await p.waitForSelector('#tTds', { state: 'visible' });
-    await p.fill('#tTds', '0.013');
+  await check('Tasters no longer type a TDS: the group\'s own TDS is saved with the rating', async () => {
+    await p.click('[data-tile="taste"]');
+    await p.click('[data-cup="B"]');
+    if (await p.$('#tTds')) return 'the rating card still asks for a TDS';
+    for (const cat of CATS) await p.click(`.scale button[data-c="${cat}"][data-n="6"]`);
     const n = rows('Tasting');
     await p.click('#tSave');
-    const t = await toast();
-    if (!/too low/.test(t)) return 'message was: ' + t;
-    if (rows('Tasting') !== n) return 'it was saved';
-    if (!(await fits())) return 'the notes page needs scrolling with the message showing';
-    await p.screenshot({ path: path.join(out, 'checks-taster-tds.png') });
-    await p.fill('#tTds', '1.3'); await p.click('#tSave');
-    await p.waitForTimeout(400);
-    if (rows('Tasting') !== n + 1) return 'fixed value did not save';
+    await p.waitForSelector('[data-cup="B"] .cs.ok', { timeout: 5000 });
+    if (rows('Tasting') !== n + 1) return 'not saved';
+    const t = g.getMyState('B2', 'Maya').tastings['2:B'];
+    if (!t || String(t.tds) !== '1.35') return 'saved TDS was ' + (t && t.tds);
+    await p.click('#sClose');
   });
 
   await check('The server also refuses impossible numbers', async () => {
@@ -121,7 +113,7 @@ fs.mkdirSync(out, { recursive: true });
   });
 
   await check('Brew-Off: a 160 g dose is blocked and the app jumps to the Recipe page', async () => {
-    await p.click('[data-rt]'); // leave nothing pending
+    if (await p.$('#sClose')) await p.click('#sClose'); // leave nothing pending
     await p.click('#backBtn'); await p.click('[data-tab="brewoff"]');
     await next(); await p.fill('input[data-k="Dose (g)"]', '160'); await p.fill('input[data-k="Water (g)"]', '240');
     await next(); await next();

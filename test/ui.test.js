@@ -43,7 +43,8 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     const r = await page.evaluate(() => {
       const doc = document.documentElement;
       const pg = Array.from(document.querySelectorAll('.page')).find((p) => p.getAttribute('aria-hidden') !== 'true' && p.offsetParent);
-      return { doc: doc.scrollHeight - window.innerHeight, page: pg ? pg.scrollHeight - pg.clientHeight : 0 };
+      const sb = document.querySelector('#sheet .sbody');
+      return { doc: doc.scrollHeight - window.innerHeight, page: Math.max(pg ? pg.scrollHeight - pg.clientHeight : 0, sb ? sb.scrollHeight - sb.clientHeight : 0) };
     });
     if (r.doc > 1 || r.page > 1) overflow.push(`${size.name} ${label}: page ${r.page}px, doc ${r.doc}px too tall`);
   }
@@ -71,19 +72,19 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
 
     // A phone that still holds an old draft where brew time became a date shows it as minutes.
     if (size.name === 'iphoneSE') await maya.evaluate((t) => localStorage.setItem('coffeelab:m:' + t + ':2', JSON.stringify({ tds: '', mass: '', brewTime: 'Sat Dec 30 1899 03:30:00 GMT-0752 (Pacific Standard Time)', waterTemp: '94' })), team);
-    // Brew pages
+    // Round dashboard: 4 tiles, and the team picks a recorder on it.
     await maya.click('[data-round="2"]');
-    await maya.waitForSelector('.hero');
-    await shot(maya, '03-brew-setting', size);
-    await next(maya);
-    await maya.click('#tGo');
-    await maya.waitForTimeout(1200);
-    await shot(maya, '04-brew-recipe', size);
-    await next(maya);
+    await maya.waitForSelector('#tiles [data-tile="brew"]');
     await maya.waitForSelector('#claim');
-    await shot(maya, '05-brew-who-records', size);
+    await shot(maya, '03-dashboard', size);
+    // Your setting card
+    await maya.click('[data-tile="info"]');
+    await maya.waitForSelector('#sheet .hero');
+    await shot(maya, '04-card-setting', size);
+    await maya.click('#sClose');
+    await maya.waitForSelector('#sheet', { state: 'detached' });
 
-    // Leo joins the same team and opens the same page before anyone records.
+    // Leo joins the same team and opens the same round before anyone records.
     const leo = await phone(size);
     await leo.goto(html('Index.html'));
     await leo.click('#start');
@@ -100,15 +101,26 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await leo.click('#jGo');
     await leo.waitForSelector('[data-round="2"]');
     await leo.click('[data-round="2"]');
-    await leo.waitForSelector('.hero');
-    await next(leo); await next(leo);
     await leo.waitForSelector('#claim');
     // Leo says someone else records; his phone waits, then follows Maya live.
     await leo.click('#other');
     await leo.waitForSelector('#mine');
-    if (size.name === 'iphone15') await shot(leo, '05b-brew-teammate-waiting', size);
+    if (size.name === 'iphone15') await shot(leo, '03b-dashboard-teammate-waiting', size);
 
-    await maya.click('#claim');
+    // Brew card: recipe, demo video, timer. Maya claims recording from it.
+    await maya.click('[data-tile="brew"]');
+    await maya.waitForSelector('#tGo');
+    if (!(await maya.$('#vOpen'))) throw new Error('brew video missing');
+    await maya.click('#tGo');
+    await maya.waitForTimeout(1200);
+    await shot(maya, '05-card-brew', size);
+    await maya.click('#vOpen');
+    await maya.waitForSelector('.video iframe');
+    if (!/YXO8x5Ey-JM/.test(await maya.getAttribute('.video iframe', 'src'))) throw new Error('round 2 should show the Clever Dripper video');
+    await shot(maya, '05b-card-video', size);
+    await maya.click('#vBack');
+    await maya.waitForSelector('#claimB');
+    await maya.click('#claimB');
     await maya.waitForSelector('#mTds');
     const bt = await maya.inputValue('#mTime');
     if (bt !== (size.name === 'iphoneSE' ? '3.5' : '1')) throw new Error('brew time not in minutes: ' + bt);
@@ -119,78 +131,101 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await maya.fill('#mMass', '210');
     const peText = await maya.textContent('#mPe');
     if (!/12\.5%/.test(peText) || !/Under-extracted/.test(peText)) throw new Error('PE preview wrong: ' + peText);
-    await shot(maya, '06-brew-recorder', size);
+    await shot(maya, '06-card-our-numbers', size);
 
-    // Leo's phone shows Maya's numbers live, read-only.
-    await leo.waitForFunction(() => /Maya/.test(document.body.textContent) && /0\.95/.test(document.querySelector('#live').textContent), null, { timeout: 8000 });
+    // Leo's dashboard shows Maya's numbers live, read-only.
+    await leo.waitForFunction(() => /Maya/.test(document.querySelector('#strip').textContent) && /0\.95/.test(document.querySelector('#strip').textContent), null, { timeout: 8000 });
     if (await leo.$('#mTds')) throw new Error('teammate should not get the form');
-    if (!(await leo.textContent('#live')).includes('Live')) throw new Error('live tag missing');
-    await shot(leo, '07-brew-teammate-live', size);
+    if (!(await leo.textContent('#strip')).includes('Live')) throw new Error('live tag missing');
+    await shot(leo, '07-dashboard-teammate-live', size);
 
+    // Maya saves: the card closes, the Brew tile is done, and Taste is next. The checks ask for a second tap on unusual numbers.
     await maya.click('#mSave');
-    await maya.waitForSelector('[data-tg]');
-    await leo.waitForSelector('#toTaste', { timeout: 8000 });
-    await shot(leo, '08-brew-teammate-saved', size);
+    if (await maya.$('#sheet #mSave')) { await maya.waitForTimeout(200); if (/anyway/i.test(await maya.textContent('#mSave'))) await maya.click('#mSave'); }
+    await maya.waitForSelector('#sheet', { state: 'detached' });
+    await maya.waitForSelector('[data-tile="taste"].ring');
+    await leo.waitForFunction(() => /Saved/.test(document.querySelector('#strip').textContent), null, { timeout: 8000 });
+    await shot(leo, '08-dashboard-teammate-saved', size);
     // Leo can't save over Maya without taking over.
     let threw = false;
     try { g.saveMeasurement(team, 'Leo', 2, { tds: 1, mass: 200 }); } catch (e) { threw = /Maya is recording/.test(e.message); }
     if (!threw) throw new Error('teammate save should be refused');
 
-    // Taste: own group first, own TDS prefilled.
-    await shot(maya, '09-taste-1', size);
+    // Taste: 4 cups, then one card per cup with all 6 scores.
+    await shot(maya, '09-dashboard-taste-next', size);
+    await maya.click('[data-tile="taste"]');
+    await maya.waitForSelector('[data-cup="B"]');
+    await maya.waitForFunction(() => /PE/.test(document.querySelector('[data-cup="B"]').textContent));
+    await shot(maya, '10-card-cups', size);
     for (const grp of ['A', 'B', 'C', 'D']) {
-      // First page: that group's brew numbers, before scoring.
-      await maya.waitForSelector('.page[aria-hidden="false"] #tBrew');
-      if (grp === 'B') {
-        await maya.waitForFunction(() => /1\.35/.test(document.querySelector('#tBrew').textContent) && /205/.test(document.querySelector('#tBrew').textContent));
-        await shot(maya, '09b-taste-their-brew', size);
-      }
-      await next(maya); await maya.waitForTimeout(300);
+      await maya.click(`[data-cup="${grp}"]`);
+      await maya.waitForSelector('#sheet .scale');
       for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
-        await maya.click(`.page[aria-hidden="false"] .scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
-        if (grp === 'A' && i === 3) await shot(maya, '10-taste-2', size);
+        await maya.click(`.scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
       }
-      await maya.waitForSelector('.page[aria-hidden="false"] #tTds');
       if (grp === 'A') {
-        const ownTds = await maya.inputValue('#tTds');
-        if (ownTds !== '0.95') throw new Error('own TDS not prefilled: ' + ownTds);
-      } else await maya.fill('#tTds', '1.3' + (grp.charCodeAt(0) % 10));
-      await maya.fill('#tNotes', 'Notes for ' + grp);
-      if (grp === 'A') await shot(maya, '11-taste-3', size);
+        await shot(maya, '11-card-rate', size);
+        await maya.click('#tNotesOpen');
+        await maya.waitForSelector('#tNotes');
+        await maya.fill('#tNotes', 'Notes for ' + grp);
+        await shot(maya, '11b-card-rate-notes', size);
+      }
       await maya.click('#tSave');
-      await maya.waitForTimeout(350);
+      if (grp !== 'D') await maya.waitForSelector(`[data-cup="${grp}"] .cs.ok`);
     }
-    await maya.waitForSelector('#rText');
-    await shot(maya, '12-results-mine', size);
-    await next(maya);
+    await maya.waitForSelector('#sheet', { state: 'detached' });
+    await shot(maya, '12-dashboard-all-tasted', size);
+    const tA = g.getMyState(team, 'Maya').tastings['2:A'];
+    if (!tA || String(tA.tds) !== '0.95' || tA.notes !== 'Notes for A') throw new Error('own group tasting should carry the team TDS and notes: ' + JSON.stringify(tA));
+
+    // Results card before Reveal: ranking hidden, own ratings, every group's brew, reflection.
+    await maya.click('[data-tile="results"]');
+    await maya.waitForSelector('[data-sub="classdata"]');
+    await shot(maya, '13-card-results-hidden', size);
+    await maya.click('[data-sub="myscores"]');
+    await maya.waitForSelector('#sheet .val');
+    await shot(maya, '13b-card-my-ratings', size);
+    await maya.click('#sClose');
+    await maya.click('[data-sub="classdata"]');
     await maya.waitForFunction(() => /PE/.test(document.querySelector('#classM').textContent));
     if (!/2 teams|3 teams|1 team/.test(await maya.textContent('#classM'))) throw new Error('class measurements missing');
-    await shot(maya, '12b-results-all-groups', size);
-    await next(maya);
-    await shot(maya, '13-results-ranking-hidden', size);
-    await next(maya);
-    await shot(maya, '14-results-reflect', size);
+    await shot(maya, '13c-card-all-groups', size);
+    await maya.click('#sClose');
+    await maya.click('[data-sub="reflect"]');
+    await maya.waitForSelector('#rText');
+    await shot(maya, '14-card-reflect', size);
+    await maya.click('#sClose');
 
-    // Instructor reveals; reopen the round to see it.
+    // Instructor reveals; the Results tile turns gold and shows the ranking.
     g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', true);
     await maya.goto(html('Index.html'));
     await maya.waitForSelector('[data-round="2"]');
     await maya.click('[data-round="2"]');
-    await maya.waitForSelector('#rText');
-    await next(maya); await maya.waitForTimeout(200); await next(maya);
+    await maya.waitForSelector('[data-tile="results"].gold');
+    await maya.click('[data-tile="results"]');
     await maya.waitForSelector('.bar i');
-    await shot(maya, '15-results-ranking', size);
+    await shot(maya, '15-card-results-ranking', size);
     g.instructorSetRound(g.readConfig_().instructorKey, 2, 'revealed', false);
 
     const st = g.getMyState(team, 'Maya');
     if (Object.keys(st.tastings).length !== 4 || !st.measurements[2]) throw new Error('saves missing');
 
-    // Leo takes over recording (two taps).
+    // Leo takes over recording (two taps on the Brew card).
+    await leo.click('[data-tile="brew"]');
     await leo.waitForSelector('#take');
     await leo.click('#take'); await leo.click('#take');
     await leo.waitForSelector('#mTds');
     if (g.getTeamBrew(team, 2).recorder !== 'Leo') throw new Error('take over failed');
 
+    // Round 4 shows the AeroPress video.
+    await maya.click('#sClose');
+    await maya.click('#backBtn');
+    await maya.click('[data-round="4"]');
+    await maya.click('[data-tile="brew"]');
+    await maya.click('#vOpen');
+    await maya.waitForSelector('.video iframe');
+    if (!/zVKsw1v1u_8/.test(await maya.getAttribute('.video iframe', 'src'))) throw new Error('round 4 should show the AeroPress video');
+    await maya.click('#sClose'); await maya.click('#sClose');
     // Tab bar screens
     await maya.click('#backBtn');
     await maya.click('[data-tab="data"]');

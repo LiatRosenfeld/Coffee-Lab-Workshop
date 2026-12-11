@@ -85,15 +85,17 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); };
   await page.fill('#jName', 'Busy Tester'); await page.fill('#jTeam', 'B2'); await page.click('#jGo');
   await page.waitForSelector('[data-round="1"]');
   await page.click('[data-round="1"]');
-  await page.click('[data-rt="taste"]');
+  await page.click('[data-tile="taste"]');
   for (const grp of ['B', 'A', 'C', 'D']) {
-    await page.waitForSelector(`[data-tg="${grp}"].on`, { timeout: 15000 });
+    await page.waitForSelector(`[data-cup="${grp}"]`, { timeout: 15000 });
+    await page.click(`[data-cup="${grp}"]`);
+    await page.waitForSelector('#tSave');
     for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
       const b = await page.$(`.scale button[data-c="${c}"][data-n="${4 + (i % 3)}"]`);
       await b.evaluate((x) => x.click());
     }
     await page.evaluate(() => document.querySelector('#tSave').click());
-    await page.waitForFunction((g2) => new RegExp('Saved group ' + g2).test(document.querySelector('#toast').textContent), grp, { timeout: 20000 });
+    await page.waitForFunction((g2) => new RegExp('Saved ' + (g2 === 'B' ? 'your group' : 'group ' + g2)).test(document.querySelector('#toast').textContent), grp, { timeout: 20000 });
   }
   const st = g.getMyState('B2', 'Busy Tester');
   ok(Object.keys(st.tastings).length === 4, `only ${Object.keys(st.tastings).length} of 4 cards saved through a flaky connection`);

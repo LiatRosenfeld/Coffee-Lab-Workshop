@@ -202,7 +202,56 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .rkrow{padding-top:6px;padding-bottom:6px}.rkcats{font-size:11px;line-height:1.25}
   .icon:not(.wicon){width:52px;height:52px;border-radius:13px}
 }
-@media (prefers-reduced-motion:reduce){.track,.banner{transition:none}}
+@media (prefers-reduced-motion:reduce){.track,.banner{transition:none}.sheet.up,.scrim{animation:none}}
+/* Round dashboard: 4 tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);color:var(--ink);border-radius:18px;padding:13px 14px;display:flex;flex-direction:column;gap:4px;min-height:142px;text-align:left;position:relative}
+.tile:active{transform:scale(.98)}
+.tile .ttop{display:flex;justify-content:space-between;align-items:center;min-height:26px;gap:6px}
+.tile .ti svg{width:26px;height:26px;display:block}
+.tile .tt{font-size:17px;font-weight:600;margin-top:auto;line-height:1.15}
+.tile .tb{font-size:13.5px;line-height:1.3;color:var(--ink2)}
+.tile.dark{background:linear-gradient(160deg,#3A2418,#1E120C);color:#fff}.tile.dark .tb{color:rgba(255,255,255,.8)}
+.tile.blue{background:var(--tint);color:#fff}.tile.blue .tb{color:rgba(255,255,255,.85)}
+.tile.gold{background:var(--gold);color:#1C110B}.tile.gold .tb{color:rgba(28,17,11,.75)}
+.tile.muted .tt{color:rgba(60,60,67,.55)}
+.tile.ring{box-shadow:0 0 0 3px var(--tint)}.tile.blue.ring{box-shadow:0 0 0 3px rgba(0,85,162,.35)}
+.tclock{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tcount{font-size:13px;font-weight:600}
+.cups{display:flex;gap:4px;margin-top:3px}
+.cup{display:inline-flex;width:24px;height:24px;border-radius:7px;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.22);color:#fff}
+.tile:not(.blue) .cup:not(.on){background:var(--fill2);color:var(--ink2)}
+#strip{display:flex;flex-direction:column}
+/* Slide-up cards */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:5;animation:fade .25s}
+.sheet{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 40px);max-width:520px;margin:0 auto;background:var(--bg);border-radius:14px 14px 0 0;z-index:6;display:flex;flex-direction:column;padding:6px 16px max(14px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.15)}
+.sheet.up{animation:sheetup .32s cubic-bezier(.22,.8,.24,1)}
+@keyframes sheetup{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--ink3);margin:0 auto 8px;flex:none}
+.shead{display:flex;align-items:center;gap:10px;flex:none;margin-bottom:10px}
+.shead .two span{white-space:normal}
+.sbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:11px;overflow-y:auto;scrollbar-width:none}
+.sbody::-webkit-scrollbar{display:none}
+.sbody .timer{font-size:56px}
+button.vrow{background:var(--card);border-radius:var(--r);padding:9px 12px!important;flex:none}
+.vthumb{width:88px;height:50px;border-radius:8px;background:#3A2418 center/cover;display:flex;align-items:center;justify-content:center;flex:none}
+.vthumb .yt{width:30px;height:21px;border-radius:6px;background:#FF0000;position:relative}
+.vthumb .yt::after{content:"";position:absolute;left:12px;top:5px;border-left:9px solid #fff;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.video{position:relative;width:100%;padding-top:56.25%;border-radius:var(--r);overflow:hidden;background:#000;flex:none}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cupgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cupt{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:5px;min-height:118px}
+.cupt b{font-size:16px;font-weight:600}
+.cupt .cs{margin-top:auto;font-size:14px;font-weight:600;color:var(--tint)}.cupt .cs.ok{color:var(--green)}
+.sheet .ratecard{gap:8px;padding:11px 14px}
+.sheet .rate{gap:4px}.sheet .rate .top span{font-size:18px}
+.sheet .scale button{height:32px;line-height:32px}
+button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!important;flex:none}
+.sheet textarea.ta{min-height:64px;flex:none}
+@media (max-height:700px){.sheet textarea.ta{min-height:44px;padding:8px 14px}.sheet .rate{gap:3px}.sheet .rate .top{line-height:1.1}.sheet .rate .top span{font-size:16px}.sheet .scale button{height:27px!important;line-height:27px!important}.tile{min-height:122px;padding:11px 12px}.tclock{font-size:26px}.sbody{gap:9px}.sbody .timer{font-size:44px}.sheet .scale button{height:29px;line-height:29px}.sheet .ratecard{gap:6px}.cupt{min-height:104px}}
+@media (max-height:600px){.sheet .scale button{height:24px!important;line-height:24px!important}.sheet .rate{gap:2px}.sheet .rate .top b{font-size:13.5px}.sheet .rate .top span{font-size:14px}.sheet textarea.ta{min-height:38px}.sheet .ends{font-size:10.5px}.tile{min-height:104px;padding:9px 11px;gap:2px}.tile .tt{font-size:15px}.tile .tb{font-size:12px}.tclock{font-size:22px}.sheet{top:calc(env(safe-area-inset-top) + 12px)}.shead{margin-bottom:6px}.grab{margin-bottom:5px}.sbody{gap:7px}.sbody .timer{font-size:36px}.sheet .scale button{height:26px;line-height:26px;font-size:13px}.sheet .ratecard{gap:4px;padding:8px 12px}.sheet .rate .top b{font-size:14px}.cupt{min-height:90px;padding:9px}.vthumb{width:72px;height:41px}button.notesbtn{min-height:36px!important}}
+
 </style>
 </head>
 <body>
@@ -409,7 +458,7 @@ function setTabs(on) {
   const bar = $('#tabbar');
   bar.classList.toggle('hide', !on); main.classList.toggle('with-tabs', !!on);
   if (!on) return;
-  bar.innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${view.name === k ? 'on' : ''}" aria-label="${l}">${ICONS[k]}<span>${l}</span></button>`).join('');
+  bar.innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${(view.name === 'round' ? 'home' : view.name) === k ? 'on' : ''}" aria-label="${l}">${ICONS[k]}<span>${l}</span></button>`).join('');
   $$('[data-tab]', bar).forEach((b) => b.addEventListener('click', () => go({ name: b.dataset.tab })));
 }
 
@@ -478,7 +527,8 @@ async function poll() {
     st.rounds.forEach((x) => { const r = roundOf(x.round); if (r && (r.open !== x.open || r.revealed !== x.revealed)) { r.open = x.open; r.revealed = x.revealed; changed = true; } });
     if (JSON.stringify(st.rankings) !== JSON.stringify(S.rankings)) { S.rankings = st.rankings; changed = true; }
     W.savingOpen = st.savingOpen;
-    if (changed && !typing() && !(view.name === 'round' && view.tab === 'taste')) render();
+    // Redraw for a new round or a Reveal, but never under someone typing or scoring a cup.
+    if (changed && !typing() && !['rate', 'measure', 'reflect', 'video'].includes(view.sheet)) render();
   } catch (e) {}
 }
 
@@ -490,7 +540,8 @@ function render() {
   document.querySelector('.nav').classList.remove('hide');
   if (!me || !S) { setTabs(false); return renderJoin(); }
   const fn = { home: renderHome, round: renderRound, guide: renderGuide, data: renderData, brewoff: renderBrewOff }[view.name] || renderHome;
-  setTabs(view.name !== 'round');
+  setTabs(true);
+  if (view.name !== 'round') { view.sheet = null; renderSheet(null); }
   main.innerHTML = '';
   fn();
 }
@@ -574,69 +625,199 @@ function renderJoin() {
   });
 }
 
-/* --- home: the four rounds --- */
+/* --- home: the round happening now, then all four rounds --- */
 function roundProgress(n) {
   return { measured: !!S.measurements[n], cards: groupIds().filter((g) => S.tastings[n + ':' + g]).length, total: groupIds().length };
 }
+// The round happening now: the newest round the instructor has opened.
+const currentRound = () => W.rounds.filter((r) => r.open).reduce((a, r) => (!a || r.round > a.round ? r : a), null);
 
 function renderHome() {
   setNav({ eyebrow: 'Team ' + me.team + ' · ' + me.name, title: 'Group ' + me.group, sub: '' });
+  const now = currentRound();
   const rows = W.rounds.map((r) => {
     const p = roundProgress(r.round);
     const done = p.measured && p.cards === p.total;
-    const state = !r.open ? '<span class="tag">Not open</span>' : done ? '<span class="tag ok">Done</span>' : p.measured || p.cards ? `<span class="tag">${p.cards}/${p.total} tasted</span>` : '';
+    const state = !r.open ? '<span class="tag">Not open</span>' : done ? '<span class="tag ok">Done ✓</span>' : now && now.round === r.round ? '<span class="tag live"><span class="livedot"></span>Now</span>' : p.measured || p.cards ? `<span class="tag">${p.cards}/${p.total} tasted</span>` : '';
     return `<button class="cell" type="button" data-round="${r.round}">
       <span class="num" style="background:${esc(colorOf(me.group))};opacity:${r.open ? 1 : .45}">${r.round}</span>
       <span class="two"><b>${esc(r.title)}</b><span>You brew: ${esc(short(settingOf(me.group, r.round).setting))}</span></span>${state}<span class="chev">›</span></button>`;
   }).join('');
+  const nowCard = now ? `<div class="card hero" style="gap:6px"><span class="k"><span class="livedot"></span>Now · Round ${now.round} of ${W.rounds.length}</span><span class="v">${esc(now.title)}</span>
+      <span style="font-size:15px;color:rgba(255,255,255,.8)">Your group brews <b style="color:#fff">${esc(short(settingOf(me.group, now.round).setting))}</b></span>
+      <button class="btn gold" type="button" id="openNow" style="margin-top:6px;height:44px">Open round ${now.round}</button></div>`
+    : `<div class="card" style="text-align:center"><h3>No round is open yet</h3><p class="small">Your instructor will start round 1 soon. This page updates by itself.</p></div>`;
   main.innerHTML = `
     <div class="page" style="padding:2px 0 8px;overflow:visible">
-      <div><div class="sh">Rounds</div><div class="list">${rows}</div></div>
-      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><span class="small">Each round</span></div>
-        <div class="body"><b>1 · Brew</b> your group's coffee. <b>2 · Taste</b> all four groups at their stations. <b>3 · Results</b> when your instructor reveals them.</div></div>
+      ${nowCard}
+      <div><div class="sh">All rounds</div><div class="list">${rows}</div></div>
       <p class="small" style="text-align:center;margin-top:auto">Not ${esc(me.name)}? <button class="link" type="button" id="switch" style="font-size:13px">Switch person</button></p>
     </div>`;
   $$('[data-round]').forEach((b) => b.addEventListener('click', () => {
     const r = roundOf(b.dataset.round);
     if (!r.open) return toast('Round ' + r.round + ' is not open yet.');
-    const p = roundProgress(r.round);
-    go({ name: 'round', round: r.round, tab: p.measured ? (p.cards === p.total ? 'results' : 'taste') : 'brew', page: 0 });
+    go({ name: 'round', round: r.round, sheet: null });
   }));
+  if (now) $('#openNow').addEventListener('click', () => go({ name: 'round', round: now.round, sheet: null }));
   $('#switch').addEventListener('click', () => { me = null; S = null; store.del('me'); joinStep = 'form'; render(); });
 }
 
-/* --- round: Brew / Taste / Results --- */
+/* --- round: one dashboard of 4 tiles; each tile opens a card that slides up --- */
+// Brew demo videos (YouTube ids): the Clever Dripper for rounds 1-3, the AeroPress for round 4.
+const VIDEOS = { clever: { id: 'YXO8x5Ey-JM', name: 'Clever Dripper' }, aeropress: { id: 'zVKsw1v1u_8', name: 'AeroPress' } };
+const videoOf = (r) => (/aeropress/i.test((r.recipe || []).join(' ')) ? VIDEOS.aeropress : /clever/i.test((r.recipe || []).join(' ')) ? VIDEOS.clever : null);
+const glyph = (k, fill) => ICONS[k].replace('fill="currentColor"', `fill="${fill}"`);
+const DROP = (fill) => `<svg viewBox="0 0 28 28" fill="${fill}"><path d="M14 3.5c4.2 5.6 8 9.6 8 14.3a8 8 0 0 1-16 0c0-4.7 3.8-8.7 8-14.3Z"/></svg>`;
+const INFO = (fill) => `<svg viewBox="0 0 28 28" fill="${fill}"><circle cx="14" cy="14" r="11"/><rect x="12.6" y="12" width="2.8" height="9" rx="1.4" fill="#fff"/><circle cx="14" cy="8.6" r="1.7" fill="#fff"/></svg>`;
+
 function renderRound() {
   const r = roundOf(view.round);
-  const mine = settingOf(me.group, r.round);
-  setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.round + ' of ' + W.rounds.length + ' · You brew ' + short(mine.setting), back: 'Rounds' });
-  const tab = view.tab || 'brew';
-  main.innerHTML = `<div class="seg big rtabs" role="tablist">${['brew', 'taste', 'results'].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}" data-rt="${t}">${{ brew: 'Brew', taste: 'Taste', results: 'Results' }[t]}</button>`).join('')}</div>`;
-  $$('[data-rt]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.rt !== view.tab) { view.tab = b.dataset.rt; view.page = 0; view.g = null; render(); } }));
-  ({ brew: paneBrew, taste: paneTaste, results: paneResults }[tab])(r, mine);
+  const now = currentRound();
+  setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.round + ' of ' + W.rounds.length + (now && now.round === r.round ? ' · Now' : ''), back: 'Rounds' });
+  main.innerHTML = `<div class="page" style="padding:2px 0 8px;overflow:visible"><div class="tiles" id="tiles"></div><div id="strip"></div></div>`;
+  if (!L || L.round !== r.round) L = { round: r.round, recorder: '', draft: null, saved: null, loaded: false, unsupported: false, confirm: false };
+  drawTiles(r);
+  drawStrip(r);
+  renderSheet(r);
+  syncLive(r);
 }
 
-/* Brew: 1 setting, 2 recipe + timer, 3 measurements (one recorder per team) */
-function paneBrew(r, mine) {
+// Replaces an element's HTML only when it changed, so redraws every few seconds don't flicker or eat a tap.
+const setHtml = (el, h) => { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; };
+
+function drawTiles(r) {
+  const host = $('#tiles'); if (!host) return;
+  const mine = settingOf(me.group, r.round), p = roundProgress(r.round), m = S.measurements[r.round];
+  const order = [me.group].concat(groupIds().filter((g) => g !== me.group));
+  const allTasted = p.cards === p.total;
+  const n = teamNumbers(r);
+  const tile = (key, cls, icon, title, body, corner = '') => `<button type="button" class="tile ${cls}" data-tile="${key}"><span class="ttop"><span class="ti">${icon}</span>${corner}</span><b class="tt">${title}</b><span class="tb">${body}</span></button>`;
+  const info = tile('info', '', INFO('#0055A2'), 'Your setting', `${esc(short(mine.setting))} · why it matters, recipe, other groups`);
+  const running = timer.round === r.round && (timer.running || timer.left < mine.timer);
+  const brew = m
+    ? tile('brew', '', glyph('home', '#248A3D'), 'Brew', `TDS ${esc(m.tds)}% · PE ${esc(m.pe)}%`, '<span class="tag ok">Done ✓</span>')
+    : tile('brew', 'dark' + (!p.cards ? ' ring' : ''), glyph('home', '#E5A823'), mine.timer ? `<span class="tclock" id="dTimer">${mmss(timer.round === r.round ? timer.left : mine.timer)}</span>` : 'Brew',
+      n && n.live ? `${esc(n.by || L.recorder)} is entering numbers` : running ? (timer.running ? 'Brewing · tap for the timer' : 'Timer paused') : 'Brew · start the timer',
+      n && n.live ? '<span class="tag live" style="background:rgba(255,255,255,.15);color:#fff"><span class="livedot"></span>Live</span>' : '');
+  const chips = order.map((g) => { const t = S.tastings[r.round + ':' + g]; return `<span class="cup${t ? ' on' : ''}" style="${t ? 'background:' + esc(colorOf(g)) : ''}">${t ? '✓' : esc(g)}</span>`; }).join('');
+  const taste = allTasted
+    ? tile('taste', '', DROP('#248A3D'), 'Taste', `<span class="cups">${chips}</span>`, `<span class="tag ok">${p.cards} of ${p.total}</span>`)
+    : tile('taste', 'blue' + (m && !allTasted ? ' ring' : ''), DROP('#fff'), 'Taste', `<span class="cups">${chips}</span>`, `<span class="tcount">${m && !p.cards ? 'Up next' : p.cards + ' of ' + p.total}</span>`);
+  const results = r.revealed
+    ? tile('results', 'gold ring', glyph('brewoff', '#1C110B'), 'Results', 'The class ranking is in. Tap to see it.', '<span class="tag" style="background:rgba(0,0,0,.12);color:#1C110B">New</span>')
+    : tile('results', 'muted' + (allTasted ? ' ring' : ''), glyph('brewoff', 'rgba(60,60,67,.45)'), 'Results', allTasted ? 'Waiting for your instructor…' : 'Opens when your instructor reveals', '<span style="font-size:15px">🔒</span>');
+  if (!setHtml(host, info + brew + taste + results)) return;
+  $$('[data-tile]', host).forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.tile)));
+}
+
+/** The card under the tiles: who records for the team, and the team's numbers (live while the recorder types). */
+function drawStrip(r) {
+  const host = $('#strip'); if (!host) return;
+  const waitKey = `w:${me.team}:${r.round}`;
+  const n = teamNumbers(r);
+  if (!L.loaded && !n) { setHtml(host, `<div class="card" style="flex-direction:row;align-items:center;gap:10px"><div class="spin" style="margin:0"></div><span class="small">Checking who records for Team ${esc(me.team)}…</span></div>`); return; }
+  if (L.loaded && !L.unsupported && !L.recorder && !n && !store.get(waitKey, false)) {
+    if (!setHtml(host, `<div class="card" style="text-align:center;align-items:center;gap:8px"><h3>Who records for Team ${esc(me.team)}?</h3>
+      <p class="small">One person types the brew numbers. Everyone else sees them live.</p>
+      <div style="display:flex;gap:8px;width:100%"><button class="btn sm" type="button" id="claim" style="flex:1">I'll record</button><button class="btn sm tinted" type="button" id="other" style="flex:1">Someone else</button></div></div>`)) return;
+    $('#claim').addEventListener('click', () => claim(r, false));
+    $('#other').addEventListener('click', () => { store.set(waitKey, true); drawStrip(r); });
+    return;
+  }
+  const who = L.recorder ? (isMe(L.recorder) ? 'You record' : esc(L.recorder) + ' records') : 'no recorder yet';
+  const line = n ? `TDS ${n.tds === '' || n.tds == null ? '–' : esc(n.tds) + '%'} · ${n.mass === '' || n.mass == null ? '–' : esc(n.mass) + ' g'} · PE ${(() => { const pe = n.pe != null && n.pe !== '' ? Number(n.pe) : peOf(n.tds, n.mass, r.dose); return pe == null ? '–' : pe.toFixed(1) + '%'; })()}` : 'No numbers yet';
+  const tag = n && n.live ? '<span class="tag live"><span class="livedot"></span>Live</span>' : n ? '<span class="tag ok">Saved</span>' : '<span class="tag">Waiting</span>';
+  if (!setHtml(host, `<button type="button" class="card" id="stripBtn" style="all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:var(--r);padding:12px 16px;display:flex;flex-direction:row;align-items:center;gap:12px;width:100%">
+    <div style="flex:1;min-width:0"><div class="small">Team ${esc(me.team)} numbers · ${who}</div><b style="font-variant-numeric:tabular-nums">${line}</b></div>${tag}</button>
+    ${!L.recorder && !n && store.get(waitKey, false) ? `<p class="small" style="text-align:center;margin-top:8px">Waiting for your teammate to tap “I'll record”. <button class="link" type="button" id="mine" style="font-size:13px">I'll record instead</button></p>` : ''}`)) return;
+  $('#stripBtn').addEventListener('click', () => openSheet(isMe(L.recorder) && !S.measurements[r.round] ? 'measure' : 'brew'));
+  const mn = $('#mine'); if (mn) mn.addEventListener('click', () => { store.del(waitKey); claim(r, false); });
+}
+
+/* --- slide-up cards --- */
+let shownSheet = null;
+function openSheet(name, extra) { Object.assign(view, { sheet: name }, extra || {}); renderSheet(roundOf(view.round)); syncLive(roundOf(view.round)); }
+function closeSheet() { view.sheet = null; view.g = null; render(); }
+function renderSheet(r) {
+  const old = $('#sheet'); if (old) old.remove();
+  const sc = $('#scrim'); if (sc) sc.remove();
+  if (!view.sheet) { shownSheet = null; return; }
+  const fresh = shownSheet !== view.sheet && !shownSheet; shownSheet = view.sheet;
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" id="scrim"></div><section class="sheet${fresh ? ' up' : ''}" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shead" id="shead"></div><div class="sbody" id="sbody"></div></section>`);
+  $('#scrim').addEventListener('click', closeSheet);
+  const fn = { info: sheetInfo, brew: sheetBrew, video: sheetVideo, measure: sheetMeasure, taste: sheetTaste, rate: sheetRate, results: sheetResults, myscores: sheetMyScores, classdata: sheetClassData, reflect: sheetReflect }[view.sheet];
+  if (!fn) { view.sheet = null; return renderSheet(r); }
+  fn(r, $('#sbody'));
+}
+/** Header of a card: a title, a line under it, and a Close (or back) link on the right. */
+function sheetHead(title, sub, { back = '', lead = '' } = {}) {
+  $('#shead').innerHTML = `${lead}<div class="two" style="padding:0;flex:1"><b style="font-size:19px">${title}</b>${sub ? `<span>${sub}</span>` : ''}</div><button class="link" type="button" id="sClose" style="font-weight:600">${back ? '‹ ' + esc(back) : 'Close'}</button>`;
+  $('#sClose').addEventListener('click', () => back ? openSheet(SHEET_BACK[view.sheet]) : closeSheet());
+}
+const SHEET_BACK = { video: 'brew', measure: 'brew', rate: 'taste', myscores: 'results', classdata: 'results', reflect: 'results' };
+
+function sheetInfo(r, host) {
+  const mine = settingOf(me.group, r.round);
+  sheetHead('Your setting', 'Round ' + r.round + ' · ' + esc(r.title));
+  const zones = r.round === 2 ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#fff">Tannins</div></div>` : '';
   const others = groupIds().filter((g) => g !== me.group);
-  const zones = r.round === 2 ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#fff">Tannins</div></div><div class="zones" style="color:rgba(255,255,255,.6);font-weight:500"><span>0–1</span><span>1–4 min</span><span>4+ min</span></div>` : '';
-  const p1 = `
+  host.innerHTML = `
     <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
-    <div class="card"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
-    <div><div class="sh">Other groups</div><div class="list">${others.map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))};width:26px;height:26px;font-size:13px">${esc(g)}</span><span class="lbl">${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
-  const p2 = `
-    <div><div class="sh">Recipe for all teams</div><div class="list">${r.recipe.map((x) => `<div class="cell" style="min-height:38px"><span class="lbl" style="white-space:normal;font-size:15px;padding:7px 0">${esc(x)}</span></div>`).join('')}</div></div>
-    ${mine.timer ? `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between">
-      <div><div class="small">Brew timer</div><div class="timer" id="tT">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div></div>
-      <div style="display:flex;flex-direction:column;gap:8px"><button class="btn sm gold" type="button" id="tGo">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn sm tinted" type="button" id="tReset">Reset</button></div></div>` : ''}`;
-  const p3 = `<div id="live" style="display:flex;flex-direction:column;gap:12px;flex:1"><div class="center"><div class="spin"></div><p class="small" style="text-align:center">Checking who records for your team…</p></div></div>`;
-  pager(main, [p1, p2, p3], { page: view.page || 0, nextLabels: ['Recipe', 'Measure'], onChange: (i) => { view.page = i; syncLive(r); } });
+    <div class="card" style="gap:4px"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
+    <div><div class="sh">Recipe for all teams</div><div class="card" style="padding:10px 16px"><p class="body">${r.recipe.map(esc).join(' · ')}</p></div></div>
+    <div><div class="sh">Other groups</div><div class="list">${others.map((g) => `<div class="cell" style="min-height:40px"><span class="num" style="background:${esc(colorOf(g))};width:24px;height:24px;font-size:12px">${esc(g)}</span><span class="lbl" style="font-size:15px">${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
+}
+
+function sheetBrew(r, host) {
+  const mine = settingOf(me.group, r.round), vid = videoOf(r), m = S.measurements[r.round];
+  sheetHead('Brew', 'Your group: ' + esc(mine.setting));
+  host.innerHTML = `
+    <div class="card" style="padding:10px 16px"><p class="body">${r.recipe.filter((x) => !/^Variable:/i.test(x)).map(esc).join(' · ')}</p></div>
+    ${vid ? `<button class="cell vrow" type="button" id="vOpen"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vid.id}/mqdefault.jpg')"><span class="yt"></span></span><span class="two" style="padding:0"><b style="font-size:15px">Watch first: how to brew</b><span>${esc(vid.name)} demo · plays here</span></span><span class="chev">›</span></button>` : ''}
+    ${mine.timer ? `<div class="card hero" style="align-items:center;text-align:center;gap:8px;padding:14px 16px"><span class="k">Brew timer · ${esc(fmtMin(mine.timer / 60))} min</span><div class="timer" id="tT" style="color:#fff">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div>
+      <div style="display:flex;gap:10px;width:100%"><button class="btn gold" type="button" id="tGo" style="height:44px;flex:1;width:auto">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn" type="button" id="tReset" style="height:44px;flex:1;width:auto;background:rgba(255,255,255,.15)">Reset</button></div></div>` : ''}
+    <div id="brewWho" style="margin-top:auto;display:flex;flex-direction:column;gap:6px"></div>`;
+  if (vid) $('#vOpen').addEventListener('click', () => openSheet('video'));
   if (mine.timer) {
     $('#tGo').addEventListener('click', () => toggleTimer(r.round, mine.timer));
-    $('#tReset').addEventListener('click', () => { stopTimer(); timer.round = r.round; timer.left = mine.timer; $('#tT').textContent = mmss(mine.timer); $('#tGo').textContent = 'Start'; });
+    $('#tReset').addEventListener('click', () => { stopTimer(); timer.round = r.round; timer.left = mine.timer; $('#tT').textContent = mmss(mine.timer); $('#tGo').textContent = 'Start'; const d = $('#dTimer'); if (d) d.textContent = mmss(mine.timer); });
   }
-  L = { round: r.round, mode: '', recorder: '', draft: null, saved: null, loaded: false, unsupported: false, confirm: false };
-  syncLive(r);
+  drawBrewWho(r);
+}
+/** Bottom of the Brew card: the recorder gets "Enter our numbers"; teammates see who records. */
+function drawBrewWho(r) {
+  const host = $('#brewWho'); if (!host) return;
+  const m = S.measurements[r.round];
+  if (!L.loaded && !L.unsupported) { host.innerHTML = '<div class="spin"></div>'; return; }
+  if (L.unsupported || isMe(L.recorder)) {
+    host.innerHTML = `<button class="btn" type="button" id="toMeasure">${m ? 'Change our numbers' : 'Enter our numbers'}</button><p class="small" style="text-align:center">You record for Team ${esc(me.team)}. Your teammates see it live.</p>`;
+    $('#toMeasure').addEventListener('click', () => openSheet('measure'));
+  } else if (L.recorder) {
+    host.innerHTML = `<p class="small" style="text-align:center">${esc(L.recorder)} records for Team ${esc(me.team)}. Their numbers show on your dashboard.</p>
+      <button class="btn plain" type="button" id="take">${L.confirm ? 'Tap again to take over from ' + esc(L.recorder) : 'Take over recording'}</button>`;
+    $('#take').addEventListener('click', () => {
+      if (!L.confirm) { L.confirm = true; drawBrewWho(r); setTimeout(() => { if (L.confirm) { L.confirm = false; drawBrewWho(r); } }, 4000); return; }
+      L.confirm = false; claim(r, true, true);
+    });
+  } else {
+    host.innerHTML = `<button class="btn" type="button" id="claimB">I'll record our numbers</button><p class="small" style="text-align:center">One person per team types the numbers.</p>`;
+    $('#claimB').addEventListener('click', () => claim(r, false, true));
+  }
+}
+
+function sheetVideo(r, host) {
+  const vid = videoOf(r);
+  sheetHead('How to brew', esc(vid.name) + ' demo', { back: 'Brew' });
+  host.innerHTML = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${vid.id}?autoplay=1&playsinline=1&rel=0" title="${esc(vid.name)} brew demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <p class="small" style="text-align:center">Doesn't play? <a class="link" style="font-size:13px" href="https://youtu.be/${vid.id}" target="_blank" rel="noopener">Open it in YouTube</a></p>
+    <button class="btn tinted" type="button" id="vBack" style="margin-top:auto">Back to the timer</button>`;
+  $('#vBack').addEventListener('click', () => openSheet('brew'));
+}
+
+function sheetMeasure(r, host) {
+  sheetHead('Our numbers', 'Team ' + esc(me.team) + ' · ' + (L.unsupported ? 'one set per team' : 'your teammates see them live'), { back: 'Brew' });
+  if (!L.unsupported && L.loaded && !isMe(L.recorder)) { view.sheet = 'brew'; return renderSheet(r); }
+  renderRecordForm(r, host);
 }
 
 function toggleTimer(round, total) {
@@ -645,11 +826,12 @@ function toggleTimer(round, total) {
     timer.running = true; timer.end = Date.now() + timer.left * 1000;
     timer.id = setInterval(() => {
       timer.left = Math.max(0, Math.round((timer.end - Date.now()) / 1000));
-      const el = $('#tT'); if (el) el.textContent = mmss(timer.left);
-      if (timer.left <= 0) { stopTimer(); const b = $('#tGo'); if (b) b.textContent = 'Start'; toast('Time! Stop the brew.'); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} }
+      ['#tT', '#dTimer'].forEach((s) => { const el = $(s); if (el) el.textContent = mmss(timer.left); });
+      if (timer.left <= 0) { stopTimer(); const b = $('#tGo'); if (b) b.textContent = 'Start'; toast('Time! Stop the brew.'); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {} if (view.name === 'round') drawTiles(roundOf(view.round)); }
     }, 250);
   }
   const b = $('#tGo'); if (b) b.textContent = timer.running ? 'Pause' : 'Start';
+  if (view.name === 'round') drawTiles(roundOf(view.round));
 }
 function stopTimer() { clearInterval(timer.id); timer.running = false; }
 
@@ -657,12 +839,13 @@ function stopTimer() { clearInterval(timer.id); timer.running = false; }
 let L = {};
 let liveTimer = null, pushTimer = null;
 function stopLive() { clearInterval(liveTimer); liveTimer = null; }
+// Checks the team's numbers every few seconds while the round is open on screen: often while nothing is saved yet, rarely after.
 function syncLive(r) {
-  const want = view.name === 'round' && view.tab === 'brew' && view.page === 2;
   stopLive();
-  if (!want) return;
+  if (view.name !== 'round' || L.unsupported) return;
   loadLive(r);
-  liveTimer = setInterval(() => { if (!document.hidden) loadLive(r); }, 3000);
+  const fast = !S.measurements[r.round] || ['brew', 'measure'].includes(view.sheet);
+  liveTimer = setInterval(() => { if (!document.hidden) loadLive(r); }, fast ? 3000 : 15000);
 }
 
 async function loadLive(r) {
@@ -692,64 +875,22 @@ function teamNumbers(r) {
   return saved ? { ...saved, live: false, by: saved.savedBy } : null;
 }
 
+
+/** Redraws what depends on the team's live numbers, without touching a form someone is typing in. */
 function renderLive(r) {
-  const host = $('#live'); if (!host) return;
-  const waitKey = `w:${me.team}:${r.round}`;
-  const mode = !L.loaded ? 'loading' : (L.unsupported || isMe(L.recorder)) ? 'record' : L.recorder ? 'watch' : store.get(waitKey, false) ? 'wait' : 'claim';
-  if (mode === 'record' && L.mode === 'record') return; // keep the form as the recorder types
-  L.mode = mode;
-  if (mode === 'record') return renderRecordForm(r, host);
-  const n = teamNumbers(r);
-  const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}${unit ? `<small>${unit}</small>` : ''}` : '<span style="color:var(--ink3)">–</span>';
-  const pe = n ? (n.pe != null && n.pe !== '' ? Number(n.pe) : peOf(n.tds, n.mass, r.dose)) : null, z = peZone(pe);
-  const numbers = `<div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
-    <div class="stat"><div class="k">Brew time</div><div class="v">${n && fmtMin(n.brewTime) ? esc(fmtMin(n.brewTime)) + '<small>min</small>' : '<span style="color:var(--ink3)">–</span>'}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
-    <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
-  if (mode === 'claim') {
-    host.innerHTML = `${n ? numbers : ''}
-      <div class="card" style="text-align:center;align-items:center;gap:10px;${n ? '' : 'margin-top:auto'}">
-        <h2>Who records for Team ${esc(me.team)}?</h2>
-        <p class="body">One person enters the numbers. Everyone else on the team sees them live on their phone.</p>
-        <button class="btn" type="button" id="claim">I'll record</button>
-        <button class="btn tinted" type="button" id="other">Someone else is recording</button></div>${n ? '' : '<div style="margin-bottom:auto"></div>'}`;
-    $('#claim').addEventListener('click', () => claim(r, false));
-    $('#other').addEventListener('click', () => { store.set(waitKey, true); L.mode = ''; renderLive(r); });
-    return;
-  }
-  if (mode === 'wait') {
-    // This person chose to watch; the teammate who records hasn't started yet. Polling switches to the live view by itself.
-    host.innerHTML = `
-      <div class="card" style="flex-direction:row;align-items:center;gap:12px">
-        <div style="flex:1"><div class="small">Recording for Team ${esc(me.team)}</div><h3>Waiting for your teammate</h3></div><span class="tag"><span class="spin" style="display:inline-block;width:10px;height:10px;border-width:2px;margin:0 5px -1px 0"></span>Waiting</span></div>
-      ${numbers}
-      <p class="small" style="text-align:center">Their numbers appear here as soon as they tap "I'll record" and start typing.</p>
-      <div style="margin-top:auto"><button class="btn plain" type="button" id="mine">Actually, I'll record</button></div>`;
-    $('#mine').addEventListener('click', () => { store.del(waitKey); claim(r, false); });
-    return;
-  }
-  // watch
-  const status = n && n.live ? `<span class="tag live"><span class="livedot"></span>Live</span>` : n ? '<span class="tag ok">Saved</span>' : '<span class="tag">Waiting</span>';
-  host.innerHTML = `
-    <div class="card" style="flex-direction:row;align-items:center;gap:12px">
-      <div style="flex:1"><div class="small">Recording for Team ${esc(me.team)}</div><h3>${esc(L.recorder)}</h3></div>${status}</div>
-    ${numbers}
-    <p class="small" style="text-align:center">${n && !n.live ? 'Saved. Head to Taste when your coffee is ready.' : esc(L.recorder) + "'s numbers appear here as they type."}</p>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:4px">
-      ${n && !n.live ? '<button class="btn tinted" type="button" id="toTaste">Go to Taste</button>' : ''}
-      <button class="btn plain" type="button" id="take">${L.confirm ? 'Tap again to take over from ' + esc(L.recorder) : 'Take over recording'}</button></div>`;
-  $('#take').addEventListener('click', () => {
-    if (!L.confirm) { L.confirm = true; L.mode = ''; renderLive(r); setTimeout(() => { if (L.confirm) { L.confirm = false; L.mode = ''; renderLive(r); } }, 4000); return; }
-    L.confirm = false; claim(r, true);
-  });
-  const tt = $('#toTaste'); if (tt) tt.addEventListener('click', () => go({ name: 'round', round: r.round, tab: 'taste', page: 0 }));
+  if (view.name !== 'round' || view.round !== r.round) return;
+  drawTiles(r); drawStrip(r);
+  if (view.sheet === 'brew') drawBrewWho(r);
+  if (view.sheet === 'measure' && L.loaded && !L.unsupported && !isMe(L.recorder)) { toast((L.recorder || 'Someone else') + ' is recording now.'); openSheet('brew'); }
 }
 
-async function claim(r, force) {
+async function claim(r, force, toForm) {
   try {
     const res = await call('claimRecorder', me.team, me.name, force);
-    L.recorder = res.recorder; L.mode = '';
+    L.recorder = res.recorder; L.loaded = true;
     if (!res.claimed) toast(res.recorder + ' is already recording.');
     renderLive(r);
+    if (toForm && isMe(L.recorder)) openSheet('measure');
   } catch (err) { toast(err.message, true); }
 }
 
@@ -769,8 +910,7 @@ function renderRecordForm(r, host) {
   const savedM = S.measurements[r.round];
   const HINT = 'Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.';
   host.innerHTML = `
-    <div><div class="sh">${L.unsupported ? "Your team's measurements" : 'You are recording for Team ' + esc(me.team)}</div>
-    <div class="list">
+    <div><div class="list">
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
       <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
@@ -811,10 +951,10 @@ function renderRecordForm(r, host) {
       const nm = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : ''; };
       S.measurements[r.round] = { tds: nm(d.tds), mass: nm(d.mass), pe: res.pe, brewTime: minutes(d.brewTime) || '', waterTemp: nm(d.waterTemp), savedBy: me.name, savedAt: res.savedAt };
       store.del(`m:${me.team}:${r.round}`); L.draft = null; L.saved = null;
-      toast('Saved · PE ' + res.pe + '%'); go({ name: 'round', round: r.round, tab: 'taste', page: 0 });
+      toast('Saved · PE ' + res.pe + '%'); closeSheet();
     } catch (err) {
       toast(err.message, true); $('#mSave').disabled = false;
-      if (/recording for your team/.test(err.message)) { L.mode = ''; loadLive(r); }
+      if (/recording for your team/.test(err.message)) loadLive(r);
     }
   });
 }
@@ -822,90 +962,82 @@ function renderRecordForm(r, host) {
 async function pushDraft(r, d) {
   try {
     const res = await call('pushBrewDraft', me.team, me.name, r.round, d);
-    if (!res.ok && view.name === 'round') { L.recorder = res.recorder; L.mode = ''; toast((res.recorder || 'Someone else') + ' is recording now.'); renderLive(r); }
+    if (!res.ok && view.name === 'round') { L.recorder = res.recorder; renderLive(r); }
   } catch (e) {}
 }
 
-/* Taste: pick a group, then 3 short pages of ratings */
-const TASTE_PAGES = [[0, 3], [3, 6]];
 
-/** A group's brew numbers for the tasting screen: your own team's for your group, the group's team average for others. */
-function tasteBrewHtml(g, r, data) {
-  let n = null, sub = '';
-  if (g === me.group && S.measurements[r.round]) { const m = S.measurements[r.round]; n = { tds: m.tds, mass: m.mass, pe: m.pe, brewTime: m.brewTime, waterTemp: m.waterTemp }; sub = 'Your team'; }
-  else if (data) { const x = data.groups.find((y) => y.group === g); if (x && x.teams.length) { n = x.avg; sub = x.teams.length > 1 ? `Average of ${x.teams.length} teams` : `Team ${x.teams[0].team}`; } }
-  const v = (k, unit) => n && n[k] !== '' && n[k] != null ? `${esc(n[k])}<small>${unit}</small>` : '<span style="color:var(--ink3)">–</span>';
-  const pe = n && n.pe !== '' && n.pe != null ? Number(n.pe) : null, z = peZone(pe);
-  const status = n ? sub : data || g === me.group ? 'No measurements saved yet' : 'Loading…';
-  return `<div class="sh" style="padding-bottom:0">Their brew · ${esc(status)}</div>
-    <div class="grid2"><div class="stat"><div class="k">TDS</div><div class="v">${v('tds', '%')}</div></div><div class="stat"><div class="k">Brew mass</div><div class="v">${v('mass', 'g')}</div></div>
-    <div class="stat"><div class="k">Brew time</div><div class="v">${n && fmtMin(n.brewTime) ? esc(fmtMin(n.brewTime)) + '<small>min</small>' : '<span style="color:var(--ink3)">–</span>'}</div></div><div class="stat"><div class="k">Water temp</div><div class="v">${v('waterTemp', '°C')}</div></div></div>
-    <div class="pe ${z}"><div><div class="small">Percent extraction</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div></div>`;
+/* --- Taste: the 4 cups, then one card per cup with all 6 scores --- */
+/** A group's brew numbers: your own team's for your group, the average of the group's teams for the others. */
+function brewOfGroup(g, r, data) {
+  if (g === me.group && S.measurements[r.round]) { const m = S.measurements[r.round]; return { tds: m.tds, pe: m.pe, sub: 'Your team' }; }
+  const x = data && data.groups.find((y) => y.group === g);
+  if (x && x.teams.length) return { tds: x.avg.tds, pe: x.avg.pe, sub: x.teams.length > 1 ? `Average of ${x.teams.length} teams` : 'Team ' + x.teams[0].team };
+  return null;
 }
-function paneTaste(r) {
+const peLine = (b) => b ? `TDS ${b.tds == null || b.tds === '' ? '–' : esc(b.tds) + '%'} · PE ${b.pe == null || b.pe === '' ? '–' : esc(b.pe) + '%'}` : '';
+
+function sheetTaste(r, host) {
   const order = [me.group].concat(groupIds().filter((g) => g !== me.group));
-  const g = view.g || order.find((x) => !S.tastings[r.round + ':' + x]) || me.group;
-  view.g = g;
+  const p = roundProgress(r.round);
+  sheetHead('Taste ' + order.length + ' cups', `${p.cards} of ${p.total} rated`);
+  const draw = (data) => {
+    host.innerHTML = `<div class="cupgrid">${order.map((g) => {
+      const t = S.tastings[r.round + ':' + g], b = brewOfGroup(g, r, data);
+      const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : null;
+      return `<button type="button" class="cupt" data-cup="${esc(g)}"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><b>${g === me.group ? 'Yours' : 'Group ' + esc(g)}</b>
+        <span class="small">${esc(short(settingOf(g, r.round).setting))}${b && b.pe != null && b.pe !== '' ? ' · PE ' + esc(b.pe) + '%' : ''}</span>
+        <span class="cs ${t ? 'ok' : ''}">${t ? '✓ ' + total + '/60' : b ? 'Rate ›' : data ? 'Rate · numbers not in yet' : 'Rate ›'}</span></button>`;
+    }).join('')}</div>
+    <p class="small" style="text-align:center">Walk to any station, taste, and tap that group. Any order is fine. You can taste a cup even if its numbers aren't in yet.</p>`;
+    $$('[data-cup]', host).forEach((b) => b.addEventListener('click', () => openSheet('rate', { g: b.dataset.cup })));
+  };
+  draw(CM[r.round] ? CM[r.round].data : null);
+  classMeasurements(r.round).then((data) => { if (view.sheet === 'taste' && $('#sbody') === host) draw(data); });
+}
+
+function sheetRate(r, host) {
+  const g = view.g || me.group;
+  const order = [me.group].concat(groupIds().filter((x) => x !== me.group));
   const saved = S.tastings[r.round + ':' + g];
   const key = `t:${me.team}:${me.name}:${r.round}:${g}`;
-  const myTds = (S.measurements[r.round] || {}).tds;
-  const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: g === me.group && myTds ? myTds : '', scores: {}, notes: '' });
-  if (g === me.group && !d.tds && myTds) d.tds = myTds;
-  main.insertAdjacentHTML('beforeend', `<div class="seg gtabs">${order.map((x) => `<button type="button" data-tg="${esc(x)}" class="${x === g ? 'on' : ''}">${x === me.group ? 'Yours' : esc(x)}${S.tastings[r.round + ':' + x] ? '<span class="ck">✓</span>' : ''}</button>`).join('')}</div>`);
-  $$('[data-tg]').forEach((b) => b.addEventListener('click', () => { view.g = b.dataset.tg; view.page = 0; render(); }));
-  const head = `<div style="display:flex;align-items:center;gap:10px"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><div class="two" style="padding:0"><b>${g === me.group ? 'Your group' : 'Group ' + esc(g)}</b><span>${esc(settingOf(g, r.round).setting)}</span></div>${saved ? '<span class="tag ok">Saved</span>' : ''}</div>`;
+  const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: '', scores: {}, notes: '' });
+  const lead = `<span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span>`;
+  const sub = (b) => b ? peLine(b) + (peZone(Number(b.pe)) && b.pe !== '' && b.pe != null ? ' · ' + zoneText[peZone(Number(b.pe))].split('-')[0] : '') : 'Numbers not in yet';
+  sheetHead(`${g === me.group ? 'Your group' : 'Group ' + esc(g)} · ${esc(short(settingOf(g, r.round).setting))}`, `<span id="rSub">${sub(brewOfGroup(g, r, CM[r.round] && CM[r.round].data))}</span>`, { back: 'Cups', lead });
   const rate = (c) => `<div class="rate"><div class="top"><b>${esc(c)}</b><span data-v="${esc(c)}">${d.scores[c] || ''}</span></div>
     <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
-  // Page 1: the group's brew numbers, so tasters see them before scoring. Rating pages follow.
-  const brewPage = `${head}<div id="tBrew" style="display:flex;flex-direction:column;gap:10px">${tasteBrewHtml(g, r, null)}</div>
-    <p class="small" style="text-align:center">Look at their numbers, then taste and rate.</p>`;
-  const pages = [brewPage].concat(TASTE_PAGES.map(([a, b]) => `${head}<div class="card ratecard">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`));
-  pages.push(`${head}
-    <div class="list"><label class="cell"><span class="lbl">Their TDS</span><input name="tds" id="tTds" inputmode="decimal" placeholder="from the station" value="${esc(d.tds == null ? '' : d.tds)}"><span class="unit">%</span></label></div>
-    <div class="sf hide" id="tMsg" style="margin-top:-6px"></div>
-    <textarea class="ta" id="tNotes" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>
-    <div class="pe"><div><div class="small">Your total</div><div class="big" data-total>0</div></div><div class="zone" style="color:var(--ink2)">out of 60</div></div>
-    <button class="btn" type="button" id="tSave">${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)}</button>`);
-  const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Rate it', 'Next', 'Notes'], onChange: (i) => { view.page = i; } });
-  classMeasurements(r.round).then((data) => { const el = $('#tBrew'); if (el && view.g === g) el.innerHTML = tasteBrewHtml(g, r, data); });
+  const notesOpen = !!(d.notes || view.notes);
+  host.innerHTML = `<div class="card ratecard">${W.categories.map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>
+    ${notesOpen ? `<textarea class="ta" id="tNotes" rows="2" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>` : '<button class="cell notesbtn" type="button" id="tNotesOpen"><span class="lbl" style="color:var(--tint)">＋ Tasting notes (optional)</span></button>'}
+    <button class="btn" type="button" id="tSave" style="margin-top:auto"></button>`;
   const total = () => W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0);
-  const keep = () => { d.tds = $('#tTds').value; d.notes = $('#tNotes').value; store.set(key, d); $('[data-total]').textContent = total(); };
-  $$('.scale button').forEach((b) => b.addEventListener('click', () => {
+  const label = () => { const left = W.categories.filter((c) => !d.scores[c]).length; return left ? `Rate ${left} more` : `${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)} · ${total()}/60`; };
+  const keep = () => { const n = $('#tNotes'); if (n) d.notes = n.value; store.set(key, d); $('#tSave').textContent = label(); };
+  $$('.scale button', host).forEach((b) => b.addEventListener('click', () => {
     const c = b.dataset.c, n = Number(b.dataset.n); d.scores[c] = n;
-    $$(`.scale button[data-c="${CSS.escape(c)}"]`).forEach((x) => { const on = Number(x.dataset.n) === n; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
-    $$(`[data-v="${CSS.escape(c)}"]`).forEach((x) => { x.textContent = n; });
+    $$(`.scale button[data-c="${CSS.escape(c)}"]`, host).forEach((x) => { const on = Number(x.dataset.n) === n; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    $$(`[data-v="${CSS.escape(c)}"]`, host).forEach((x) => { x.textContent = n; });
     keep();
-    // When every category on this page is rated, move on by itself.
-    const pi = P.i - 1; if (pi >= 0 && pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(P.i + 1), 280);
   }));
-  // Their TDS gets the same checks as the brew form (warnings ask for a second tap).
-  let tShown = false;
-  const tCheck = (show) => { const iss = []; checkTds($('#tTds').value, iss); if (show) tShown = true; if (tShown) showIssues($('#tMsg'), iss, { tds: $('#tTds') }); return iss; };
-  $('#tTds').addEventListener('input', () => { keep(); resetSave(); if (tShown) tCheck(false); });
-  $('#tTds').addEventListener('blur', () => { if ($('#tTds').value.trim()) tCheck(true); });
-  $('#tNotes').addEventListener('input', keep); keep();
-  if (g !== me.group && !d.tds) classMeasurements(r.round).then((data) => {
-    const x = data && data.groups.find((y) => y.group === g), el = $('#tTds');
-    if (x && x.avg.tds != null && el && !el.value) { el.value = x.avg.tds; keep(); }
-  });
-  const resetSave = guardSave($('#tSave'), $('#tSave').textContent, () => {
-    // Scores are picked from 1–10 buttons, so a missing score is the only possible problem there.
+  const no = $('#tNotesOpen'); if (no) no.addEventListener('click', () => { keep(); view.notes = true; renderSheet(r); const t = $('#tNotes'); if (t) t.focus(); });
+  const tn = $('#tNotes'); if (tn) tn.addEventListener('input', keep);
+  keep();
+  classMeasurements(r.round).then((data) => { const el = $('#rSub'); if (el && view.g === g) el.innerHTML = sub(brewOfGroup(g, r, data)); });
+  $('#tSave').addEventListener('click', async () => {
     const missing = W.categories.filter((c) => !d.scores[c]);
-    if (missing.length) return [];
-    return tCheck(true);
-  }, async () => {
-    const missing = W.categories.filter((c) => !d.scores[c]);
-    if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 1 : 2); return; }
+    if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); return; }
     const btn = $('#tSave'); btn.disabled = true;
     try {
-      const card = { tds: $('#tTds').value, scores: d.scores, notes: $('#tNotes').value };
+      // The group's TDS goes with the card for the Sheet; students no longer type it.
+      const b = brewOfGroup(g, r, await classMeasurements(r.round));
+      const card = { tds: b && b.tds != null ? b.tds : '', scores: d.scores, notes: (($('#tNotes') || {}).value || d.notes || '') };
       const res = await call('saveTasting', me.team, me.name, r.round, g, card);
       const tv = parseFloat(String(card.tds).replace(',', '.'));
       S.tastings[r.round + ':' + g] = { tds: isFinite(tv) ? tv : '', scores: { ...card.scores }, notes: String(card.notes || '').slice(0, 1000), savedAt: res.savedAt };
-      store.del(key); toast('Saved group ' + g + ' · ' + res.total + '/60');
+      store.del(key); view.notes = false; toast('Saved ' + (g === me.group ? 'your group' : 'group ' + g) + ' · ' + res.total + '/60');
       const left = order.filter((x) => !S.tastings[r.round + ':' + x]);
-      if (!left.length) go({ name: 'round', round: r.round, tab: 'results', page: 0 });
-      else go({ name: 'round', round: r.round, tab: 'taste', g: left[0], page: 0 });
+      if (!left.length) closeSheet(); else { view.sheet = 'taste'; view.g = null; render(); }
     } catch (err) { toast(err.message, true); btn.disabled = false; }
   });
 }
@@ -916,11 +1048,6 @@ async function classMeasurements(round, fresh) {
   const c = CM[round];
   if (c && !fresh && Date.now() - c.at < 30000) return c.data;
   try { const data = await call('getClassMeasurements', round); CM[round] = { at: Date.now(), data }; return data; } catch (e) { return c ? c.data : null; }
-}
-function classPage(round) {
-  return `<div><div class="sh">Every group's brew · average of its teams</div><div class="list" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
-    <div class="sf">Updates as teams save. Tap Refresh to check again.</div></div>
-    <button class="btn tinted" type="button" id="cmRefresh">Refresh</button>`;
 }
 async function fillClassPage(round, fresh) {
   const data = await classMeasurements(round, fresh);
@@ -934,46 +1061,62 @@ async function fillClassPage(round, fresh) {
   }).join('');
 }
 
-/* Results: 1 your scores, 2 every group's brew, 3 class ranking, 4 reflection */
-function rankingPage(n) {
-  const list = (S.rankings || {})[n];
-  if (!list || !list.length) return `<div class="center" style="text-align:center;align-items:center"><div class="icon" style="width:60px;height:60px;border-radius:16px"><svg viewBox="0 0 28 28" width="32" height="32" fill="#E5A823">${ICONS.brewoff.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div><h2>Class ranking</h2><p class="body" style="max-width:280px">Your instructor reveals the ranking when everyone has tasted. It will appear here by itself.</p></div>`;
-  return `<div><div class="sh">Class ranking · average of all ratings</div><div class="list">${list.map((x) => `
+/* --- Results: the class ranking (after Reveal), then your ratings, every group's brew, and a reflection --- */
+function sheetResults(r, host) {
+  const list = (S.rankings || {})[r.round];
+  sheetHead('Results', 'Round ' + r.round + ' · ' + (list && list.length ? 'class ranking' : 'ranking not revealed yet'));
+  const nextR = roundOf(r.round + 1);
+  const ranking = list && list.length ? `<div class="list">${list.map((x) => `
     <div class="cell rkrow">
-      <span style="font-size:22px;font-weight:700;width:22px;line-height:30px">${x.rank || '–'}</span>
+      <span style="font-size:20px;font-weight:700;width:18px;line-height:28px">${x.rank || '–'}</span>
       <div style="flex:1;display:flex;flex-direction:column;gap:5px">
         <div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap">Group ${esc(x.group)} <span class="small" style="font-weight:400">${esc(short(x.setting))}</span></b><b style="font-variant-numeric:tabular-nums">${x.totalAvg == null ? '–' : x.totalAvg}<span class="small" style="font-weight:400"> /60</span></b></div>
         <div class="bar"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc(colorOf(x.group))}"></i></div>
-        <div class="small rkcats">${W.categories.map((c) => esc(c) + ' ' + (x.averages[c] == null ? '–' : x.averages[c])).join(' · ')} · ${x.votes} votes</div>
-      </div></div>`).join('')}</div></div>`;
+        <div class="small rkcats">${x.votes} votes</div>
+      </div></div>`).join('')}</div>`
+    : `<div class="card" style="text-align:center;align-items:center;gap:8px;padding:18px 16px"><span style="font-size:28px">🔒</span><h3>Class ranking</h3><p class="small" style="max-width:280px">Your instructor reveals it when everyone has tasted. It appears here by itself.</p></div>`;
+  host.innerHTML = `${ranking}
+    <div class="list">
+      <button class="cell" type="button" data-sub="myscores"><span class="lbl">How you rated each cup</span><span class="chev">›</span></button>
+      <button class="cell" type="button" data-sub="classdata"><span class="lbl">Every group's brew numbers</span><span class="chev">›</span></button>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <button class="btn" type="button" data-sub="reflect">${S.reflections[r.round + ':pattern'] ? 'Edit your reflection' : 'Reflect: what pattern do you see?'}</button>
+      ${nextR ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${nextR.round}, ${esc(nextR.title.toLowerCase())}</button>` : ''}</div>`;
+  $$('[data-sub]', host).forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sub)));
+  const nx = $('#nextR');
+  if (nx) nx.addEventListener('click', () => { if (!nextR.open) return toast('Round ' + nextR.round + ' is not open yet.'); go({ name: 'round', round: nextR.round, sheet: null }); });
 }
-
-function paneResults(r) {
+function sheetMyScores(r, host) {
+  sheetHead('How you rated each cup', 'Round ' + r.round + ' · only you see this', { back: 'Results' });
   const m = S.measurements[r.round];
-  const rows = groupIds().map((g) => {
+  host.innerHTML = `<div class="list">${[me.group].concat(groupIds().filter((g) => g !== me.group)).map((g) => {
     const t = S.tastings[r.round + ':' + g];
-    const tds = t && t.tds !== '' ? t.tds : g === me.group && m ? m.tds : '';
     const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : null;
     return `<div class="cell"><span class="num" style="background:${esc(colorOf(g))};width:26px;height:26px;font-size:13px">${esc(g)}</span>
-      <span class="two" style="padding:7px 0"><b style="font-size:15px">${esc(short(settingOf(g, r.round).setting))}${g === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span>${t && t.notes ? esc(t.notes) : 'TDS ' + esc(tds || '–')}</span></span>
+      <span class="two" style="padding:7px 0"><b style="font-size:15px">${esc(short(settingOf(g, r.round).setting))}${g === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span>${t && t.notes ? esc(t.notes) : t ? 'No notes' : 'Not rated yet'}</span></span>
       <span class="val" style="text-align:right"><b style="color:var(--ink);font-variant-numeric:tabular-nums">${total == null ? '–' : total}</b><span class="small">/60</span></span></div>`;
-  }).join('');
-  const qKey = 'pattern', ans = store.get(`r:${me.team}:${me.name}:${r.round}`, null) ?? (S.reflections[r.round + ':' + qKey] || '');
-  const p1 = `${m ? `<div class="grid2"><div class="stat"><div class="k">Your TDS</div><div class="v">${esc(m.tds)}<small>%</small></div></div><div class="stat"><div class="k">Your PE</div><div class="v" style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(m.pe))] || 'inherit'}">${esc(m.pe)}<small>%</small></div></div></div>` : ''}
-    <div><div class="sh">How you rated each group</div><div class="list">${rows}</div></div>`;
-  const p3 = `<h2>What pattern do you see in the data?</h2>
-    <textarea class="ta" id="rText" maxlength="2000" placeholder="e.g. Longer contact time gave higher TDS, but…">${esc(ans)}</textarea>
-    <button class="btn" type="button" id="rSave">Save reflection</button>
-    ${r.round < W.rounds.length ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${r.round + 1}, ${esc(roundOf(r.round + 1).title.toLowerCase())}</button>` : ''}`;
-  pager(main, [p1, classPage(r.round), rankingPage(r.round), p3], { page: view.page || 0, nextLabels: ['All groups', 'Ranking', 'Reflect'], onChange: (i) => { view.page = i; if (i === 1) fillClassPage(r.round); } });
+  }).join('')}</div>
+  ${m ? `<div class="grid2"><div class="stat"><div class="k">Your team's TDS</div><div class="v">${esc(m.tds)}<small>%</small></div></div><div class="stat"><div class="k">Your team's PE</div><div class="v" style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(m.pe))] || 'inherit'}">${esc(m.pe)}<small>%</small></div></div></div>` : ''}`;
+}
+function sheetClassData(r, host) {
+  sheetHead("Every group's brew", 'Round ' + r.round + ' · average of each group\'s teams', { back: 'Results' });
+  host.innerHTML = `<div class="list" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, r.round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
+    <div class="sf">Updates as teams save.</div>
+    <button class="btn tinted" type="button" id="cmRefresh" style="margin-top:auto">Refresh</button>`;
   fillClassPage(r.round);
   $('#cmRefresh').addEventListener('click', () => fillClassPage(r.round, true));
+}
+function sheetReflect(r, host) {
+  const qKey = 'pattern', ans = store.get(`r:${me.team}:${me.name}:${r.round}`, null) ?? (S.reflections[r.round + ':' + qKey] || '');
+  sheetHead('Reflect', 'Round ' + r.round + ' · ' + esc(r.title), { back: 'Results' });
+  host.innerHTML = `<h2>What pattern do you see in the data?</h2>
+    <textarea class="ta" id="rText" maxlength="2000" placeholder="e.g. ${r.round === 1 ? 'The finer grind gave a higher TDS, but…' : r.round === 2 ? 'Longer contact time gave a higher TDS, but…' : r.round === 3 ? 'The dark roast extracted more, but…' : 'The metal filter gave more body, but…'}">${esc(ans)}</textarea>
+    <button class="btn" type="button" id="rSave">Save reflection</button>`;
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
   $('#rSave').addEventListener('click', async () => {
-    try { const a = $('#rText').value; await call('saveReflection', me.team, me.name, r.round, qKey, a); S.reflections[r.round + ':' + qKey] = a; store.del(`r:${me.team}:${me.name}:${r.round}`); toast('Reflection saved'); } catch (err) { toast(err.message, true); }
+    try { const a = $('#rText').value; await call('saveReflection', me.team, me.name, r.round, qKey, a); S.reflections[r.round + ':' + qKey] = a; store.del(`r:${me.team}:${me.name}:${r.round}`); toast('Reflection saved'); openSheet('results'); } catch (err) { toast(err.message, true); }
   });
-  const nx = $('#nextR');
-  if (nx) nx.addEventListener('click', () => { const n = roundOf(r.round + 1); if (!n.open) return toast('Round ' + n.round + ' is not open yet.'); go({ name: 'round', round: n.round, tab: 'brew', page: 0 }); });
 }
 
 /* --- My Data: readings table, then one reflection question per page --- */
