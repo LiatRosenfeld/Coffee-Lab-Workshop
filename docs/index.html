@@ -507,6 +507,8 @@ async function boot() {
   }
   if (qrTeam && !/^[A-Z]\d{1,2}$/.test(qrTeam)) { qrTeam = ''; teamLocked = false; }
   if (qrTeam && !(W.groups || {})[qrTeam.charAt(0)]) { qrTeam = ''; teamLocked = false; }
+  // The instructor pressed "Start a new workshop" since this phone joined: forget the old join, show the welcome screen.
+  if (me && W.workshopId && me.wid !== W.workshopId) { me = null; S = null; store.del('me'); joinStep = 'welcome'; }
   // Already joined on this phone? Keep that team, even if they scan another table's card while tasting.
   if (me && me.team) { try { await refresh(); } catch (e) { me = null; store.del('me'); } }
   render();
@@ -612,7 +614,7 @@ function renderJoin() {
         $('#jTakenText').textContent = `Someone on Team ${r.team} already joined as "${name}".`;
         $('#jTaken').classList.remove('hide'); $('#jGo').disabled = false; return;
       }
-      me = { name, team: r.team, group: r.group }; store.set('me', me); store.set('lastName', name); store.set('lastTeam', r.team);
+      me = { name, team: r.team, group: r.group, wid: W.workshopId || '' }; store.set('me', me); store.set('lastName', name); store.set('lastTeam', r.team);
       await refresh(); go({ name: 'home' });
     } catch (err) { toast(err.message, true); $('#jGo').disabled = false; }
   }

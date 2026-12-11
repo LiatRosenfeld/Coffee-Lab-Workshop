@@ -279,10 +279,16 @@ function getWorkshop() {
   return {
     workshopName: cfg.workshopName,
     savingOpen: cfg.savingOpen,
+    workshopId: workshopId_(),
     categories: CATEGORIES,
     rounds: readRounds_().map(function (r) { delete r._row; return r; }),
     groups: readGroups_()
   };
+}
+
+/** Changes each time the instructor starts a new workshop, so phones joined to the old one go back to the welcome screen. */
+function workshopId_() {
+  try { return PropertiesService.getScriptProperties().getProperty('workshopId') || ''; } catch (e) { return ''; }
 }
 
 /* ---------- Participant API ---------- */

@@ -24,6 +24,21 @@ const { load } = require('./gas-mock');
   page.on('pageerror', (e) => errors.push(e.message));
   await page.exposeFunction('__server', (fn, args) => JSON.parse(JSON.stringify(g[fn](...(fn.startsWith('instructor') ? [key].concat(args.slice(1)) : args)))));
   await page.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
+  // A phone that joined before the reset (one more as an old phone that joined before workshop ids existed).
+  const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const ph = await phoneCtx.newPage();
+  ph.on('pageerror', (e) => errors.push(e.message));
+  await ph.exposeFunction('__server', (fn, args) => { const r = g[fn](...args); return JSON.parse(JSON.stringify(r === undefined ? null : r)); });
+  await ph.addInitScript(() => { window.__mock = new Proxy({}, { get: (_, fn) => (...a) => window.__server(fn, a) }); });
+  const site = 'file://' + path.join(__dirname, '..', 'src', 'Index.html');
+  await ph.goto(site + '?team=A1');
+  await ph.waitForSelector('#start');
+  await ph.click('#start');
+  await ph.fill('#jName', 'Maya');
+  await ph.click('#jGo');
+  await ph.waitForSelector('#openNow');
+  await ph.goto(site + '?team=A1');
+  await ph.waitForSelector('#openNow');  // same workshop: a joined phone skips the welcome screen
   await page.goto('file://' + path.join(__dirname, '..', 'src', 'Instructor.html'));
   await page.waitForSelector('#newWs');
   const card = page.locator('#newWs');
@@ -46,6 +61,16 @@ const { load } = require('./gas-mock');
   assert.match(await page.locator('.round').nth(0).innerText(), /Open/);
   assert.match(await page.locator('.round').nth(1).innerText(), /Closed/);
   await card.screenshot({ path: path.join(out, 'new-3-done.png') });
+  // After the reset the joined phone shows the welcome screen again, team still taken from its card.
+  await ph.goto(site + '?team=A1');
+  await ph.waitForSelector('#start');
+  await ph.click('#start');
+  await ph.waitForSelector('#jName');
+  assert.strictEqual(await ph.inputValue('#jName'), 'Maya', 'name is offered again');
+  assert.match(await ph.locator('.welcome, main').first().innerText(), /A1/);
+  await ph.evaluate(() => localStorage.setItem('coffeelab:me', JSON.stringify({ name: 'Old', team: 'B1', group: 'B' })));
+  await ph.goto(site);
+  await ph.waitForSelector('#start');  // an old join with no workshop id is forgotten too
   await browser.close();
   if (errors.length) throw new Error('Page errors: ' + errors.join(' | '));
   console.log('New workshop button passed. Screenshots in test/shots/new-*.png');

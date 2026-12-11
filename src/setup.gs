@@ -174,6 +174,8 @@ function wipeResults_() {
     // Forget each team's recorder, joined names and row counters too, so a new class starts fresh.
     var props = PropertiesService.getScriptProperties();
     Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf('rec:') === 0 || k.indexOf('who:') === 0 || k.indexOf('row:') === 0) props.deleteProperty(k); });
+    // A new workshop id sends phones that joined the old workshop back to the welcome screen.
+    props.setProperty('workshopId', String(Date.now()));
     var rounds = ss.getSheetByName('Rounds');
     if (rounds && rounds.getLastRow() > 1) {
       var head = rounds.getRange(1, 1, 1, rounds.getLastColumn()).getValues()[0].map(String);
