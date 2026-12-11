@@ -363,6 +363,11 @@ function pager(host, pages, { page = 0, onChange, nextLabels = [] } = {}) {
   return P;
 }
 
+/* --- team from the QR code: each table card's QR link ends in ?team=A2 --- */
+let qrTeam = '';
+try { qrTeam = (new URLSearchParams(location.search).get('team') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); } catch (e) {}
+let teamLocked = !!qrTeam;
+
 /* --- boot --- */
 async function boot() {
   try {
@@ -371,6 +376,9 @@ async function boot() {
     setNav({ eyebrow: 'SJSU Coffee Lab', title: "Can't reach the lab", sub: '' });
     main.innerHTML = `<div class="center"><p class="body" style="text-align:center">${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">Try again</button></div>`; return;
   }
+  if (qrTeam && !/^[A-Z]\d{1,2}$/.test(qrTeam)) { qrTeam = ''; teamLocked = false; }
+  if (qrTeam && !(W.groups || {})[qrTeam.charAt(0)]) { qrTeam = ''; teamLocked = false; }
+  // Already joined on this phone? Keep that team, even if they scan another table's card while tasting.
   if (me && me.team) { try { await refresh(); } catch (e) { me = null; store.del('me'); } }
   render();
   setInterval(poll, 20000);
@@ -430,7 +438,7 @@ function renderWelcome() {
     </div>
     <div class="wbot">
       <button class="btn" type="button" id="start">Get Started</button>
-      <p class="small" style="text-align:center">Have your table card ready. It has your team code.</p>
+      <p class="small" style="text-align:center">${qrTeam ? `You scanned the card for <b>Team ${esc(qrTeam)}</b>.` : 'Have your table card ready. It has your team code.'}</p>
     </div>
   </div>`;
   $('#start').addEventListener('click', () => { joinStep = 'form'; render(); });
@@ -439,13 +447,16 @@ function renderWelcome() {
 function renderJoin() {
   if (joinStep === 'welcome') return renderWelcome();
   setNav({ eyebrow: 'SJSU Coffee Lab', title: 'Join your team', sub: W.workshopName });
+  const locked = teamLocked && !!qrTeam;
   main.innerHTML = `
   <form class="center" id="joinForm" autocomplete="on" style="gap:18px">
     
-    <p class="body" style="text-align:center;margin:-4px 12px 0">Type your name and the team code from the card on your table.</p>
+    <p class="body" style="text-align:center;margin:-4px 12px 0">${locked ? 'Your team comes from the QR code. Just type your name.' : 'Type your name and the team code from the card on your table.'}</p>
     <div class="list">
       <label class="cell"><span class="lbl">Name</span><input id="jName" name="name" autocomplete="name" required maxlength="60" placeholder="Your name" value="${esc(store.get('lastName', ''))}"></label>
-      <label class="cell"><span class="lbl">Team code</span><input id="jTeam" name="team" required maxlength="6" placeholder="e.g. A2" style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" value="${esc(store.get('lastTeam', ''))}"></label>
+      ${locked
+        ? `<div class="cell" id="jTeamFixed"><span class="lbl">Team</span><span style="flex:1;display:flex;align-items:center;gap:8px"><span class="chip" style="background:${esc(colorOf(qrTeam.charAt(0)))};height:24px;min-width:34px;font-size:14px;padding:0 8px;border-radius:7px">${esc(qrTeam)}</span><span class="small">Group ${esc(qrTeam.charAt(0))}</span></span><button type="button" id="jChange" style="all:unset;cursor:pointer;color:#0A84FF;font-size:15px;padding:4px 2px">Change</button><input type="hidden" id="jTeam" value="${esc(qrTeam)}"></div>`
+        : `<label class="cell"><span class="lbl">Team code</span><input id="jTeam" name="team" required maxlength="6" placeholder="e.g. A2" style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" value="${esc(qrTeam || store.get('lastTeam', ''))}"></label>`}
     </div>
     <div class="card hide" id="jTaken" style="text-align:center;align-items:center;gap:8px">
       <h3 id="jTakenText"></h3>
@@ -454,7 +465,7 @@ function renderJoin() {
       <button class="btn sm tinted" type="button" id="jOther" style="width:100%">I'm a different person</button>
     </div>
     <button class="btn" type="submit" id="jGo">Join my team</button>
-    <p class="small" style="text-align:center">Everyone on your team joins with the same code. Groups today: ${groupIds().map((g) => `<span class="chip" style="background:${esc(colorOf(g))};height:22px;min-width:24px;font-size:13px;padding:0 6px;border-radius:6px">${esc(g)}</span>`).join(' ')}</p>
+    <p class="small" style="text-align:center">${locked ? 'Wrong team? Tap Change and type the code from your card.' : 'Everyone on your team joins with the same code.'} Groups today: ${groupIds().map((g) => `<span class="chip" style="background:${esc(colorOf(g))};height:22px;min-width:24px;font-size:13px;padding:0 6px;border-radius:6px">${esc(g)}</span>`).join(' ')}</p>
   </form>`;
   $('#joinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -474,6 +485,7 @@ function renderJoin() {
       await refresh(); go({ name: 'home' });
     } catch (err) { toast(err.message, true); $('#jGo').disabled = false; }
   }
+  if (locked) $('#jChange').addEventListener('click', () => { const nm = $('#jName').value; teamLocked = false; renderJoin(); $('#jName').value = nm; setTimeout(() => { const t = $('#jTeam'); if (t) { t.focus(); t.select(); } }, 0); });
   $('#jSame').addEventListener('click', () => doJoin(true));
   $('#jOther').addEventListener('click', () => {
     $('#jTaken').classList.add('hide');
