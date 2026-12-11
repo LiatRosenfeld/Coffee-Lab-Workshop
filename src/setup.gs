@@ -162,7 +162,7 @@ function listBackups_() {
 
 /**
  * Empties the results tabs and resets the rounds for a new class. Groups, teams, recipes, settings and the
- * instructor link stay as they are. Every round is open again with its ranking hidden, and saving is on.
+ * instructor link stay as they are. Round 1 is open and the other rounds closed, every ranking is hidden, and saving is on.
  */
 function wipeResults_() {
   var ss = ss_();
@@ -180,7 +180,12 @@ function wipeResults_() {
       var rev = head.indexOf('Results revealed') + 1;
       var open = head.indexOf('Open') + 1;
       if (rev) rounds.getRange(2, rev, rounds.getLastRow() - 1, 1).setValue(false);
-      if (open) rounds.getRange(2, open, rounds.getLastRow() - 1, 1).setValue(true);
+      // Only round 1 is open: the phones' "Now" card follows the newest open round, and rounds are opened one at a time.
+      if (open) {
+        var nums = rounds.getRange(2, 1, rounds.getLastRow() - 1, 1).getValues();
+        var first = nums.reduce(function (m, r) { var n = Number(r[0]); return n && n < m ? n : m; }, Infinity);
+        rounds.getRange(2, open, nums.length, 1).setValues(nums.map(function (r) { return [Number(r[0]) === first]; }));
+      }
     }
     var cfg = ss.getSheetByName('Config');
     if (cfg && cfg.getLastRow() > 1) {
@@ -197,7 +202,7 @@ function wipeResults_() {
 /** Sheet menu: Coffee Lab > Start a new workshop. Same as the button on the instructor page. */
 function clearResults() {
   var ui = SpreadsheetApp.getUi();
-  var ok = ui.alert('Start a new workshop?', 'This saves a copy of all results to a new Google Sheet in your Drive, then empties Measurements, Tasting, Reflections, BrewOff and Rankings, and hides all results again. Groups, teams and recipes stay.', ui.ButtonSet.OK_CANCEL);
+  var ok = ui.alert('Start a new workshop?', 'This saves a copy of all results to a new Google Sheet in your Drive, then empties Measurements, Tasting, Reflections, BrewOff and Rankings, opens only round 1, and hides all results again. Groups, teams and recipes stay.', ui.ButtonSet.OK_CANCEL);
   if (ok !== ui.Button.OK) return;
   var backup = backupResults_();
   wipeResults_();
