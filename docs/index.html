@@ -75,6 +75,9 @@ button.cell:active{background:#E5E5EA}
 .tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--fill);color:var(--ink2);white-space:nowrap}
 .tag.ok{background:rgba(36,138,61,.13);color:var(--green)}
 .tag.live{background:rgba(201,52,0,.1);color:var(--orange)}
+/* Number check messages under a form */
+.issue{font-weight:500;line-height:1.3}.issue+.issue{margin-top:2px}
+.issue.err{color:var(--orange)}.issue.warn{color:var(--amber)}
 .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;color:#fff;font-weight:700;font-size:15px;flex:none}
 
 /* Cards */
@@ -291,6 +294,82 @@ const short = (s) => String(s || '').split(' (')[0];
 const peOf = (tds, mass, dose) => { const a = parseFloat(String(tds).replace(',', '.')), b = parseFloat(String(mass).replace(',', '.')); return a > 0 && b > 0 && dose ? Math.round(a * b / dose * 10) / 10 : null; };
 const peZone = (pe) => pe == null ? '' : pe < 18 ? 'under' : pe > 22 ? 'over' : 'ideal';
 const zoneText = { under: 'Under-extracted', ideal: 'Ideal range', over: 'Over-extracted', '': '' };
+
+/* --- sanity checks on typed numbers ---
+   'err' = impossible (a typo): saving is blocked until it is fixed.
+   'warn' = possible but unusual: the first Save tap shows the warning, a second tap ("Save anyway") saves. */
+const LIMITS = {
+  tds: { min: 0.3, max: 4, warnMin: 0.8, warnMax: 2.0 },   // % on the refractometer; most brews read 1.1–1.6
+  pe: { warnMin: 10, warnMax: 28 },                        // % extraction; beyond this the TDS or mass is almost surely off
+  temp: { min: 50, max: 100, warnOff: 5 },                 // °C; warn when more than 5 °C from the recipe
+  mass: { min: 50, over: 25, warnLow: 0.7 },               // g; block above water + 25 g, warn above water or below 70% of it
+  time: { warnOff: 1.5 }                                   // min away from the group's own time
+};
+// A typed number: null when empty, NaN when it is not a number.
+const numOf = (v) => { const s = String(v == null ? '' : v).trim(); if (!s) return null; const n = Number(s.replace(',', '.')); return isFinite(n) ? n : NaN; };
+// Water used in a round's recipe ("16 g coffee / 240 g water"), or 15 × dose if the recipe doesn't say.
+const waterOf = (r) => { const m = String((r.recipe || []).join('\n')).match(/(\d+(?:[.,]\d+)?)\s*g\s*water/i); return m ? parseFloat(m[1].replace(',', '.')) : (r.dose ? r.dose * 15 : 240); };
+function checkTds(v, out, k = 'tds') {
+  const x = numOf(v), L = LIMITS.tds;
+  if (x === null) return;
+  if (isNaN(x)) return out.push({ k, lvl: 'err', msg: 'TDS should be a number, like 1.30.' });
+  if (x > L.max) return out.push({ k, lvl: 'err', msg: `TDS ${x}% is too high to be right.${x <= 40 ? ` Did you mean ${Math.round(x * 10) / 100}%?` : ''}` });
+  if (x < L.min) return out.push({ k, lvl: 'err', msg: `TDS ${x}% is too low to be right. Read the refractometer again.` });
+  if (x < L.warnMin || x > L.warnMax) out.push({ k, lvl: 'warn', msg: `TDS ${x}% is unusual. Most brews read 0.8–2.0%.` });
+}
+function checkMass(v, water, out, k = 'mass', label = 'Brew mass') {
+  const x = numOf(v), L = LIMITS.mass;
+  if (x === null) return;
+  if (isNaN(x)) return out.push({ k, lvl: 'err', msg: label + ' should be a number of grams, like 210.' });
+  if (x > water + L.over) return out.push({ k, lvl: 'err', msg: `${x} g is more than the ${water} g of water. Tare the cup, then weigh again.` });
+  if (x < L.min) return out.push({ k, lvl: 'err', msg: `${x} g is too little for ${water} g of water. Weigh the brew again.` });
+  if (x > water) out.push({ k, lvl: 'warn', msg: `${x} g is more than the ${water} g of water. Did you tare the cup?` });
+  else if (x < water * L.warnLow) out.push({ k, lvl: 'warn', msg: `${x} g is low for ${water} g of water. Spilled some?` });
+}
+function checkTemp(v, recipe, out, k = 'temp') {
+  const x = numOf(v), L = LIMITS.temp;
+  if (x === null) return;
+  if (isNaN(x) || x < L.min || x > L.max) return out.push({ k, lvl: 'err', msg: `Water temp should be between ${L.min} and ${L.max} °C${recipe ? ` (recipe: ${recipe} °C)` : ''}.` });
+  if (recipe && Math.abs(x - recipe) > L.warnOff) out.push({ k, lvl: 'warn', msg: `${x} °C is far from the recipe's ${recipe} °C.` });
+}
+function checkPe(pe, out) {
+  if (pe == null) return;
+  if (pe < LIMITS.pe.warnMin || pe > LIMITS.pe.warnMax) out.push({ k: 'pe', lvl: 'warn', msg: `PE ${pe.toFixed(1)}% is unlikely (most brews 14–26%). Check TDS and brew mass.` });
+}
+/** Checks on a team's brew measurements for round r. */
+function checkBrew(d, r, mine) {
+  const out = [], water = waterOf(r);
+  checkTds(d.tds, out);
+  checkMass(d.mass, water, out);
+  const t = minutes(d.brewTime), want = mine && mine.timer ? mine.timer / 60 : null;
+  if (t != null && want && Math.abs(t - want) >= LIMITS.time.warnOff) out.push({ k: 'time', lvl: 'warn', msg: `Your group brews for ${Math.round(want * 10) / 10} min, but you picked ${t} min.` });
+  checkTemp(d.waterTemp, r.waterTemp, out);
+  if (!out.some((x) => x.lvl === 'err')) checkPe(peOf(d.tds, d.mass, r.dose), out);
+  return out;
+}
+/** Shows issues in a message line and marks the fields. fields maps an issue key to its input. Returns true when anything blocks. */
+function showIssues(box, issues, fields, hint) {
+  Object.keys(fields).forEach((k) => { const el = fields[k]; if (!el) return; const i = issues.find((x) => x.k === k); el.style.color = i ? (i.lvl === 'err' ? 'var(--orange)' : 'var(--amber)') : ''; });
+  if (!box) return issues.some((x) => x.lvl === 'err');
+  if (!issues.length) { box.innerHTML = hint || ''; box.classList.toggle('hide', !hint); return false; }
+  const list = issues.filter((x) => x.lvl === 'err').concat(issues.filter((x) => x.lvl === 'warn')).slice(0, 2);
+  box.classList.remove('hide');
+  box.innerHTML = list.map((x) => `<div class="issue ${x.lvl}">${x.lvl === 'err' ? '⛔' : '⚠️'} ${esc(x.msg)}</div>`).join('');
+  return issues.some((x) => x.lvl === 'err');
+}
+/** Wires a Save button to the checks: errors block; warnings need a second tap ("Save anyway"). Returns a reset function. */
+function guardSave(btn, label, check, save) {
+  let confirmed = false;
+  const reset = () => { if (confirmed) { confirmed = false; btn.textContent = label; btn.classList.remove('gold'); } };
+  btn.addEventListener('click', () => {
+    const issues = check(true);
+    const err = issues.find((x) => x.lvl === 'err');
+    if (err) { toast(err.msg, true); reset(); return; }
+    if (issues.length && !confirmed) { confirmed = true; btn.textContent = 'Save anyway'; btn.classList.add('gold'); toast(issues[0].msg + ' If it is right, tap Save anyway.', true); return; }
+    confirmed = false; save();
+  });
+  return reset;
+}
 // Brew time is kept in minutes, in half-minute steps (picked from a list).
 // Older values may be "4:00" (m:ss) or a date that Sheets made from it ("Sat Dec 30 1899 04:00:00 ..."); both mean 4 min.
 const minutes = (v) => {
@@ -688,6 +767,7 @@ function renderRecordForm(r, host) {
   const draft = store.get(`m:${me.team}:${r.round}`, null);
   const v = (k, d) => draft && draft[k] != null ? draft[k] : n[k] != null && n[k] !== '' ? n[k] : d;
   const savedM = S.measurements[r.round];
+  const HINT = 'Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.';
   host.innerHTML = `
     <div><div class="sh">${L.unsupported ? "Your team's measurements" : 'You are recording for Team ' + esc(me.team)}</div>
     <div class="list">
@@ -695,22 +775,34 @@ function renderRecordForm(r, host) {
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
       <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
       <label class="cell"><span class="lbl">Water temp</span><input id="mTemp" inputmode="decimal" min="50" max="100" value="${esc(v('waterTemp', r.waterTemp || ''))}"><span class="unit">°C</span></label>
-    </div><div class="sf">Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.</div></div>
+    </div><div class="sf" id="mMsg">${HINT}</div></div>
     <div class="pe" id="mPe"></div>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
       <button class="btn" type="button" id="mSave">${savedM ? 'Update measurements' : 'Save measurements'}</button>
       <p class="small" style="text-align:center">${L.unsupported ? 'One set per team.' : 'Your teammates see these numbers live.'}${savedM && savedM.savedBy ? ' Last saved by ' + esc(savedM.savedBy) + '.' : ''}</p></div>`;
   const read = () => ({ tds: $('#mTds').value, mass: $('#mMass').value, brewTime: $('#mTime').value, waterTemp: $('#mTemp').value });
   const upd = (push) => {
-    const d = read(), pe = peOf(d.tds, d.mass, r.dose), z = peZone(pe), el = $('#mPe');
+    // No PE from an impossible number (a TDS of 13 would show 166%).
+    const d = read(), bad = checkBrew(d, r, mine).some((x) => x.lvl === 'err' && (x.k === 'tds' || x.k === 'mass'));
+    const pe = bad ? null : peOf(d.tds, d.mass, r.dose), z = peZone(pe), el = $('#mPe');
     el.className = 'pe ' + z;
     el.innerHTML = `<div><div class="small">PE = TDS × brew mass ÷ ${esc(r.dose)} g</div><div class="big">${pe == null ? '–' : pe.toFixed(1) + '%'}</div></div><div class="zone">${zoneText[z]}</div>`;
     store.set(`m:${me.team}:${r.round}`, d);
     if (push && !L.unsupported) { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushDraft(r, d), 600); }
   };
-  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => $(s).addEventListener(s === '#mTime' ? 'change' : 'input', () => upd(true)));
+  // Number checks: shown when a field is left (or on Save); while typing, a fixed field clears its message.
+  const fields = { tds: $('#mTds'), mass: $('#mMass'), time: $('#mTime'), temp: $('#mTemp') };
+  let shown = false;
+  const check = (show) => { const iss = checkBrew(read(), r, mine); if (show) shown = true; if (shown) showIssues($('#mMsg'), iss, fields, HINT); return iss; };
+  const saveLabel = $('#mSave').textContent;
+  ['#mTds', '#mMass', '#mTime', '#mTemp'].forEach((s) => {
+    $(s).addEventListener(s === '#mTime' ? 'change' : 'input', () => { upd(true); resetSave(); if (shown) check(false); });
+    $(s).addEventListener(s === '#mTime' ? 'change' : 'blur', () => { if (read()[{ '#mTds': 'tds', '#mMass': 'mass', '#mTime': 'brewTime', '#mTemp': 'waterTemp' }[s]] !== '') check(true); });
+  });
   upd(false);
-  $('#mSave').addEventListener('click', async () => {
+  if (Object.values(read()).some((x) => x !== '')) check(true);
+  const resetSave = guardSave($('#mSave'), saveLabel, () => check(true), async () => {
+    if (!$('#mTds').value.trim() || !$('#mMass').value.trim()) { toast('Enter TDS and brew mass first.', true); return; }
     $('#mSave').disabled = true; clearTimeout(pushTimer);
     try {
       const d = read();
@@ -770,6 +862,7 @@ function paneTaste(r) {
   const pages = [brewPage].concat(TASTE_PAGES.map(([a, b]) => `${head}<div class="card ratecard">${W.categories.slice(a, b).map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>`));
   pages.push(`${head}
     <div class="list"><label class="cell"><span class="lbl">Their TDS</span><input name="tds" id="tTds" inputmode="decimal" placeholder="from the station" value="${esc(d.tds == null ? '' : d.tds)}"><span class="unit">%</span></label></div>
+    <div class="sf hide" id="tMsg" style="margin-top:-6px"></div>
     <textarea class="ta" id="tNotes" maxlength="1000" placeholder="Tasting notes: caramel, bright, a little thin…">${esc(d.notes || '')}</textarea>
     <div class="pe"><div><div class="small">Your total</div><div class="big" data-total>0</div></div><div class="zone" style="color:var(--ink2)">out of 60</div></div>
     <button class="btn" type="button" id="tSave">${saved ? 'Update' : 'Save'} ${g === me.group ? 'my rating' : 'group ' + esc(g)}</button>`);
@@ -785,12 +878,22 @@ function paneTaste(r) {
     // When every category on this page is rated, move on by itself.
     const pi = P.i - 1; if (pi >= 0 && pi < TASTE_PAGES.length && W.categories.slice(...TASTE_PAGES[pi]).every((k) => d.scores[k]) && W.categories.slice(...TASTE_PAGES[pi]).indexOf(c) === TASTE_PAGES[pi][1] - TASTE_PAGES[pi][0] - 1) setTimeout(() => P.go(P.i + 1), 280);
   }));
-  $('#tTds').addEventListener('input', keep); $('#tNotes').addEventListener('input', keep); keep();
+  // Their TDS gets the same checks as the brew form (warnings ask for a second tap).
+  let tShown = false;
+  const tCheck = (show) => { const iss = []; checkTds($('#tTds').value, iss); if (show) tShown = true; if (tShown) showIssues($('#tMsg'), iss, { tds: $('#tTds') }); return iss; };
+  $('#tTds').addEventListener('input', () => { keep(); resetSave(); if (tShown) tCheck(false); });
+  $('#tTds').addEventListener('blur', () => { if ($('#tTds').value.trim()) tCheck(true); });
+  $('#tNotes').addEventListener('input', keep); keep();
   if (g !== me.group && !d.tds) classMeasurements(r.round).then((data) => {
     const x = data && data.groups.find((y) => y.group === g), el = $('#tTds');
     if (x && x.avg.tds != null && el && !el.value) { el.value = x.avg.tds; keep(); }
   });
-  $('#tSave').addEventListener('click', async () => {
+  const resetSave = guardSave($('#tSave'), $('#tSave').textContent, () => {
+    // Scores are picked from 1–10 buttons, so a missing score is the only possible problem there.
+    const missing = W.categories.filter((c) => !d.scores[c]);
+    if (missing.length) return [];
+    return tCheck(true);
+  }, async () => {
     const missing = W.categories.filter((c) => !d.scores[c]);
     if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); P.go(W.categories.indexOf(missing[0]) < 3 ? 1 : 2); return; }
     const btn = $('#tSave'); btn.disabled = true;
@@ -908,12 +1011,49 @@ function renderBrewOff() {
   const pages = [
     `<h2>My brew plan</h2>${choice('Equipment', ['Clever Dripper', 'AeroPress'])}${choice('Grind', ['Coarse', 'Medium', 'Fine'])}${choice('Filter', ['Paper', 'Metal'])}${choice('Roast', ['Light', 'Medium', 'Dark'])}`,
     `<h2>Recipe</h2><div class="list">${field('Dose (g)', 'Dose', 'g')}${field('Water (g)', 'Water', 'g')}${field('Temp (C)', 'Water temp', '°C')}${field('Time (min)', 'Time', 'min')}</div>
+     <div class="sf hide" data-msg="1" style="margin-top:-6px"></div>
      <div class="sh" style="margin-top:4px;padding-bottom:0">Why I chose these variables</div><textarea class="ta" data-k="Why" placeholder="e.g. Finer grind for more sweetness…">${esc(d.Why || '')}</textarea>`,
-    `<h2>Results</h2><div class="list">${field('TDS (%)', 'TDS', '%')}${field('Brew mass (g)', 'Brew mass', 'g')}${field('Blind votes', 'Blind votes', '', 'numeric')}${field('Final ranking', 'Final ranking', '', 'text')}</div><div class="pe" id="bPe"></div>`,
+    `<h2>Results</h2><div class="list">${field('TDS (%)', 'TDS', '%')}${field('Brew mass (g)', 'Brew mass', 'g')}${field('Blind votes', 'Blind votes', '', 'numeric')}${field('Final ranking', 'Final ranking', '', 'text')}</div><div class="sf hide" data-msg="2" style="margin-top:-6px"></div><div class="pe" id="bPe"></div>`,
     `<h2>What I'd do differently next time</h2><textarea class="ta" data-k="Next time" placeholder="Your answer">${esc(d['Next time'] || '')}</textarea>
      <button class="btn" type="button" id="bSave">Save Brew-Off</button><p class="small" style="text-align:center">Saves every page of your plan and results.</p>`
   ];
-  pager(main, pages, { page: view.page || 0, nextLabels: ['Recipe', 'Results', 'Next time'], onChange: (i) => { view.page = i; } });
+  const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Recipe', 'Results', 'Next time'], onChange: (i) => { view.page = i; } });
+  // Number checks for the plan and results (page 1 = recipe, page 2 = results).
+  const PAGE_OF = { dose: 1, water: 1, temp: 1, time: 1, tds: 2, mass: 2, votes: 2, pe: 2 };
+  const KEY_OF = { dose: 'Dose (g)', water: 'Water (g)', temp: 'Temp (C)', time: 'Time (min)', tds: 'TDS (%)', mass: 'Brew mass (g)', votes: 'Blind votes' };
+  const bCheck = () => {
+    const out = [];
+    const dose = numOf(d['Dose (g)']), water = numOf(d['Water (g)']), time = numOf(d['Time (min)']), votes = numOf(d['Blind votes']);
+    if (dose !== null) {
+      if (isNaN(dose) || dose < 5 || dose > 60) out.push({ k: 'dose', lvl: 'err', msg: 'Dose is the dry coffee in grams, between 5 and 60 (like 16).' });
+      else if (dose < 10 || dose > 30) out.push({ k: 'dose', lvl: 'warn', msg: `A ${dose} g dose is unusual. Most brews use 12–25 g.` });
+    }
+    if (water !== null) {
+      if (isNaN(water) || water < 50 || water > 1000) out.push({ k: 'water', lvl: 'err', msg: 'Water should be in grams, between 50 and 1000 (like 240).' });
+      else if (dose > 0 && dose <= 60 && (water / dose < 10 || water / dose > 20)) out.push({ k: 'water', lvl: 'warn', msg: `${dose} g to ${water} g is a 1:${Math.round(water / dose)} ratio. Most recipes use 1:14 to 1:17.` });
+    }
+    checkTemp(d['Temp (C)'], null, out);
+    const tv = numOf(d['Temp (C)']); if (tv >= 50 && tv <= 100 && (tv < 85 || tv > 98)) out.push({ k: 'temp', lvl: 'warn', msg: `${tv} °C is unusual. Most brews use 88–96 °C.` });
+    if (time !== null) {
+      if (isNaN(time) || time <= 0 || time > 30) out.push({ k: 'time', lvl: 'err', msg: 'Time should be in minutes, between 0.5 and 30 (like 4).' });
+      else if (time > 15) out.push({ k: 'time', lvl: 'warn', msg: `${time} min is a very long brew.` });
+    }
+    checkTds(d['TDS (%)'], out);
+    const w = water > 0 && water <= 1000 ? water : null;
+    if (w) checkMass(d['Brew mass (g)'], w, out);
+    else { const m = numOf(d['Brew mass (g)']); if (m !== null && (isNaN(m) || m < 10 || m > 1000)) out.push({ k: 'mass', lvl: 'err', msg: 'Brew mass should be in grams, like 210.' }); }
+    if (votes !== null && (isNaN(votes) || votes < 0 || votes % 1)) out.push({ k: 'votes', lvl: 'err', msg: 'Blind votes should be a whole number, like 3.' });
+    if (!out.some((x) => x.lvl === 'err')) checkPe(peOf(d['TDS (%)'], d['Brew mass (g)'], dose), out);
+    return out;
+  };
+  let bShown = false;
+  const bShow = () => {
+    const iss = bCheck(), fields = {};
+    Object.keys(KEY_OF).forEach((k) => { fields[k] = $(`input[data-k="${CSS.escape(KEY_OF[k])}"]`); });
+    [1, 2].forEach((pg) => showIssues($(`[data-msg="${pg}"]`), iss.filter((x) => PAGE_OF[x.k] === pg), {}));
+    showIssues(null, iss, fields);
+    return iss;
+  };
   const keep = () => {
     store.set(`b:${me.team}:${me.name}`, d);
     const pe = peOf(d['TDS (%)'], d['Brew mass (g)'], parseFloat(d['Dose (g)'])), z = peZone(pe);
@@ -923,9 +1063,16 @@ function renderBrewOff() {
   $$('.seg[data-k]').forEach((c) => $$('button', c).forEach((b) => b.addEventListener('click', () => {
     d[c.dataset.k] = b.dataset.o; $$('button', c).forEach((x) => x.classList.toggle('on', x === b)); keep();
   })));
-  $$('input[data-k],textarea[data-k]').forEach((i) => i.addEventListener('input', () => { d[i.dataset.k] = i.value; keep(); }));
+  $$('input[data-k],textarea[data-k]').forEach((i) => i.addEventListener('input', () => { d[i.dataset.k] = i.value; keep(); resetSave(); if (bShown) bShow(); }));
+  $$('input[data-k]').forEach((i) => i.addEventListener('blur', () => { if (i.value.trim()) { bShown = true; bShow(); } }));
   keep();
-  $('#bSave').addEventListener('click', async () => {
+  if (Object.keys(KEY_OF).some((k) => String(d[KEY_OF[k]] || '').trim())) { bShown = true; bShow(); }
+  const resetSave = guardSave($('#bSave'), $('#bSave').textContent, () => {
+    bShown = true; const iss = bShow();
+    const first = iss.find((x) => x.lvl === 'err') || iss[0];
+    if (first) P.go(PAGE_OF[first.k]);
+    return iss;
+  }, async () => {
     try { await call('saveBrewOff', me.team, me.name, d); store.del(`b:${me.team}:${me.name}`); await refresh(); toast('Brew-Off saved'); } catch (err) { toast(err.message, true); }
   });
 }

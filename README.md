@@ -11,6 +11,10 @@ It costs nothing. The pages are hosted free on GitHub Pages, and they save to a 
 
 The phone app is laid out like an iOS app: every screen fits on the phone without scrolling. Long screens are split into pages (swipe, or tap Next), each round has Brew / Taste / Results tabs, and a tab bar holds Rounds, My Data, Brew-Off and Guide.
 
+### Number checks
+
+The app checks every number as it is typed. An impossible number (a typo) shows a red message and cannot be saved: TDS below 0.3% or above 4% (13 suggests "Did you mean 1.3%?"), brew mass under 50 g or more than 25 g over the recipe's water (usually the cup was not tared), water temperature outside 50–100 °C. An unusual but possible number shows an amber warning, and the Save button turns into **Save anyway**: TDS outside 0.8–2.0%, brew mass above the water or below 70% of it, water more than 5 °C from the recipe, brew time 1.5 min or more away from the group's own time, and PE below 10% or above 28%. The taster's copy of a station's TDS and the Brew-Off plan (dose, water, temperature, time, TDS, brew mass, votes) get the same kind of checks. Taste scores are picked from 1–10 buttons, so they can't be out of range. The limits are in `LIMITS` near the top of the script in `src/Index.html`; the server refuses the impossible ones too.
+
 ## Where things live
 
 | What | Where |
