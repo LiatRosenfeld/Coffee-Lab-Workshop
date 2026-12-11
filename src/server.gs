@@ -389,8 +389,9 @@ function saveMeasurement(team, name, round, data) {
   var rec = recorder_(tg.team);
   if (rec && norm_(rec.name) !== norm_(who)) throw new Error(rec.name + ' is recording for your team. Tap "Take over" to record instead.');
   var tds = num_(data.tds), mass = num_(data.mass);
-  if (tds === null || tds <= 0 || tds > 5) throw new Error('TDS should be a number like 1.30.');
-  if (mass === null || mass <= 0 || mass > 1000) throw new Error('Brew mass should be in grams, like 210.');
+  // Same hard limits as the phone app (src/Index.html LIMITS); the app also warns about unusual values before saving.
+  if (tds === null || tds < 0.3 || tds > 4) throw new Error('TDS should be a number between 0.3 and 4, like 1.30.');
+  if (mass === null || mass < 50 || mass > 400) throw new Error('Brew mass should be in grams, between 50 and 400 (like 210).');
   var temp = num_(data.waterTemp);
   if (temp !== null && (temp < 50 || temp > 100)) throw new Error('Water temperature should be in °C, between 50 and 100 (like 94).');
   var pe = r.dose ? round1_(tds * mass / r.dose) : '';
@@ -472,6 +473,8 @@ function saveTasting(team, name, round, groupTasted, data) {
   var g = String(groupTasted || '').trim().toUpperCase();
   var groups = readGroups_();
   if (!groups[g]) throw new Error('Unknown group ' + g + '.');
+  var tt = num_(data.tds);
+  if (String(data.tds == null ? '' : data.tds).trim() !== '' && (tt === null || tt < 0.3 || tt > 4)) throw new Error('Their TDS should be a number between 0.3 and 4, like 1.30.');
   var row = {
     'Saved at': new Date(), 'Taster': who, 'Team': tg.team, 'Taster group': tg.group, 'Round': r.round,
     'Group tasted': g, 'Setting tasted': (groups[g].rounds[r.round] || {}).setting || '',
