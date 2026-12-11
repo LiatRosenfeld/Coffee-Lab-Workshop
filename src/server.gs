@@ -79,7 +79,8 @@ function apiFunctions_() {
     saveTasting: saveTasting, saveReflection: saveReflection, saveBrewOff: saveBrewOff, getStatus: getStatus,
     getCardsData: getCardsData, getTeamBrew: getTeamBrew, getClassMeasurements: getClassMeasurements, claimRecorder: claimRecorder, pushBrewDraft: pushBrewDraft,
     instructorState: instructorState, instructorSetRound: instructorSetRound,
-    instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts };
+    instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts,
+    instructorStartNewWorkshop: instructorStartNewWorkshop };
 }
 
 /** Body: {"fn": "getWorkshop", "args": [...]}. Answer: {"ok": true, "result": ...} or {"ok": false, "error": "..."}. */
@@ -708,8 +709,23 @@ function instructorState(key) {
     cardsUrl: cardsUrl_(),
     slidesUrl: SITE_URL ? SITE_URL + 'slides.html' : '',
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
-    groups: groups, teams: status, liveRankings: live
+    groups: groups, teams: status, liveRankings: live,
+    resultRows: resultCounts_(), backups: listBackups_()
   };
+}
+
+/**
+ * The instructor page's "Start a new workshop" button: saves a copy of the old results to a new Google Sheet,
+ * then empties the results tabs (setup stays). confirm must be 'NEW WORKSHOP' so a stray request can't wipe.
+ */
+function instructorStartNewWorkshop(key, confirm) {
+  checkKey_(key);
+  if (confirm !== 'NEW WORKSHOP') throw new Error('Not confirmed.');
+  var backup = backupResults_();
+  wipeResults_();
+  var state = instructorState(key);
+  state.justCleared = { backup: backup, at: Date.now() };
+  return state;
 }
 
 function instructorSetRound(key, round, field, value) {

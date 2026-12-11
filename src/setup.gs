@@ -110,27 +110,96 @@ function onEdit() {
   try { forgetSetup_(); } catch (e) { /* ignore */ }
 }
 
-function clearResults() {
-  var ui = SpreadsheetApp.getUi();
-  var ok = ui.alert('Start a new workshop?', 'This deletes every row in Measurements, Tasting, Reflections, BrewOff and Rankings, and hides all results again. Make a copy of the Sheet first if you want to keep them.', ui.ButtonSet.OK_CANCEL);
-  if (ok !== ui.Button.OK) return;
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'].forEach(function (name) {
+var RESULT_TABS = ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'];
+var BACKUPS_TAB = 'Backups';
+var BACKUP_HEADERS = ['Saved at', 'Backup', 'Rows', 'Link'];
+
+/** How many saved rows each results tab holds (header row not counted). */
+function resultCounts_() {
+  var ss = ss_();
+  var out = { total: 0 };
+  RESULT_TABS.forEach(function (name) {
     var sh = ss.getSheetByName(name);
-    if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+    var n = sh ? Math.max(sh.getLastRow() - 1, 0) : 0;
+    out[name] = n;
+    out.total += n;
   });
-  // Forget each team's recorder and joined names too, so a new class starts fresh.
-  var props = PropertiesService.getScriptProperties();
-  Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf('rec:') === 0 || k.indexOf('who:') === 0 || k.indexOf('row:') === 0) props.deleteProperty(k); });
-  var rounds = ss.getSheetByName('Rounds');
-  if (rounds && rounds.getLastRow() > 1) {
-    var head = rounds.getRange(1, 1, 1, rounds.getLastColumn()).getValues()[0].map(String);
-    var c = head.indexOf('Results revealed') + 1;
-    if (c) rounds.getRange(2, c, rounds.getLastRow() - 1, 1).setValue(false);
-  }
+  return out;
+}
+
+/**
+ * Copies every results tab into a new Google Sheet in the app account's Drive, and notes it in the Backups tab.
+ * Returns { name, url, rows }, or null when there is nothing to keep.
+ */
+function backupResults_() {
+  var ss = ss_();
+  var counts = resultCounts_();
+  if (!counts.total) return null;
+  var tz = ss.getSpreadsheetTimeZone ? ss.getSpreadsheetTimeZone() : 'America/Los_Angeles';
+  var name = 'Coffee Lab results ' + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd h.mm a');
+  var copy = SpreadsheetApp.create(name);
+  var blank = copy.getSheets()[0];
+  RESULT_TABS.forEach(function (tab) {
+    var sh = ss.getSheetByName(tab);
+    if (sh) sh.copyTo(copy).setName(tab);
+  });
+  if (copy.getSheets().length > 1) copy.deleteSheet(blank);
+  var log = ss.getSheetByName(BACKUPS_TAB);
+  if (!log) { ensureTab_(ss, BACKUPS_TAB, [BACKUP_HEADERS.slice()]); log = ss.getSheetByName(BACKUPS_TAB); }
+  log.appendRow([new Date(), name, counts.total, copy.getUrl()]);
+  return { name: name, url: copy.getUrl(), rows: counts.total };
+}
+
+/** The last few backups, newest first, for the instructor page. */
+function listBackups_() {
+  var sh = ss_().getSheetByName(BACKUPS_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return readTable_(BACKUPS_TAB).map(function (r) {
+    return { name: String(r['Backup']), url: String(r['Link']), rows: Number(r['Rows']) || 0,
+      at: r['Saved at'] instanceof Date ? r['Saved at'].getTime() : null };
+  }).filter(function (b) { return b.url; }).reverse().slice(0, 5);
+}
+
+/**
+ * Empties the results tabs and resets the rounds for a new class. Groups, teams, recipes, settings and the
+ * instructor link stay as they are. Every round is open again with its ranking hidden, and saving is on.
+ */
+function wipeResults_() {
+  var ss = ss_();
+  withLock_(function () {
+    RESULT_TABS.forEach(function (name) {
+      var sh = ss.getSheetByName(name);
+      if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+    });
+    // Forget each team's recorder, joined names and row counters too, so a new class starts fresh.
+    var props = PropertiesService.getScriptProperties();
+    Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf('rec:') === 0 || k.indexOf('who:') === 0 || k.indexOf('row:') === 0) props.deleteProperty(k); });
+    var rounds = ss.getSheetByName('Rounds');
+    if (rounds && rounds.getLastRow() > 1) {
+      var head = rounds.getRange(1, 1, 1, rounds.getLastColumn()).getValues()[0].map(String);
+      var rev = head.indexOf('Results revealed') + 1;
+      var open = head.indexOf('Open') + 1;
+      if (rev) rounds.getRange(2, rev, rounds.getLastRow() - 1, 1).setValue(false);
+      if (open) rounds.getRange(2, open, rounds.getLastRow() - 1, 1).setValue(true);
+    }
+    var cfg = ss.getSheetByName('Config');
+    if (cfg && cfg.getLastRow() > 1) {
+      var vals = cfg.getRange(1, 1, cfg.getLastRow(), 1).getValues();
+      for (var i = 1; i < vals.length; i++) if (norm_(vals[i][0]) === 'saving open') cfg.getRange(i + 1, 2).setValue(true);
+    }
+  });
   // Forget cached results and teams' last live brew numbers.
   forgetSetup_();
   var cache = CacheService.getScriptCache();
   Object.keys(readTeams_()).forEach(function (t) { [1, 2, 3, 4].forEach(function (n) { cache.remove(liveKey_('saved', t, n)); cache.remove(liveKey_('draft', t, n)); }); });
-  ui.alert('Results cleared.');
+}
+
+/** Sheet menu: Coffee Lab > Start a new workshop. Same as the button on the instructor page. */
+function clearResults() {
+  var ui = SpreadsheetApp.getUi();
+  var ok = ui.alert('Start a new workshop?', 'This saves a copy of all results to a new Google Sheet in your Drive, then empties Measurements, Tasting, Reflections, BrewOff and Rankings, and hides all results again. Groups, teams and recipes stay.', ui.ButtonSet.OK_CANCEL);
+  if (ok !== ui.Button.OK) return;
+  var backup = backupResults_();
+  wipeResults_();
+  ui.alert(backup ? 'Done. The old results (' + backup.rows + ' rows) are saved in "' + backup.name + '" in your Google Drive, and the app is empty and ready.' : 'Done. There were no results to save, and the app is ready.');
 }

@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { load } = require('./gas-mock');
 
-const { ctx: g, sheets, alerts } = load();
+const { ctx: g, sheets, alerts, created } = load();
 g.setupWorkshop();
 assert.ok(alerts[0].startsWith('Done! Created tabs'), 'setup reports created tabs');
 
@@ -162,13 +162,50 @@ assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
 g.instructorSetTeamCounts(key, { A: 4, B: 4, C: 4, D: 4 });
 
-// Clearing results keeps setup and hides rankings.
+// "Start a new workshop" on the instructor page: backs up, then empties the results; setup stays.
+const tastingRows = sheets.Tasting.getLastRow() - 1;
+assert.ok(tastingRows > 0);
+g.instructorSetRound(key, 2, 'open', false);
+const cfgRow = sheets.Config._rows.findIndex((r) => r[0] === 'Saving open');
+sheets.Config._rows[cfgRow][1] = false;
+const pre = g.instructorState(key);
+assert.ok(pre.resultRows.total >= tastingRows && pre.resultRows.Tasting === tastingRows, 'instructor sees how many entries there are');
+assert.deepStrictEqual(Array.from(pre.backups), [], 'no backups yet');
+assert.throws(() => g.instructorStartNewWorkshop(key), /Not confirmed/, 'needs the confirm word');
+assert.throws(() => g.instructorStartNewWorkshop('wrong-key-wrong-key', 'NEW WORKSHOP'), /not valid/);
+assert.strictEqual(sheets.Tasting.getLastRow() - 1, tastingRows, 'nothing wiped by refused requests');
+const viaApi = JSON.parse(g.doPost({ postData: { contents: JSON.stringify({ fn: 'instructorStartNewWorkshop', args: [key, 'NEW WORKSHOP'] }) } }).text);
+assert.ok(viaApi.ok, 'API new workshop: ' + viaApi.error);
+const nw = viaApi.result;
+assert.strictEqual(nw.justCleared.backup.rows, pre.resultRows.total);
+assert.strictEqual(created.length, 1, 'one backup Sheet made');
+const bk = created[0];
+assert.deepStrictEqual(bk.getSheets().map((t) => t.getName()), ['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'], 'backup has the results tabs only');
+assert.strictEqual(bk.getSheetByName('Tasting').getLastRow() - 1, tastingRows, 'backup keeps every tasting row');
+assert.strictEqual(nw.resultRows.total, 0, 'results emptied');
+['Measurements', 'Tasting', 'Reflections', 'BrewOff', 'Rankings'].forEach((t) => assert.strictEqual(sheets[t].getLastRow(), 1, t + ' emptied, header kept'));
+assert.strictEqual(nw.backups.length, 1);
+assert.strictEqual(nw.backups[0].url, bk.getUrl(), 'backup listed for the instructor');
+assert.strictEqual(sheets.Backups.getLastRow(), 2, 'Backups tab notes it');
+assert.ok(nw.rounds.every((r) => r.open && !r.revealed), 'every round open, no ranking shown');
+assert.strictEqual(g.readConfig_().savingOpen, true, 'saving switched back on');
+assert.strictEqual(sheets.Teams.getLastRow(), 17, 'teams kept');
+assert.strictEqual(sheets.Settings.getLastRow(), 17, 'settings kept');
+assert.strictEqual(g.getTeamBrew('A1', 1).recorder, '', 'recorders forgotten');
+assert.strictEqual(g.join('C3', 'Noa', 'phone-9').nameTaken, undefined, 'joined names forgotten');
+assert.strictEqual(g.instructorState(key).liveRankings[1].reduce((s, x) => s + x.votes, 0), 0);
+// New saves land at the top again (row counters reset).
+g.saveMeasurement('A1', 'Pat', 1, { tds: 1.3, mass: 205, brewTime: '4:00', waterTemp: 94 });
+assert.strictEqual(sheets.Measurements.getLastRow(), 2, 'first new save goes in row 2');
+
+// The Sheet menu does the same; with nothing new to keep it makes no empty backup.
 g.SpreadsheetApp.getUi = () => ({ alert: () => 'OK', ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 'OK' } });
+sheets.Measurements.deleteRows(2, 1);
 g.clearResults();
+assert.strictEqual(created.length, 1, 'no backup when there is nothing to save');
 assert.strictEqual(sheets.Tasting.getLastRow(), 1);
 assert.strictEqual(g.getStatus().rounds[0].revealed, false);
 assert.strictEqual(sheets.Teams.getLastRow(), 17);
-assert.strictEqual(g.getTeamBrew('A1', 1).recorder, '', 'clearing results forgets recorders');
 
 // JSON API used by the GitHub Pages copies.
 const api = (fn, args) => JSON.parse(g.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).text);

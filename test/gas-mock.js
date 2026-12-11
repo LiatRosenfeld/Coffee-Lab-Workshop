@@ -19,6 +19,8 @@ function makeSheet(name) {
     deleteRow: (i) => rows.splice(i - 1, 1),
     deleteRows: (i, n) => rows.splice(i - 1, n),
     setFrozenRows: () => {},
+    setName: (n) => { name = n; return sheet; },
+    copyTo: (other) => { const c = other.insertSheet('Copy of ' + name); rows.forEach((r) => c._rows.push(r.slice())); return c; },
     getDataRange: () => sheet.getRange(1, 1, Math.max(rows.length, 1), Math.max(width(), 1)),
     getRange: (r, c, nr = 1, nc = 1) => ({
       getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = []; for (let j = 0; j < nc; j++) row.push(rows[r - 1 + i] && rows[r - 1 + i][c - 1 + j] !== undefined ? rows[r - 1 + i][c - 1 + j] : ''); out.push(row); } return out; },
@@ -35,7 +37,21 @@ function load() {
   const alerts = [];
   const props = {};
   const cache = {};
+  const created = [];
+  function makeSpreadsheet(title) {
+    const tabs = { Sheet1: makeSheet('Sheet1') };
+    const o = {
+      title, getUrl: () => 'https://docs.google.com/spreadsheets/d/backup' + created.length,
+      insertSheet: (n) => (tabs[n] = makeSheet(n)),
+      getSheets: () => Object.values(tabs),
+      getSheetByName: (n) => Object.values(tabs).find((t) => t.getName() === n) || null,
+      deleteSheet: (s) => { Object.keys(tabs).forEach((k) => { if (tabs[k] === s) delete tabs[k]; }); }
+    };
+    created.push(o);
+    return o;
+  }
   const ss = {
+    getSpreadsheetTimeZone: () => 'America/Los_Angeles',
     getSheetByName: (n) => sheets[n] || null,
     insertSheet: (n) => (sheets[n] = makeSheet(n)),
     getSheets: () => Object.values(sheets),
@@ -43,9 +59,9 @@ function load() {
   };
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({ alert: (m) => alerts.push(m), createMenu: () => ({ addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }) }) },
+    SpreadsheetApp: { create: makeSpreadsheet, flush() {}, getActiveSpreadsheet: () => ss, getUi: () => ({ alert: (m) => alerts.push(m), createMenu: () => ({ addItem() { return this; }, addSeparator() { return this; }, addToUi() {} }) }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => { const o = { text: t, setMimeType() { return o; } }; return o; } },
-    Utilities: { getUuid: () => require('crypto').randomUUID(), sleep: () => {} },
+    Utilities: { getUuid: () => require('crypto').randomUUID(), sleep: () => {}, formatDate: (d) => '2026-12-11 3.35 PM' },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     Logger: { log: () => {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: (k) => { delete props[k]; }, getProperties: () => Object.assign({}, props) }) },
@@ -59,7 +75,7 @@ function load() {
   vm.createContext(ctx);
   // Test the exact single file people paste into Apps Script.
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-  return { ctx, sheets, alerts };
+  return { ctx, sheets, alerts, created };
 }
 
 module.exports = { load };
