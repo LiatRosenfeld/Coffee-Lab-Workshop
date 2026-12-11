@@ -36,6 +36,11 @@ td.c{text-align:center}
 .rk{display:grid;grid-template-columns:18px 66px minmax(40px,1fr) 40px 58px;gap:6px;align-items:center;font-size:14px;padding:4px 0}
 .meter{height:12px;border-radius:6px;background:#F4ECE2;position:relative;overflow:hidden}.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .hide{display:none!important}
+.btn.red{background:#B3261E;color:#fff}.btn.redline{background:transparent;color:#B3261E;border:1.5px solid #E2B4AE}
+.danger{border:2px solid #E2B4AE;background:#FFF6F4;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.danger ul{margin:0;padding-left:20px}
+.done{border-radius:14px;padding:12px 14px;background:#D6EFE2;color:#1D5A3F}
+.done a,.backups a{color:var(--blue)}
 .err{color:#8A3018}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:4px}
 .btn.ghost .spin{border-color:rgba(0,0,0,.2);border-top-color:currentColor}
@@ -72,7 +77,7 @@ function call(fn, ...args) {
   return Promise.reject(new Error('Not connected.'));
 }
 const KEY = (() => { const k = '__INSTRUCTOR_KEY__'; return k.startsWith('__INSTRUCTOR') ? (new URLSearchParams(location.search).get('k') || '') : k; })();
-let S = null, busy = false, dirty = false;
+let S = null, busy = false, dirty = false, confirmNew = false, cleared = null;
 
 async function load() {
   try { S = await call('instructorState', KEY); $('#app').classList.remove('hide'); render(); }
@@ -89,6 +94,33 @@ async function act(fn, ...args) {
   document.querySelectorAll('#app .btn').forEach((b) => b.disabled = true);
   if (pressed) { pressed.innerHTML = '<span class="spin"></span> Working…'; pressed.classList.add('working'); }
   try { S = await call(fn, KEY, ...args); render(); } catch (e) { alertBox(e.message); if (pressed && pressed.isConnected) pressed.innerHTML = label; } finally { busy = false; document.querySelectorAll('#app .btn').forEach((b) => { b.disabled = false; b.classList.remove('working'); }); }
+}
+// The "Start a new workshop" card: one button, then a clear "are you sure" box before anything is wiped.
+function newWorkshopHtml() {
+  const n = (S.resultRows || {}).total || 0;
+  const backups = (S.backups || []).map((b) => `<li><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.name)}</a> <span class="muted">(${b.rows} entries)</span></li>`).join('');
+  let body;
+  if (cleared) {
+    body = `<div class="done" role="status"><b>Done. The app is empty and ready for a new class.</b><br>${cleared.backup
+      ? `The old results (${cleared.backup.rows} entries) are saved in <a href="${esc(cleared.backup.url)}" target="_blank" rel="noopener">${esc(cleared.backup.name)}</a> in the lab's Google Drive.`
+      : 'There were no results to save.'}</div>`;
+  } else if (confirmNew) {
+    body = `<div class="danger"><b>Start a new workshop now?</b>
+      <ul>
+        <li>${n ? `A copy of all ${n} saved entries goes to a new Google Sheet in the lab's Google Drive first, so nothing is lost.` : 'There are no saved entries right now, so no copy is needed.'}</li>
+        <li>Brews, tasting cards, reflections and rankings are emptied.</li>
+        <li>Round 1 is opened, rounds 2 to 4 are closed, and every ranking is hidden.</li>
+        <li>Team recorders and joined names are forgotten, so phones start over.</li>
+        <li>Groups, teams, recipes and this page's link stay the same.</li>
+      </ul>
+      <div class="btns"><button class="btn red" type="button" data-new="go">Yes, start a new workshop</button><button class="btn ghost" type="button" data-new="cancel">Cancel</button></div></div>`;
+  } else {
+    body = `<div class="btns"><button class="btn redline" type="button" data-new="ask">Start a new workshop…</button></div>`;
+  }
+  return `<div class="card" id="newWs"><h2>Start a new workshop</h2>
+    <p class="muted" style="margin:0">Use this before a new class. It saves a copy of the old results, then empties the app. Right now it holds <b>${n}</b> saved ${n === 1 ? 'entry' : 'entries'}.</p>
+    ${body}
+    ${backups ? `<div class="backups"><p class="muted" style="margin:0">Copies of earlier workshops:</p><ul style="margin:4px 0 0;padding-left:20px">${backups}</ul></div>` : ''}</div>`;
 }
 function alertBox(m) { const el = $('#msg'); if (el) el.textContent = m; }
 
@@ -126,7 +158,19 @@ function render() {
       <p class="muted">How many teams each group has today. Saving replaces the team list (for example 3 gives A1, A2, A3). Results already saved are kept. Reprint the table cards after a change.</p>
       <div class="btns">${groups.map((g) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)">Group ${esc(g)}<input type="number" min="0" max="20" step="1" data-g="${esc(g)}" value="${esc(S.teamCounts[g])}" style="width:90px"></label>`).join('')}</div>
       <div class="btns"><button class="btn" type="submit">Save teams</button>${S.cardsUrl ? `<a class="btn ghost" href="${esc(S.cardsUrl)}" target="_blank" rel="noopener">Open printable table cards</a>` : ''}</div></form>
+    ${newWorkshopHtml()}
     <p class="muted">Everything is also in the Sheet: Measurements, Tasting, Reflections, BrewOff and Rankings tabs. Download it with File, Download, Excel or CSV.</p>`;
+  const nw = $('#newWs');
+  if (nw) nw.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-new]'); if (!b) return;
+    if (b.dataset.new === 'ask') { confirmNew = true; cleared = null; render(); }
+    else if (b.dataset.new === 'cancel') { confirmNew = false; render(); }
+    else if (b.dataset.new === 'go') {
+      act('instructorStartNewWorkshop', 'NEW WORKSHOP').then(() => {
+        if (S && S.justCleared) { cleared = S.justCleared; confirmNew = false; render(); }
+      });
+    }
+  });
   const tf = $('#teamsForm');
   tf.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { dirty = true; }));
   tf.addEventListener('submit', (e) => {
@@ -141,7 +185,7 @@ function render() {
     else act('instructorSetRound', r, b.dataset.act, b.dataset.v === 'true');
   }));
 }
-setInterval(() => { if (S && !busy && !dirty && !document.hidden) call('instructorState', KEY).then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
+setInterval(() => { if (S && !busy && !dirty && !confirmNew && !document.hidden) call('instructorState', KEY).then((x) => { S = x; render(); }).catch(() => {}); }, 20000);
 load();
 }
 </script>
