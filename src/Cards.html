@@ -45,14 +45,18 @@ document.getElementById('print').addEventListener('click', () => { try { window.
 call('getCardsData').then((d) => {
   const out = document.getElementById('out');
   if (!d.url) { out.innerHTML = '<p class="msg">The app is not deployed yet, so there is no link for the QR code.</p>'; return; }
-  let svg = '';
-  try { const q = qrcode(0, 'M'); q.addData(d.url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-  catch (e) { svg = '<p style="font-size:12px;word-break:break-all">' + esc(d.url) + '</p>'; }
+  // Each team gets its own QR code: the link carries the team code, so students only type their name.
+  const teamUrl = (team) => d.url + (d.url.indexOf('?') < 0 ? '?' : '&') + 'team=' + encodeURIComponent(team);
+  const qrSvg = (url) => {
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    catch (e) { return '<p style="font-size:12px;word-break:break-all">' + esc(url) + '</p>'; }
+  };
   const card = (t) => {
     const g = d.groups[t.group] || { color: '#6b4f3a', rounds: {} };
+    const svg = qrSvg(teamUrl(t.team));
     return `<div class="card"><div class="band" style="background:${esc(g.color)}"><span class="lab">${esc(d.workshopName)}</span><span class="team">${esc(t.team)}</span></div>
-      <div class="body"><div class="qr">${svg}</div><div><div class="h">Scan to join</div>
-      <ol><li>Scan the code with your phone camera</li><li>Type your name</li><li>Enter team code <b>${esc(t.team)}</b></li></ol>
+      <div class="body"><div class="qr">${svg}</div><div><div class="h">Scan to join Team ${esc(t.team)}</div>
+      <ol><li>Scan the code with your phone camera</li><li>Type your name. This code already knows you are Team <b>${esc(t.team)}</b>.</li></ol>
       <div class="grp" style="color:${esc(g.color)}">Group ${esc(t.group)} brews</div>
       <table>${d.rounds.map((r) => `<tr><td>${r.round}. ${esc(r.variable)}</td><td><b>${esc(((g.rounds || {})[r.round] || {}).setting || '')}</b></td></tr>`).join('')}</table></div></div></div>`;
   };

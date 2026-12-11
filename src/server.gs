@@ -137,6 +137,7 @@ var SETUP_KEYS = ['config', 'rounds', 'groups', 'teams', 'rankings'];
  * under the new name: the next check reads the Sheet again.
  */
 var gen__ = null;
+var genCount__ = 0;
 function gen_() {
   if (gen__ === null) { try { gen__ = PropertiesService.getScriptProperties().getProperty('cacheGen') || '0'; } catch (e) { gen__ = '0'; } }
   return gen__;
@@ -156,7 +157,10 @@ function forget_(keys) {
   var cache = CacheService.getScriptCache();
   if (keys.some(function (k) { return SETUP_KEYS.indexOf(k) >= 0; })) {
     try { SpreadsheetApp.flush(); } catch (e) { /* make the change visible before the new generation starts */ }
-    gen__ = String(Date.now()) + String(Math.floor(Math.random() * 1000));
+    // Time + a counter + a long random part, so two changes in the same millisecond never reuse a generation
+    // (a reused one could bring back cached values from before, e.g. a ranking that was just hidden).
+    genCount__ += 1;
+    gen__ = Date.now() + '-' + genCount__ + '-' + Math.random().toString(36).slice(2, 10);
     try { PropertiesService.getScriptProperties().setProperty('cacheGen', gen__); } catch (e) { /* ignore */ }
   }
   keys.forEach(function (k) { if (SETUP_KEYS.indexOf(k) < 0) { try { cache.remove(CACHE_V + k); } catch (e) { /* ignore */ } } });
