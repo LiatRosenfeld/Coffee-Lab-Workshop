@@ -169,6 +169,18 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
         await maya.waitForSelector('#tNotes');
         await maya.fill('#tNotes', 'Notes for ' + grp);
         await shot(maya, '11b-card-rate-notes', size);
+        await maya.click('#tNotesDone');
+        await maya.waitForSelector('#tSave');
+        if (!/✓ Notes/.test(await maya.textContent('#tNotesOpen'))) throw new Error('notes button should show saved notes');
+      }
+      if (grp === 'B') {
+        // Another group's cup shows that group's setting and brew numbers on the rating page.
+        await maya.waitForFunction(() => /TDS[\s\S]*%/.test(document.querySelector('#rParams').textContent) && /Mass/.test(document.querySelector('#rParams').textContent));
+        const pt = await maya.textContent('#rParams');
+        if (!/Extraction time\s*4 min/.test(pt)) throw new Error('rating page should show group B setting: ' + pt);
+        const box = await maya.evaluate(() => { const s = document.querySelector('#sheet').getBoundingClientRect(); return { top: s.top, h: s.height, vh: window.innerHeight }; });
+        if (box.top > 1 || Math.abs(box.h - box.vh) > 1) throw new Error('rating page should fill the screen: ' + JSON.stringify(box));
+        await shot(maya, '11c-card-rate-other-group', size);
       }
       await maya.click('#tSave');
       if (grp !== 'D') await maya.waitForSelector(`[data-cup="${grp}"] .cs.ok`);
