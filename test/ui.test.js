@@ -9,6 +9,8 @@ const { load } = require('./gas-mock');
 const SIZES = [{ name: 'iphone15', width: 390, height: 844 }, { name: 'iphoneSE', width: 375, height: 667 }];
 // UI_SIZE=safari checks the smaller space Safari leaves with its address bar showing (iPhone SE).
 if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', width: 375, height: 548 });
+// UI_SIZE=360x560 checks one other phone size (see test/sizes.sh for the list of phones).
+{ const m = /^(\d+)x(\d+)$/.exec(process.env.UI_SIZE || ''); if (m) SIZES.splice(0, 2, { name: 'p' + m[1] + 'x' + m[2], width: Number(m[1]), height: Number(m[2]) }); }
 
 (async () => {
   const { ctx: g } = load();
