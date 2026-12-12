@@ -259,6 +259,14 @@ function readRoundsSheet_() {
 
 /** Groups with their per-round settings: {A: {color, rounds: {1: {setting, timer}}}} */
 function readGroups_() { return cached_('groups', 60, readGroupsSheet_); }
+/** The groups that take part today: a group set to 0 teams on the instructor page is left out everywhere (phones, tasting, rankings). */
+function activeGroups_() {
+  var groups = readGroups_();
+  var counts = teamCounts_(groups, readTeams_());
+  var out = {};
+  Object.keys(groups).forEach(function (g) { if (counts[g] > 0) out[g] = groups[g]; });
+  return Object.keys(out).length ? out : groups;
+}
 function readGroupsSheet_() {
   var groups = {};
   readTable_(TAB.GROUPS).forEach(function (r) {
@@ -292,7 +300,7 @@ function getWorkshop() {
     workshopId: workshopId_(),
     categories: CATEGORIES,
     rounds: readRounds_().map(function (r) { delete r._row; return r; }),
-    groups: readGroups_(),
+    groups: activeGroups_(),
     teams: readTeams_()
   };
 }
@@ -493,8 +501,8 @@ function saveTasting(team, name, round, groupTasted, data) {
   var who = requireName_(name);
   var r = requireOpen_(round);
   var g = String(groupTasted || '').trim().toUpperCase();
-  var groups = readGroups_();
-  if (!groups[g]) throw new Error('Unknown group ' + g + '.');
+  var groups = activeGroups_();
+  if (!groups[g]) throw new Error('Group ' + g + ' is not part of this workshop.');
   var tt = num_(data.tds);
   if (String(data.tds == null ? '' : data.tds).trim() !== '' && (tt === null || tt < 0.3 || tt > 4)) throw new Error('Their TDS should be a number between 0.3 and 4, like 1.30.');
   // Each station holds one cup of the group: the taster says which team brewed it.
@@ -547,7 +555,7 @@ function getClassMeasurements(round) {
 }
 function classMeasurementsSheet_(round) {
   var n = Number(round);
-  var groups = readGroups_();
+  var groups = activeGroups_();
   var latest = {};
   readTable_(TAB.MEASUREMENTS).forEach(function (r) { if (Number(r['Round']) === n) latest[String(r['Team']).toUpperCase()] = r; });
   var out = {};
@@ -722,7 +730,8 @@ function instructorState(key) {
     });
   });
   var live = {};
-  rounds.forEach(function (r) { live[r.round] = computeRanking_(r.round, groups, tast); });
+  var active = activeGroups_();
+  rounds.forEach(function (r) { live[r.round] = computeRanking_(r.round, active, tast); });
   return {
     workshopName: readConfig_().workshopName,
     teamCounts: teamCounts_(groups, teams),
@@ -730,7 +739,7 @@ function instructorState(key) {
     cardsUrl: cardsUrl_(),
     slidesUrl: SITE_URL ? SITE_URL + 'slides.html' : '',
     rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
-    groups: groups, teams: status, liveRankings: live,
+    groups: groups, activeGroups: Object.keys(active).sort(), teams: status, liveRankings: live,
     resultRows: resultCounts_(), backups: listBackups_()
   };
 }
@@ -759,7 +768,7 @@ function instructorSetRound(key, round, field, value) {
     var c = head.indexOf(col) + 1;
     var r = readRounds_().filter(function (x) { return x.round === Number(round); })[0];
     if (!r || !c) throw new Error('Round not found.');
-    if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, readGroups_(), readTable_(TAB.TASTING)));
+    if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, activeGroups_(), readTable_(TAB.TASTING)));
     sh.getRange(r._row, c).setValue(!!value);
     forget_(['rounds', 'rankings']);
     return instructorState(key);
@@ -770,7 +779,7 @@ function instructorSetRound(key, round, field, value) {
 function instructorRefreshRanking(key, round) {
   checkKey_(key);
   return withLock_(function () {
-    writeRanking_(Number(round), computeRanking_(Number(round), readGroups_(), readTable_(TAB.TASTING)));
+    writeRanking_(Number(round), computeRanking_(Number(round), activeGroups_(), readTable_(TAB.TASTING)));
     return instructorState(key);
   });
 }
@@ -793,8 +802,9 @@ function instructorSetTeamCounts(key, counts) {
   Object.keys(groups).sort().forEach(function (g) {
     var given = (counts || {})[g];
     // A blank box keeps the group's current teams instead of deleting them.
-    var n = given === '' || given === null || given === undefined || (typeof given === 'number' && isNaN(given)) ? current[g] : Math.round(Number(given));
-    if (!(n >= 0 && n <= 20)) throw new Error('Teams per group must be between 0 and 20 (group ' + g + ').');
+    var n = given === '' || given === null || given === undefined || (typeof given === 'number' && isNaN(given)) ? current[g] : Number(String(given).trim());
+    // A whole number from 0 to 10. 0 takes the group out of the workshop (it can be brought back with a number above 0).
+    if (!(Math.floor(n) === n && n >= 0 && n <= 10)) throw new Error('Teams per group must be a whole number from 0 to 10 (group ' + g + ').');
     for (var i = 1; i <= n; i++) rows.push([g + i, g]);
   });
   if (!rows.length) throw new Error('At least one team is needed.');
@@ -817,7 +827,7 @@ function getCardsData() {
     cardsUrl: cardsUrl_(),
     workshopName: cfg.workshopName,
     rounds: readRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
-    groups: groups,
+    groups: activeGroups_(),
     teams: Object.keys(teams).sort(function (a, b) { return a.charAt(0) === b.charAt(0) ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1; })
       .map(function (t) { return { team: t, group: teams[t] }; })
   };
