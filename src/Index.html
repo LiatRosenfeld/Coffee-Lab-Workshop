@@ -331,25 +331,41 @@ button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!im
   .feat .fi{width:40px;height:40px}.feat .fi svg{width:24px;height:24px}.feat b{font-size:16px}.feat p{font-size:14px}
 }
 /* ---- Text that grows with its tile: sizes follow the tile's own width and height (container units), with the px sizes above as the fallback ---- */
+@media (min-height:740px) and (min-width:375px){.tile .tt{font-size:28px}.tile .tb{font-size:18px}.cupt b{font-size:26px}.cupt .small{font-size:18px}}
 @supports (container-type: size) {
   .tile, .cupt, .fill>.list>.cell { container-type: size; }
   .tile .ttop { min-height: 0; }
-  .tile .ti svg { width: clamp(22px, min(24cqw, 20cqh), 60px); height: clamp(22px, min(24cqw, 20cqh), 60px); }
-  .tile .tt { font-size: clamp(16px, min(19cqw, 14cqh), 36px); line-height: 1.1; }
-  .tile .tb { font-size: clamp(12px, min(13cqw, 9.5cqh), 24px); line-height: 1.25; }
-  .tile .tclock { font-size: clamp(24px, min(36cqw, 26cqh), 76px); }
-  .tile .tcount, .tile .tag { font-size: clamp(12px, min(11cqw, 8cqh), 20px); }
-  .tile .cups { gap: min(3cqw, 3cqh); }
-  .tile .cup { width: clamp(20px, min(20cqw, 15cqh), 42px); height: clamp(20px, min(20cqw, 15cqh), 42px); font-size: clamp(11px, min(10cqw, 7.5cqh), 20px); border-radius: 22%; }
-  .cupt .num { width: clamp(30px, min(36cqw, 26cqh), 76px); height: clamp(30px, min(36cqw, 26cqh), 76px); font-size: clamp(15px, min(18cqw, 13cqh), 38px); border-radius: 24%; }
-  .cupt b { font-size: clamp(16px, min(18cqw, 13cqh), 34px); line-height: 1.1; }
-  .cupt .small { font-size: clamp(13px, min(13cqw, 9.5cqh), 24px); }
-  .cupt .cs { font-size: clamp(14px, min(12cqw, 9cqh), 23px); }
-  .fill>.list>.cell .num { width: clamp(30px, 56cqh, 60px); height: clamp(30px, 56cqh, 60px); font-size: clamp(15px, 28cqh, 28px); border-radius: 24%; }
+  .tile .ti svg { width: clamp(24px, min(30cqw, 23cqh), 76px); height: clamp(24px, min(30cqw, 23cqh), 76px); }
+  .tile .tt { font-size: clamp(18px, min(21cqw, 16cqh), 46px); line-height: 1.08; letter-spacing: -.015em; }
+  .tile .tb { font-size: clamp(13px, min(15cqw, 11.5cqh), 30px); line-height: 1.2; }
+  .tile .tclock { font-size: clamp(26px, min(42cqw, 31cqh), 92px); }
+  .tile .tcount, .tile .tag { font-size: clamp(12px, min(12.5cqw, 9cqh), 24px); }
+  .tile .cups { gap: min(3.5cqw, 3cqh); }
+  .tile .cup { width: clamp(20px, min(20cqw, 16cqh), 48px); height: clamp(20px, min(20cqw, 16cqh), 48px); font-size: clamp(11px, min(10.5cqw, 8cqh), 23px); border-radius: 22%; }
+  .cupt .num { width: clamp(30px, min(40cqw, 29cqh), 90px); height: clamp(30px, min(40cqw, 29cqh), 90px); font-size: clamp(15px, min(20cqw, 14.5cqh), 44px); border-radius: 24%; }
+  .cupt b { font-size: clamp(17px, min(21cqw, 15cqh), 44px); line-height: 1.08; }
+  .cupt .small { font-size: clamp(13px, min(15cqw, 11cqh), 30px); }
+  .cupt .cs { font-size: clamp(14px, min(14cqw, 10.5cqh), 28px); }
+  .fill>.list>.cell .num { width: clamp(30px, 60cqh, 66px); height: clamp(30px, 60cqh, 66px); font-size: clamp(15px, 30cqh, 32px); border-radius: 24%; }
   .fill>.list>.cell .two { padding: 4px 0; }
-  .fill>.list>.cell .two b { font-size: clamp(16px, min(28cqh, 7.4cqw), 28px); white-space: normal; line-height: 1.15; }
-  .fill>.list>.cell .two span { font-size: clamp(13px, min(21cqh, 5.4cqw), 21px); white-space: normal; line-height: 1.25; }
-  .fill>.list>.cell .tag { font-size: clamp(12px, 15cqh, 16px); }
+  .fill>.list>.cell .two b { font-size: clamp(16px, min(30cqh, 7.6cqw), 32px); white-space: normal; line-height: 1.12; }
+  .fill>.list>.cell .two span { font-size: clamp(13px, min(22cqh, 5.6cqw), 22px); white-space: normal; line-height: 1.2; }
+  .fill>.list>.cell .tag { font-size: clamp(12px, 16cqh, 18px); }
+}
+/* Taller phones: larger text on cards, lists and forms too */
+@media (min-height:740px) and (min-width:375px){
+  .body{font-size:18px;line-height:1.4}
+  .small{font-size:15px}
+  h3{font-size:20px}
+  .sh{font-size:14px}
+  .two b{font-size:18px}.two span{font-size:15.5px}
+  .cell .lbl,.cell .val{font-size:18px}
+  .hero .k{font-size:14px}.hero .v{font-size:34px}
+  .og{font-size:17px}
+  .pgrid b{font-size:17px}.pgrid span{font-size:12.5px}
+  .params .ptop b{font-size:19px}
+  .shead .two b{font-size:22px!important}.shead .two span{font-size:15px}
+  .lt{font-size:34px}
 }
 </style>
 </head>
@@ -793,20 +809,20 @@ function drawTiles(r) {
   const allTasted = p.cards === p.total;
   const n = teamNumbers(r);
   const tile = (key, cls, icon, title, body, corner = '') => `<button type="button" class="tile ${cls}" data-tile="${key}"><span class="ttop"><span class="ti">${icon}</span>${corner}</span><b class="tt">${title}</b><span class="tb">${body}</span></button>`;
-  const info = tile('info', '', INFO('#0055A2'), 'Your setting', `${esc(short(mine.setting))} · why it matters, recipe, other groups`);
+  const info = tile('info', '', INFO('#0055A2'), 'Your setting', `${esc(short(mine.setting))}`);
   const running = timer.round === r.round && (timer.running || timer.left < mine.timer);
   const brew = m
     ? tile('brew', '', glyph('home', '#248A3D'), 'Brew', `TDS ${esc(m.tds)}% · PE ${esc(m.pe)}%`, '<span class="tag ok">Done ✓</span>')
     : tile('brew', 'dark' + (!p.cards ? ' ring' : ''), glyph('home', '#E5A823'), mine.timer ? `<span class="tclock" id="dTimer">${mmss(timer.round === r.round ? timer.left : mine.timer)}</span>` : 'Brew',
-      n && n.live ? `${esc(n.by || L.recorder)} is entering numbers` : running ? (timer.running ? 'Brewing · tap for the timer' : 'Timer paused') : 'Brew · start the timer',
+      n && n.live ? `${esc(n.by || L.recorder)} is entering numbers` : running ? (timer.running ? 'Brewing…' : 'Timer paused') : 'Tap to brew',
       n && n.live ? '<span class="tag live" style="background:rgba(255,255,255,.15);color:#fff"><span class="livedot"></span>Live</span>' : '');
   const chips = order.map((g) => { const t = S.tastings[r.round + ':' + g]; return `<span class="cup${t ? ' on' : ''}" style="${t ? 'background:' + esc(colorOf(g)) : ''}">${t ? '✓' : esc(g)}</span>`; }).join('');
   const taste = allTasted
     ? tile('taste', '', DROP('#248A3D'), 'Taste', `<span class="cups">${chips}</span>`, `<span class="tag ok">${p.cards} of ${p.total}</span>`)
     : tile('taste', 'blue' + (m && !allTasted ? ' ring' : ''), DROP('#fff'), 'Taste', `<span class="cups">${chips}</span>`, `<span class="tcount">${m && !p.cards ? 'Up next' : p.cards + ' of ' + p.total}</span>`);
   const results = r.revealed
-    ? tile('results', 'gold ring', glyph('brewoff', '#1C110B'), 'Results', 'The class ranking is in. Tap to see it.', '<span class="tag" style="background:rgba(0,0,0,.12);color:#1C110B">New</span>')
-    : tile('results', 'muted' + (allTasted ? ' ring' : ''), glyph('brewoff', 'rgba(60,60,67,.45)'), 'Results', allTasted ? 'Waiting for your instructor…' : 'Opens when your instructor reveals', '<span style="font-size:15px">🔒</span>');
+    ? tile('results', 'gold ring', glyph('brewoff', '#1C110B'), 'Results', 'Ranking is in!', '<span class="tag" style="background:rgba(0,0,0,.12);color:#1C110B">New</span>')
+    : tile('results', 'muted' + (allTasted ? ' ring' : ''), glyph('brewoff', 'rgba(60,60,67,.45)'), 'Results', allTasted ? 'Waiting for reveal' : 'After the reveal', '<span style="font-size:15px">🔒</span>');
   if (!setHtml(host, info + brew + taste + results)) return;
   $$('[data-tile]', host).forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.tile)));
 }
