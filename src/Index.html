@@ -330,6 +330,27 @@ button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!im
   .btn{height:40px;font-size:16px}
   .feat .fi{width:40px;height:40px}.feat .fi svg{width:24px;height:24px}.feat b{font-size:16px}.feat p{font-size:14px}
 }
+/* ---- Text that grows with its tile: sizes follow the tile's own width and height (container units), with the px sizes above as the fallback ---- */
+@supports (container-type: size) {
+  .tile, .cupt, .fill>.list>.cell { container-type: size; }
+  .tile .ttop { min-height: 0; }
+  .tile .ti svg { width: clamp(22px, min(24cqw, 20cqh), 60px); height: clamp(22px, min(24cqw, 20cqh), 60px); }
+  .tile .tt { font-size: clamp(16px, min(19cqw, 14cqh), 36px); line-height: 1.1; }
+  .tile .tb { font-size: clamp(12px, min(13cqw, 9.5cqh), 24px); line-height: 1.25; }
+  .tile .tclock { font-size: clamp(24px, min(36cqw, 26cqh), 76px); }
+  .tile .tcount, .tile .tag { font-size: clamp(12px, min(11cqw, 8cqh), 20px); }
+  .tile .cups { gap: min(3cqw, 3cqh); }
+  .tile .cup { width: clamp(20px, min(20cqw, 15cqh), 42px); height: clamp(20px, min(20cqw, 15cqh), 42px); font-size: clamp(11px, min(10cqw, 7.5cqh), 20px); border-radius: 22%; }
+  .cupt .num { width: clamp(30px, min(36cqw, 26cqh), 76px); height: clamp(30px, min(36cqw, 26cqh), 76px); font-size: clamp(15px, min(18cqw, 13cqh), 38px); border-radius: 24%; }
+  .cupt b { font-size: clamp(16px, min(18cqw, 13cqh), 34px); line-height: 1.1; }
+  .cupt .small { font-size: clamp(13px, min(13cqw, 9.5cqh), 24px); }
+  .cupt .cs { font-size: clamp(14px, min(12cqw, 9cqh), 23px); }
+  .fill>.list>.cell .num { width: clamp(30px, 56cqh, 60px); height: clamp(30px, 56cqh, 60px); font-size: clamp(15px, 28cqh, 28px); border-radius: 24%; }
+  .fill>.list>.cell .two { padding: 4px 0; }
+  .fill>.list>.cell .two b { font-size: clamp(16px, min(28cqh, 7.4cqw), 28px); white-space: normal; line-height: 1.15; }
+  .fill>.list>.cell .two span { font-size: clamp(13px, min(21cqh, 5.4cqw), 21px); white-space: normal; line-height: 1.25; }
+  .fill>.list>.cell .tag { font-size: clamp(12px, 15cqh, 16px); }
+}
 </style>
 </head>
 <body>
