@@ -14,7 +14,7 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
   const { ctx: g } = load();
   g.setupWorkshop();
   ['B1', 'C1', 'D1'].forEach((t) => {
-    g.saveMeasurement(t, 'Sam ' + t, 2, { tds: 1.35, mass: 205 });
+    g.saveMeasurement(t, 'Sam ' + t, 2, { B1: { tds: 1.42, mass: 206, brewTime: 4, waterTemp: 94 }, C1: { tds: 1.58, mass: 201, brewTime: 8, waterTemp: 93 }, D1: { tds: 1.71, mass: 198, brewTime: 12, waterTemp: 94 } }[t]);
     ['A', 'B', 'C', 'D'].forEach((grp, i) => g.saveTasting(t, 'Sam ' + t, 2, grp, { tds: 1.3, scores: { Fragrance: 5 + i, Acidity: 6, Flavor: 5 + i, Body: 6, Aftertaste: 5, Balance: 6 + (i % 2) } }));
   });
 
@@ -51,6 +51,7 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
   async function shot(page, label, size) {
     await check(page, label, size);
     await page.waitForFunction(() => !document.querySelector('.banner.show'), null, { timeout: 5000 });
+    await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(out, `${size.name}-${label}.png`) });
   }
   const next = (page) => page.click('[data-pn]');
@@ -155,7 +156,7 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await shot(maya, '09-dashboard-taste-next', size);
     await maya.click('[data-tile="taste"]');
     await maya.waitForSelector('[data-cup="B"]');
-    await maya.waitForFunction(() => /PE/.test(document.querySelector('[data-cup="B"]').textContent));
+    await maya.waitForFunction(() => /minute/.test(document.querySelector('[data-cup="B"]').textContent));
     await shot(maya, '10-card-cups', size);
     for (const grp of ['A', 'B', 'C', 'D']) {
       await maya.click(`[data-cup="${grp}"]`);
@@ -163,12 +164,38 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
       for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
         await maya.click(`.scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
       }
+      // One cup per group at each station: pick which team made it (own team for your group).
+      if (grp === 'B') {
+        if (!/Pick the team/.test(await maya.textContent('#tSave'))) throw new Error('save should ask for the cup team first');
+        await shot(maya, '11a-card-rate-pick-team', size);
+      }
+      await maya.click(`[data-cupteam="${grp === 'A' ? team : grp + '1'}"]`);
       if (grp === 'A') {
         await shot(maya, '11-card-rate', size);
         await maya.click('#tNotesOpen');
         await maya.waitForSelector('#tNotes');
         await maya.fill('#tNotes', 'Notes for ' + grp);
         await shot(maya, '11b-card-rate-notes', size);
+        await maya.click('#tNotesDone');
+        await maya.waitForSelector('#tSave');
+        if (!/✓ Notes/.test(await maya.textContent('#tNotesOpen'))) throw new Error('notes button should show saved notes');
+      }
+      if (grp === 'B') {
+        // Another group's cup shows that group's setting and brew numbers on the rating page.
+        await maya.waitForFunction(() => /TDS[\s\S]*%/.test(document.querySelector('#rParams').textContent) && /Mass/.test(document.querySelector('#rParams').textContent));
+        const pt = await maya.textContent('#rParams');
+        if (!/Extraction time\s*4 min/.test(pt)) throw new Error('rating page should show group B setting: ' + pt);
+        const box = await maya.evaluate(() => { const s = document.querySelector('#sheet').getBoundingClientRect(); return { top: s.top, h: s.height, vh: window.innerHeight }; });
+        if (box.top > 1 || Math.abs(box.h - box.vh) > 1) throw new Error('rating page should fill the screen: ' + JSON.stringify(box));
+        await shot(maya, '11c-card-rate-other-group', size);
+      }
+      if (grp === 'C') {
+        // Going back without saving: the cup says it is not saved yet, and the scores are still there.
+        await maya.click('#sClose');
+        await maya.waitForSelector('[data-cup="C"] .cs.draft');
+        await shot(maya, '11d-card-cups-unsaved', size);
+        await maya.click('[data-cup="C"]');
+        await maya.waitForSelector('#sheet .scale button.on');
       }
       await maya.click('#tSave');
       if (grp !== 'D') await maya.waitForSelector(`[data-cup="${grp}"] .cs.ok`);

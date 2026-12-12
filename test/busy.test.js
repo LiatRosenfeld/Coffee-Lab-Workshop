@@ -94,6 +94,7 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg); };
       const b = await page.$(`.scale button[data-c="${c}"][data-n="${4 + (i % 3)}"]`);
       await b.evaluate((x) => x.click());
     }
+    await page.evaluate((g2) => document.querySelector(`[data-cupteam="${g2}1"]`).click(), grp);
     await page.evaluate(() => document.querySelector('#tSave').click());
     await page.waitForFunction((g2) => new RegExp('Saved ' + (g2 === 'B' ? 'your group' : 'group ' + g2)).test(document.querySelector('#toast').textContent), grp, { timeout: 20000 });
   }

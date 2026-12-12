@@ -218,4 +218,25 @@ assert.match(api('readConfig_', []).error, /Unknown request/);
 assert.ok(api('getTeamBrew', ['A1', 1]).ok, 'API live brew view');
 assert.strictEqual(g.getCardsData().url, g.SITE_URL, 'QR codes use the hosted pages');
 assert.ok(g.instructorUrl_().startsWith(g.SITE_URL + 'instructor.html?k='));
+// Which team's cup was tasted (one cup per group at each station).
+{
+  const { ctx: h, sheets: sh } = load();
+  h.setupWorkshop();
+  assert.ok(h.getWorkshop().teams.B2 === 'B', 'getWorkshop lists the teams');
+  const sc = { Fragrance: 7, Acidity: 7, Flavor: 7, Body: 7, Aftertaste: 7, Balance: 7 };
+  // An older Sheet without the column: it is added the first time a cup is saved.
+  const head = sh.Tasting.getRange(1, 1, 1, sh.Tasting.getLastColumn()).getValues()[0];
+  const at = head.indexOf('Cup from team');
+  assert.ok(at >= 0, 'new Sheets have the column');
+  sh.Tasting.getRange(1, at + 1).setValue('');
+  h.forget_(['head:Tasting']);
+  h.saveTasting('A1', 'Kim', 1, 'B', { tds: 1.4, scores: sc, cup: 'b2' });
+  const head2 = sh.Tasting.getRange(1, 1, 1, sh.Tasting.getLastColumn()).getValues()[0].map(String);
+  const col = head2.lastIndexOf('Cup from team');
+  assert.ok(col >= 0, 'missing column added to an older Sheet');
+  assert.strictEqual(sh.Tasting.getRange(2, col + 1).getValues()[0][0], 'B2');
+  assert.strictEqual(h.getMyState('A1', 'Kim').tastings['1:B'].cup, 'B2');
+  assert.throws(() => h.saveTasting('A1', 'Kim', 1, 'B', { scores: sc, cup: 'C1' }), /not in group B/);
+  h.saveTasting('A1', 'Kim', 1, 'C', { scores: sc });  // no cup chosen still saves
+}
 console.log('All server tests passed.');

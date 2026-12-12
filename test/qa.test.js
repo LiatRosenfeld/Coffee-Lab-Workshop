@@ -191,6 +191,7 @@ fs.mkdirSync(out, { recursive: true });
     const t = await waitToast(p1);
     if (!/aftertaste/i.test(t)) return 'saved with a missing category, message: ' + t;
     await p1.click('.scale button[data-c="Aftertaste"][data-n="7"]');
+    await p1.click('[data-cupteam="D1"]');
     if (!/39\/60/.test(await p1.textContent('#tSave'))) return 'button total: ' + (await p1.textContent('#tSave'));
     await p1.click('#tSave');
     await p1.waitForFunction(() => /Saved your group/.test(document.querySelector('#toast').textContent), null, { timeout: 5000 });

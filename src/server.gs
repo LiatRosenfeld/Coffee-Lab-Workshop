@@ -24,7 +24,7 @@ var CATEGORIES = ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balan
 
 var HEADERS = {
   Measurements: ['Saved at', 'Team', 'Group', 'Round', 'Setting', 'TDS (%)', 'Brew mass (g)', 'Dose (g)', 'PE (%)', 'Brew time', 'Water temp (C)', 'Saved by'],
-  Tasting: ['Saved at', 'Taster', 'Team', 'Taster group', 'Round', 'Group tasted', 'Setting tasted', 'TDS (%)'].concat(CATEGORIES).concat(['Total', 'Notes']),
+  Tasting: ['Saved at', 'Taster', 'Team', 'Taster group', 'Round', 'Group tasted', 'Setting tasted', 'TDS (%)'].concat(CATEGORIES).concat(['Total', 'Notes', 'Cup from team']),
   Reflections: ['Saved at', 'Name', 'Team', 'Round', 'Question', 'Answer'],
   BrewOff: ['Saved at', 'Name', 'Team', 'Equipment', 'Grind', 'Filter', 'Dose (g)', 'Water (g)', 'Temp (C)', 'Time (min)', 'Roast', 'Why', 'TDS (%)', 'Brew mass (g)', 'PE (%)', 'Blind votes', 'Final ranking', 'Next time'],
   Rankings: ['Round', 'Rank', 'Group', 'Setting', 'Votes'].concat(CATEGORIES.map(function (c) { return c + ' avg'; })).concat(['Total avg (of 60)', 'Total sum', 'Computed at'])
@@ -181,6 +181,16 @@ var RESERVED_TABS = { Measurements: true, Tasting: true, Reflections: true, Brew
 function appendRow_(name, obj) {
   var sh = sheet_(name);
   var head = cached_('head:' + name, 21600, function () { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); });
+  // A column added in a newer version (e.g. "Cup from team") is added to an older Sheet's header row the first time it is needed.
+  var missing = (HEADERS[name] || []).filter(function (h) { return obj[h] !== undefined && obj[h] !== '' && head.indexOf(h) < 0; });
+  if (missing.length) {
+    head = withLock_(function () {
+      var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+      missing.forEach(function (m) { if (h.indexOf(m) < 0) { var cell = sh.getRange(1, h.length + 1); cell.setValue(m); cell.setFontWeight('bold'); h.push(m); } });
+      return h;
+    });
+    forget_(['head:' + name]);
+  }
   var row = [head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; })];
   if (!RESERVED_TABS[name]) { sh.appendRow(row[0]); return; }
   var floor = sh.getLastRow() + 1;
@@ -282,7 +292,8 @@ function getWorkshop() {
     workshopId: workshopId_(),
     categories: CATEGORIES,
     rounds: readRounds_().map(function (r) { delete r._row; return r; }),
-    groups: readGroups_()
+    groups: readGroups_(),
+    teams: readTeams_()
   };
 }
 
@@ -356,7 +367,7 @@ function getMyState(team, name) {
     var key = Number(r['Round']) + ':' + String(r['Group tasted']).toUpperCase();
     var scores = {};
     CATEGORIES.forEach(function (c) { scores[c] = Number(r[c]); });
-    tast[key] = { tds: r['TDS (%)'], scores: scores, notes: String(r['Notes']), savedAt: stamp_(r['Saved at']) };
+    tast[key] = { tds: r['TDS (%)'], scores: scores, notes: String(r['Notes']), cup: String(r['Cup from team'] || ''), savedAt: stamp_(r['Saved at']) };
   });
   var refl = {};
   readTable_(TAB.REFLECTIONS).forEach(function (r) {
@@ -486,7 +497,11 @@ function saveTasting(team, name, round, groupTasted, data) {
   if (!groups[g]) throw new Error('Unknown group ' + g + '.');
   var tt = num_(data.tds);
   if (String(data.tds == null ? '' : data.tds).trim() !== '' && (tt === null || tt < 0.3 || tt > 4)) throw new Error('Their TDS should be a number between 0.3 and 4, like 1.30.');
+  // Each station holds one cup of the group: the taster says which team brewed it.
+  var cup = String(data.cup || '').trim().toUpperCase();
+  if (cup && readTeams_()[cup] !== g) throw new Error('Team ' + cup + ' is not in group ' + g + '.');
   var row = {
+    'Cup from team': cup,
     'Saved at': new Date(), 'Taster': who, 'Team': tg.team, 'Taster group': tg.group, 'Round': r.round,
     'Group tasted': g, 'Setting tasted': (groups[g].rounds[r.round] || {}).setting || '',
     'TDS (%)': num_(data.tds) === null ? '' : num_(data.tds), 'Notes': String(data.notes || '').slice(0, 1000)
