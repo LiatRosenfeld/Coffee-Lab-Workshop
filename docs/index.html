@@ -139,7 +139,7 @@ h3{font-size:17px;font-weight:600;margin:0}
 .timer{font-size:52px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-right:6px;vertical-align:1px;animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.25}}
-.zones{display:grid;grid-template-columns:1fr 3fr 4fr;gap:3px;font-size:12px;font-weight:600}
+.zones{display:grid;grid-template-columns:minmax(4.2em,1fr) 3fr 4fr;gap:3px;font-size:12px;font-weight:600}
 .zones div{padding:5px 0;text-align:center;border-radius:6px}
 .bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px}
@@ -263,7 +263,7 @@ button.vrow{background:var(--card);border-radius:var(--r);padding:9px 12px!impor
 .params .psub{font-size:12px}
 .cupteams{display:flex;gap:6px;flex-wrap:wrap}.cupteams button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:var(--fill);font-size:15px;font-weight:600}.cupteams button.on{background:var(--tint);color:#fff}
 .ratebar{display:flex;gap:10px;flex:none}.btn.sec{background:var(--card);color:var(--tint)}.ratebar .btn{flex:2}.ratebar .btn.sec{flex:1}
-.sheet.full textarea.notesta{flex:1;min-height:160px;font-size:17px}
+.sheet.full textarea.notesta{flex:1 1 auto;max-height:none;min-height:160px;font-size:clamp(17px,2.6vh,24px)}
 @media (max-height:700px){.params{padding:7px 12px;gap:3px}.params .ptop b{font-size:15px}.pgrid b{font-size:14px}.sheet.full .scale button{min-height:26px}}
 @media (max-height:600px){.params .psub{display:none}.sheet.full .ratecard{padding:8px 12px;gap:3px}.sheet.full .scale button{min-height:22px;font-size:14px}}
 button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!important;flex:none}
@@ -368,6 +368,98 @@ button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!im
   .shead .two b{font-size:22px!important}.shead .two span{font-size:15px}
   .lt{font-size:34px}
 }
+
+/* ---- "Tap for info" next to the i on the Your setting tile ---- */
+.tapinfo{font-size:13px;font-weight:600;color:var(--tint);white-space:nowrap;margin-right:auto;margin-left:8px}
+.tile .ttop:has(.tapinfo){justify-content:flex-start}
+@supports (container-type: size){ .tile .tapinfo{font-size:clamp(12px, min(11cqw, 8.5cqh), 24px)} }
+/* ---- Inside screens: every card opens full screen; text scales with the phone's height (and width) and fills it ---- */
+:root{
+  --in-body:clamp(14px, min(2.4vh, 4.9vw), 23px);
+  --in-small:clamp(12px, min(1.95vh, 4.1vw), 19px);
+  --in-cell:clamp(16px, min(2.65vh, 5.3vw), 25px);
+  --in-sub:clamp(13px, min(2.1vh, 4.4vw), 20px);
+  --in-head:clamp(19px, min(3.2vh, 6.4vw), 30px);
+  --in-big:clamp(24px, min(4.8vh, 9.6vw), 46px);
+  --in-btn:clamp(46px, 7.4vh, 70px);
+}
+.grow{flex:1 1 auto;min-height:0}
+.col{display:flex;flex-direction:column}
+.grow.list{display:flex;flex-direction:column}
+.grow.list>.cell{flex:1 1 0;min-height:0}
+.grow.mid{justify-content:center}
+.spread{justify-content:space-evenly;gap:10px}
+.grid2.grow{align-items:stretch}.grid2.grow>.card,.grid2.grow>.stat{display:flex;flex-direction:column;justify-content:center}
+.inner .sbody,.page{gap:clamp(8px,1.6vh,16px)}
+.inner .shead .two b{font-size:var(--in-head)!important}
+.inner .shead .two span{font-size:var(--in-small)}
+.inner .shead #sClose{font-size:var(--in-cell)}
+.inner .body,.page .body{font-size:var(--in-body);line-height:1.4}
+.inner .small,.page .small,.inner .sf,.page .sf{font-size:var(--in-small)}
+.inner .sh,.page .sh{font-size:var(--in-small)}
+.inner .card,.page .card{padding:clamp(10px,1.8vh,20px) clamp(14px,4vw,20px)}
+.inner h2,.page h2{font-size:var(--in-head)}
+.inner h3,.page h3{font-size:var(--in-head)}
+.inner .cell .lbl,.inner .cell .val,.page .cell .lbl,.page .cell .val{font-size:var(--in-cell)}
+.inner .two b,.page .two b{font-size:var(--in-cell);white-space:normal;line-height:1.15}
+.inner .two span,.page .two span{font-size:var(--in-sub);white-space:normal;line-height:1.25}
+.inner .num,.page .num{width:clamp(30px,5.2vh,52px);height:clamp(30px,5.2vh,52px);font-size:clamp(15px,2.5vh,24px);border-radius:24%}
+.inner .tag,.page .tag{font-size:var(--in-small)}
+.inner .chev{font-size:clamp(20px,3vh,30px)}
+.inner .hero .k,.page .hero .k{font-size:var(--in-small)}
+.inner .hero .v{font-size:var(--in-big)}
+.inner .btn,.page .btn{height:var(--in-btn);font-size:var(--in-cell)}
+.inner .btn.plain{height:calc(var(--in-btn) - 8px)}
+.inner .cell,.page .cell{min-height:clamp(44px,6.8vh,68px)}
+.inner .cell input,.inner .cell select,.page .cell input,.page .cell select{font-size:var(--in-cell);height:clamp(44px,6.8vh,68px);line-height:clamp(44px,6.8vh,68px)}
+.inner .cell .unit,.page .cell .unit{font-size:var(--in-sub);width:auto;min-width:22px}
+@supports (container-type: size){
+  .inner .cupt .num{width:clamp(30px, min(40cqw, 29cqh), 90px);height:clamp(30px, min(40cqw, 29cqh), 90px);font-size:clamp(15px, min(20cqw, 14.5cqh), 44px)}
+  .inner .cupt .small{font-size:clamp(13px, min(15cqw, 11cqh), 30px)}
+}
+.inner .og{font-size:var(--in-body);padding:clamp(8px,1.5vh,16px)}
+.inner .og .num{width:clamp(28px,4.4vh,44px);height:clamp(28px,4.4vh,44px)}
+.inner .zones{font-size:var(--in-small)}
+.inner .pe,.page .pe{padding:clamp(10px,1.8vh,20px) clamp(14px,4vw,20px)}
+.inner .pe .big,.page .pe .big{font-size:var(--in-big)}
+.inner .pe .zone,.page .pe .zone{font-size:var(--in-sub)}
+.inner .stat,.page .stat{padding:clamp(8px,1.6vh,18px) clamp(12px,3.6vw,18px)}
+.inner .stat .k,.page .stat .k{font-size:var(--in-small)}
+.inner .stat .v,.page .stat .v{font-size:var(--in-big)}
+.inner .stat .v small,.page .stat .v small{font-size:var(--in-sub)}
+textarea.ta.big{flex:1 1 auto;max-height:none;min-height:clamp(90px,18vh,320px);font-size:var(--in-cell)}
+.inner button.vrow{padding:clamp(8px,1.4vh,14px) 12px!important}
+.inner .vthumb{width:clamp(72px,24vw,120px);height:clamp(41px,13.5vw,68px)}
+.inner .tcard{gap:clamp(8px,2vh,22px)!important}
+.inner .tcard .timer{font-size:clamp(44px,min(13vh,30vw),132px)}
+.inner .rk{font-size:var(--in-big);font-weight:700;min-width:1.1em;line-height:1}
+.inner .rklist .rkrow{align-items:center}
+.inner .rklist b{font-size:var(--in-cell)}
+.inner .rkcats{font-size:var(--in-small)}
+.inner .rklist .bar{height:clamp(6px,1.2vh,12px)}
+.inner .lockcard .lock{font-size:clamp(28px,6vh,60px)}
+.inner .lockcard .small{font-size:var(--in-body)}
+.inner .sc b{font-size:var(--in-big)}
+.inner .bigrows .cell{min-height:clamp(50px,7.6vh,76px)}
+.inner .bigrows .cell .lbl{font-size:var(--in-cell)}
+.inner .video{flex:none}
+.page .seg.big button{height:clamp(34px,6.2vh,60px);line-height:clamp(34px,6.2vh,60px);font-size:var(--in-sub)}
+.pfoot .pb{font-size:clamp(17px,2.4vh,22px)}
+
+/* UX review fixes */
+.inner .shead .two b{font-size:clamp(21px,min(3.9vh,7.4vw),34px)!important;line-height:1.1}
+.inner .shead{align-items:flex-start}.inner .shead #sClose{padding-top:.15em}
+.inner .shead .two span,.inner .shead .two b{text-wrap:balance}
+.inner .cell input,.inner .cell select,.page .cell input{background:var(--fill);border-radius:10px;padding:0 12px;flex:0 1 7.5em;box-sizing:border-box;height:clamp(40px,5.6vh,56px)!important;line-height:clamp(40px,5.6vh,56px)!important;align-self:center}
+.inner .cell .lbl,.page .cell .lbl{flex:1 1 auto}
+.stepn{width:1.6em;flex:none;font-weight:700;color:var(--tint);font-size:var(--in-cell)}
+.page .grid2.grow .stat .v{font-size:clamp(30px,min(8vh,16vw),72px)}
+.page .grid2.grow .body{font-size:clamp(15px,min(2.9vh,5.4vw),26px)}
+.page .seg.big button{height:clamp(38px,8vh,72px);line-height:clamp(38px,8vh,72px);font-size:var(--in-cell)}
+.inner .lockcard h3{font-size:var(--in-big)}
+.inner .grow.mid .body{font-size:clamp(15px,min(2.8vh,5.4vw),26px)}
+.inner .pe .zone{white-space:nowrap;hyphens:none}
+.inner .og{font-size:clamp(14px,min(2.2vh,4.3vw),21px)}.inner .og span:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -810,7 +902,7 @@ function drawTiles(r) {
   const allTasted = p.cards === p.total;
   const n = teamNumbers(r);
   const tile = (key, cls, icon, title, body, corner = '') => `<button type="button" class="tile ${cls}" data-tile="${key}"><span class="ttop"><span class="ti">${icon}</span>${corner}</span><b class="tt">${title}</b><span class="tb">${body}</span></button>`;
-  const info = tile('info', '', INFO('#0055A2'), 'Your setting', `${esc(short(mine.setting))}`);
+  const info = tile('info', '', INFO('#0055A2'), 'Your setting', `${esc(short(mine.setting))}`, '<span class="tapinfo">Tap for info</span>');
   const running = timer.round === r.round && (timer.running || timer.left < mine.timer);
   const brew = m
     ? tile('brew', '', glyph('home', '#248A3D'), 'Brew', `TDS ${esc(m.tds)}% · PE ${esc(m.pe)}%`, '<span class="tag ok">Done ✓</span>')
@@ -861,7 +953,7 @@ function renderSheet(r) {
   const sc = $('#scrim'); if (sc) sc.remove();
   if (!view.sheet) { shownSheet = null; return; }
   const fresh = shownSheet !== view.sheet && !shownSheet; shownSheet = view.sheet;
-  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" id="scrim"></div><section class="sheet${fresh ? ' up' : ''}${['rate', 'notes'].includes(view.sheet) ? ' full' : ''}" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shead" id="shead"></div><div class="sbody" id="sbody"></div></section>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="scrim" id="scrim"></div><section class="sheet${fresh ? ' up' : ''} full${['rate', 'notes'].includes(view.sheet) ? '' : ' inner'}" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shead" id="shead"></div><div class="sbody" id="sbody"></div></section>`);
   $('#scrim').addEventListener('click', closeSheet);
   const fn = { info: sheetInfo, brew: sheetBrew, video: sheetVideo, measure: sheetMeasure, taste: sheetTaste, rate: sheetRate, results: sheetResults, myscores: sheetMyScores, classdata: sheetClassData, reflect: sheetReflect, notes: sheetNotes }[view.sheet];
   if (!fn) { view.sheet = null; return renderSheet(r); }
@@ -881,8 +973,8 @@ function sheetInfo(r, host) {
   const others = groupIds().filter((g) => g !== me.group);
   host.innerHTML = `
     <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
-    <div class="card" style="gap:4px"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
-    <div><div class="sh">Recipe for all teams</div><div class="card" style="padding:10px 16px"><p class="body">${r.recipe.map(esc).join(' · ')}</p></div></div>
+    <div class="card grow mid" style="gap:4px"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
+    <div><div class="sh">Recipe for all teams</div><div class="card" style="padding:10px 16px"><p class="body">${r.recipe.map(esc).join('\u00a0· ')}</p></div></div>
     <div><div class="sh">Other groups</div><div class="ogrid" style="grid-template-columns:repeat(${Math.max(others.length, 1)},minmax(0,1fr))">${others.map((g) => `<div class="og"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span>${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
 }
 
@@ -890,11 +982,11 @@ function sheetBrew(r, host) {
   const mine = settingOf(me.group, r.round), vid = videoOf(r), m = S.measurements[r.round];
   sheetHead('Brew', 'Your group: ' + esc(mine.setting));
   host.innerHTML = `
-    <div class="card" style="padding:10px 16px"><p class="body">${r.recipe.filter((x) => !/^Variable:/i.test(x)).map(esc).join(' · ')}</p></div>
-    ${vid ? `<button class="cell vrow" type="button" id="vOpen"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vid.id}/mqdefault.jpg')"><span class="yt"></span></span><span class="two" style="padding:0"><b style="font-size:15px">Watch first: how to brew</b><span>${esc(vid.name)} demo · plays here</span></span><span class="chev">›</span></button>` : ''}
-    ${mine.timer ? `<div class="card hero" style="align-items:center;text-align:center;gap:8px;padding:14px 16px"><span class="k">Brew timer · ${esc(fmtMin(mine.timer / 60))} min</span><div class="timer" id="tT" style="color:#fff">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div>
-      <div style="display:flex;gap:10px;width:100%"><button class="btn gold" type="button" id="tGo" style="height:44px;flex:1;width:auto">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn" type="button" id="tReset" style="height:44px;flex:1;width:auto;background:rgba(255,255,255,.15)">Reset</button></div></div>` : ''}
-    <div id="brewWho" style="margin-top:auto;display:flex;flex-direction:column;gap:6px"></div>`;
+    <div class="card" style="padding:10px 16px"><p class="body">${r.recipe.filter((x) => !/^Variable:/i.test(x)).map(esc).join('\u00a0· ')}</p></div>
+    ${vid ? `<button class="cell vrow" type="button" id="vOpen"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vid.id}/mqdefault.jpg')"><span class="yt"></span></span><span class="two" style="padding:0"><b>Watch first: how to brew</b><span>${esc(vid.name)} demo · plays here</span></span><span class="chev">›</span></button>` : ''}
+    ${mine.timer ? `<div class="card hero grow mid tcard" style="align-items:center;text-align:center;gap:8px;padding:14px 16px"><span class="k">Brew timer · ${esc(fmtMin(mine.timer / 60))} min</span><div class="timer" id="tT" style="color:#fff">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div>
+      <div style="display:flex;gap:10px;width:100%"><button class="btn gold" type="button" id="tGo" style="flex:1;width:auto">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn" type="button" id="tReset" style="flex:1;width:auto;background:rgba(255,255,255,.15)">Reset</button></div></div>` : ''}
+    <div id="brewWho" style="display:flex;flex-direction:column;gap:6px"></div>`;
   if (vid) $('#vOpen').addEventListener('click', () => openSheet('video'));
   if (mine.timer) {
     $('#tGo').addEventListener('click', () => toggleTimer(r.round, mine.timer));
@@ -927,8 +1019,9 @@ function sheetVideo(r, host) {
   const vid = videoOf(r);
   sheetHead('How to brew', esc(vid.name) + ' demo', { back: 'Brew' });
   host.innerHTML = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${vid.id}?autoplay=1&playsinline=1&rel=0" title="${esc(vid.name)} brew demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-    <p class="small" style="text-align:center">Doesn't play? <a class="link" style="font-size:13px" href="https://youtu.be/${vid.id}" target="_blank" rel="noopener">Open it in YouTube</a></p>
-    <button class="btn tinted" type="button" id="vBack" style="margin-top:auto">Back to the timer</button>`;
+    <p class="small" style="text-align:center">Doesn't play? Open it in YouTube instead.</p>
+    <a class="btn tinted" href="https://youtu.be/${vid.id}" target="_blank" rel="noopener" style="text-decoration:none">Open in YouTube</a>
+    <button class="btn" type="button" id="vBack" style="margin-top:auto">Back to the timer</button>`;
   $('#vBack').addEventListener('click', () => openSheet('brew'));
 }
 
@@ -1028,7 +1121,7 @@ function renderRecordForm(r, host) {
   const savedM = S.measurements[r.round];
   const HINT = 'Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.';
   host.innerHTML = `
-    <div><div class="list bigform">
+    <div class="grow col"><div class="list bigform grow">
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
       <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
@@ -1233,44 +1326,44 @@ function sheetResults(r, host) {
   const list = (S.rankings || {})[r.round];
   sheetHead('Results', 'Round ' + r.round + ' · ' + (list && list.length ? 'class ranking' : 'ranking not revealed yet'));
   const nextR = roundOf(r.round + 1);
-  const ranking = list && list.length ? `<div class="list">${list.map((x) => `
+  const ranking = list && list.length ? `<div class="list grow rklist">${list.map((x) => `
     <div class="cell rkrow">
-      <span style="font-size:20px;font-weight:700;width:18px;line-height:28px">${x.rank || '–'}</span>
+      <span class="rk">${x.rank || '–'}</span>
       <div style="flex:1;display:flex;flex-direction:column;gap:5px">
         <div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap">Group ${esc(x.group)} <span class="small" style="font-weight:400">${esc(short(x.setting))}</span></b><b style="font-variant-numeric:tabular-nums">${x.totalAvg == null ? '–' : x.totalAvg}<span class="small" style="font-weight:400"> /60</span></b></div>
         <div class="bar"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc(colorOf(x.group))}"></i></div>
         <div class="small rkcats">${x.votes} votes</div>
       </div></div>`).join('')}</div>`
-    : `<div class="card" style="text-align:center;align-items:center;gap:8px;padding:18px 16px"><span style="font-size:28px">🔒</span><h3>Class ranking</h3><p class="small" style="max-width:280px">Your instructor reveals it when everyone has tasted. It appears here by itself.</p></div>`;
+    : `<div class="card grow mid lockcard" style="text-align:center;align-items:center;gap:8px;padding:18px 16px"><span class="lock">🔒</span><h3>Class ranking</h3><p class="small" style="max-width:340px">Your instructor reveals it when everyone has tasted. It appears here by itself.</p></div>`;
   host.innerHTML = `${ranking}
     <div class="list bigrows">
       <button class="cell" type="button" data-sub="myscores"><span class="lbl">How you rated each cup</span><span class="chev">›</span></button>
       <button class="cell" type="button" data-sub="classdata"><span class="lbl">Every group's brew numbers</span><span class="chev">›</span></button>
     </div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-      <button class="btn" type="button" data-sub="reflect">${S.reflections[r.round + ':pattern'] ? 'Edit your reflection' : 'Reflect: what pattern do you see?'}</button>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn" type="button" data-sub="reflect">${S.reflections[r.round + ':pattern'] ? 'Edit your reflection' : 'Reflect on the data'}</button>
       ${nextR ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${nextR.round}, ${esc(nextR.title.toLowerCase())}</button>` : ''}</div>`;
   $$('[data-sub]', host).forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sub)));
   const nx = $('#nextR');
   if (nx) nx.addEventListener('click', () => { if (!nextR.open) return toast('Round ' + nextR.round + ' is not open yet.'); go({ name: 'round', round: nextR.round, sheet: null }); });
 }
 function sheetMyScores(r, host) {
-  sheetHead('How you rated each cup', 'Round ' + r.round + ' · only you see this', { back: 'Results' });
+  sheetHead('Your ratings', 'Round ' + r.round + ' · only you see this', { back: 'Results' });
   const m = S.measurements[r.round];
-  host.innerHTML = `<div class="list">${[me.group].concat(groupIds().filter((g) => g !== me.group)).map((g) => {
+  host.innerHTML = `<div class="list grow scorelist">${[me.group].concat(groupIds().filter((g) => g !== me.group)).map((g) => {
     const t = S.tastings[r.round + ':' + g];
     const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : null;
-    return `<div class="cell"><span class="num" style="background:${esc(colorOf(g))};width:26px;height:26px;font-size:13px">${esc(g)}</span>
-      <span class="two" style="padding:7px 0"><b style="font-size:15px">${esc(short(settingOf(g, r.round).setting))}${g === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span>${t && t.notes ? esc(t.notes) : t ? 'No notes' : 'Not rated yet'}</span></span>
-      <span class="val" style="text-align:right"><b style="color:var(--ink);font-variant-numeric:tabular-nums">${total == null ? '–' : total}</b><span class="small">/60</span></span></div>`;
+    return `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span>
+      <span class="two"><b>${esc(short(settingOf(g, r.round).setting))}${g === me.group ? ' <span class="small" style="font-weight:400">(yours)</span>' : ''}</b><span>${t && t.notes ? esc(t.notes) : t ? 'No notes' : 'Not rated yet'}</span></span>
+      <span class="val sc" style="text-align:right"><b style="color:var(--ink);font-variant-numeric:tabular-nums">${total == null ? '–' : total}</b><span class="small">/60</span></span></div>`;
   }).join('')}</div>
   ${m ? `<div class="grid2"><div class="stat"><div class="k">Your team's TDS</div><div class="v">${esc(m.tds)}<small>%</small></div></div><div class="stat"><div class="k">Your team's PE</div><div class="v" style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(m.pe))] || 'inherit'}">${esc(m.pe)}<small>%</small></div></div></div>` : ''}`;
 }
 function sheetClassData(r, host) {
   sheetHead("Every group's brew", 'Round ' + r.round + ' · average of each group\'s teams', { back: 'Results' });
-  host.innerHTML = `<div class="list" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, r.round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
+  host.innerHTML = `<div class="list grow" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, r.round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
     <div class="sf">Updates as teams save.</div>
-    <button class="btn tinted" type="button" id="cmRefresh" style="margin-top:auto">Refresh</button>`;
+    <button class="btn tinted" type="button" id="cmRefresh">Refresh</button>`;
   fillClassPage(r.round);
   $('#cmRefresh').addEventListener('click', () => fillClassPage(r.round, true));
 }
@@ -1278,7 +1371,7 @@ function sheetReflect(r, host) {
   const qKey = 'pattern', ans = store.get(`r:${me.team}:${me.name}:${r.round}`, null) ?? (S.reflections[r.round + ':' + qKey] || '');
   sheetHead('Reflect', 'Round ' + r.round + ' · ' + esc(r.title), { back: 'Results' });
   host.innerHTML = `<h2>What pattern do you see in the data?</h2>
-    <textarea class="ta" id="rText" maxlength="2000" placeholder="e.g. ${r.round === 1 ? 'The finer grind gave a higher TDS, but…' : r.round === 2 ? 'Longer contact time gave a higher TDS, but…' : r.round === 3 ? 'The dark roast extracted more, but…' : 'The metal filter gave more body, but…'}">${esc(ans)}</textarea>
+    <textarea class="ta big" id="rText" maxlength="2000" placeholder="e.g. ${r.round === 1 ? 'The finer grind gave a higher TDS, but…' : r.round === 2 ? 'Longer contact time gave a higher TDS, but…' : r.round === 3 ? 'The dark roast extracted more, but…' : 'The metal filter gave more body, but…'}">${esc(ans)}</textarea>
     <button class="btn" type="button" id="rSave">Save reflection</button>`;
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
   $('#rSave').addEventListener('click', async () => {
@@ -1298,7 +1391,7 @@ function renderData() {
       <button type="button" class="tag ${on ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;height:36px;min-width:36px;font-size:15px">${on ? '★ Favorite' : '☆'}</button></div>`; }).join('')}
     </div><div class="sf">Target: TDS about 1.3%, PE about 20%. Tap ☆ to mark your favorite cup.</div></div>`;
   const qs = SUMMARY_QS.map((q, i) => `<span class="small">Question ${i + 1} of ${SUMMARY_QS.length}</span><h2>${esc(q)}</h2>
-    <textarea class="ta" data-q="q${i + 1}" maxlength="2000" placeholder="Your answer">${esc(store.get(`s:${me.team}:${me.name}:q${i + 1}`, null) ?? (S.reflections['summary:q' + (i + 1)] || ''))}</textarea>
+    <textarea class="ta big" data-q="q${i + 1}" maxlength="2000" placeholder="Your answer">${esc(store.get(`s:${me.team}:${me.name}:q${i + 1}`, null) ?? (S.reflections['summary:q' + (i + 1)] || ''))}</textarea>
     <button class="btn" type="button" data-save="q${i + 1}">Save answer</button>`);
   pager(main, [p1].concat(qs), { page: view.page || 0, nextLabels: ['Questions'], onChange: (i) => { view.page = i; } });
   $$('[data-fav]').forEach((b) => b.addEventListener('click', async () => {
@@ -1319,12 +1412,12 @@ function renderBrewOff() {
   const choice = (k, opts) => `<div><div class="sh">${esc(k)}</div><div class="seg big" data-k="${esc(k)}">${opts.map((o) => `<button type="button" class="${d[k] === o ? 'on' : ''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
   const field = (k, label, unit, mode = 'decimal') => `<label class="cell"><span class="lbl">${esc(label || k)}</span><input data-k="${esc(k)}" inputmode="${mode}" value="${esc(d[k] || '')}"><span class="unit">${unit || ''}</span></label>`;
   const pages = [
-    `<h2>My brew plan</h2>${choice('Equipment', ['Clever Dripper', 'AeroPress'])}${choice('Grind', ['Coarse', 'Medium', 'Fine'])}${choice('Filter', ['Paper', 'Metal'])}${choice('Roast', ['Light', 'Medium', 'Dark'])}`,
+    `<h2>My brew plan</h2><p class="small" style="margin-top:-4px">Pick one in each row.</p><div class="grow col spread">${choice('Equipment', ['Clever Dripper', 'AeroPress'])}${choice('Grind', ['Coarse', 'Medium', 'Fine'])}${choice('Filter', ['Paper', 'Metal'])}${choice('Roast', ['Light', 'Medium', 'Dark'])}</div>`,
     `<h2>Recipe</h2><div class="list">${field('Dose (g)', 'Dose', 'g')}${field('Water (g)', 'Water', 'g')}${field('Temp (C)', 'Water temp', '°C')}${field('Time (min)', 'Time', 'min')}</div>
      <div class="sf hide" data-msg="1" style="margin-top:-6px"></div>
-     <div class="sh" style="margin-top:4px;padding-bottom:0">Why I chose these variables</div><textarea class="ta" data-k="Why" placeholder="e.g. Finer grind for more sweetness…">${esc(d.Why || '')}</textarea>`,
-    `<h2>Results</h2><div class="list">${field('TDS (%)', 'TDS', '%')}${field('Brew mass (g)', 'Brew mass', 'g')}${field('Blind votes', 'Blind votes', '', 'numeric')}${field('Final ranking', 'Final ranking', '', 'text')}</div><div class="sf hide" data-msg="2" style="margin-top:-6px"></div><div class="pe" id="bPe"></div>`,
-    `<h2>What I'd do differently next time</h2><textarea class="ta" data-k="Next time" placeholder="Your answer">${esc(d['Next time'] || '')}</textarea>
+     <div class="sh" style="margin-top:4px;padding-bottom:0">Why I chose these variables</div><textarea class="ta big" data-k="Why" placeholder="e.g. Finer grind for more sweetness…">${esc(d.Why || '')}</textarea>`,
+    `<h2>Results</h2><div class="list grow">${field('TDS (%)', 'TDS', '%')}${field('Brew mass (g)', 'Brew mass', 'g')}${field('Blind votes', 'Blind votes', '', 'numeric')}${field('Final ranking', 'Final ranking', '', 'text')}</div><div class="sf hide" data-msg="2" style="margin-top:-6px"></div><div class="pe" id="bPe"></div>`,
+    `<h2>What I'd do differently next time</h2><textarea class="ta big" data-k="Next time" placeholder="Your answer">${esc(d['Next time'] || '')}</textarea>
      <button class="btn" type="button" id="bSave">Save Brew-Off</button><p class="small" style="text-align:center">Saves every page of your plan and results.</p>`
   ];
   const P = pager(main, pages, { page: view.page || 0, nextLabels: ['Recipe', 'Results', 'Next time'], onChange: (i) => { view.page = i; } });
@@ -1390,25 +1483,25 @@ function renderBrewOff() {
 /* --- Guide (reference card), one topic per page --- */
 function renderGuide() {
   setNav({ eyebrow: 'Reference card', title: 'Guide', sub: '' });
-  const rows = (list) => `<div class="list">${list.map(([a, b, c]) => `<div class="cell"><span class="lbl">${a}</span><span class="val">${b}${c ? `<br><span class="small">${c}</span>` : ''}</span></div>`).join('')}</div>`;
+  const rows = (list) => `<div class="list grow">${list.map(([a, b, c]) => `<div class="cell"><span class="lbl">${a}</span><span class="val">${b}${c ? `<br><span class="small">${c}</span>` : ''}</span></div>`).join('')}</div>`;
   const pages = [
     `<div class="sh">Percent extraction</div><div class="card hero"><span class="k">Formula</span><span class="v" style="font-size:22px">PE = TDS × brew mass ÷ dose</span></div>
      <div class="card"><p class="body">Brew mass is the liquid in the cup (g). Dose is the dry coffee (g).</p><p class="body"><b>Example:</b> 1.3 × 240 ÷ 16 = 19.5%</p></div>
-     <div class="grid2"><div class="stat"><div class="k">Under</div><div class="v" style="color:var(--amber)">&lt;18<small>%</small></div></div><div class="stat"><div class="k">Over</div><div class="v" style="color:var(--orange)">&gt;22<small>%</small></div></div></div>`,
+     <div class="grid2 grow"><div class="stat"><div class="k">Under</div><div class="v" style="color:var(--amber)">&lt;18<small>%</small></div></div><div class="stat"><div class="k">Over</div><div class="v" style="color:var(--orange)">&gt;22<small>%</small></div></div></div>`,
     `<div class="sh">Ideal ranges (SCA) · workshop target</div>${rows([['TDS', '1.15–1.45%', 'target about 1.3%'], ['Extraction (PE)', '18–22%', 'target about 20%'], ['Water temp', '90–96 °C', 'we use 94 °C'], ['Brew ratio', '1:14–1:17', '1:15 (16 g / 240 g)'], ['Contact time', 'Variable', 'usually 4 min']])}`,
-    `<div class="sh">What extracts when</div><div class="list">
+    `<div class="sh">What extracts when</div><div class="list grow">
        <div class="cell"><span class="num" style="background:#F2C14E;color:#2B1A12;width:auto;padding:0 8px">0–1</span><span class="two"><b>Acids</b><span>Bright, fruity, citrus notes</span></span></div>
        <div class="cell"><span class="num" style="background:#C98A0B;color:#2B1A12;width:auto;padding:0 8px">1–4</span><span class="two"><b>Sugars</b><span>Sweetness, body, balance</span></span></div>
        <div class="cell"><span class="num" style="background:#7A4A2A;width:auto;padding:0 8px">4+</span><span class="two"><b>Tannins</b><span>Bitterness, dryness, harshness</span></span></div></div>
      <div class="sf">Minutes of contact time.</div>`,
-    `<div class="sh">Key concepts</div><div class="card"><p class="body"><b>Extraction:</b> dissolving soluble compounds from coffee into water. Controlled by grind, temperature, time and agitation.</p>
+    `<div class="sh">Key concepts</div><div class="card grow mid"><p class="body"><b>Extraction:</b> dissolving soluble compounds from coffee into water. Controlled by grind, temperature, time and agitation.</p>
      <p class="body"><b>Under-extraction:</b> contact time too short or grind too coarse. Sour, weak and hollow; TDS below the ideal range.</p>
      <p class="body"><b>Over-extraction:</b> contact time too long or grind too fine. Bitter, harsh, dry; TDS above the ideal range.</p></div>`,
-    `<div class="sh">More key concepts</div><div class="card"><p class="body"><b>TDS:</b> concentration of dissolved coffee in the cup, as a percentage, read from a refractometer.</p>
+    `<div class="sh">More key concepts</div><div class="card grow mid"><p class="body"><b>TDS:</b> concentration of dissolved coffee in the cup, as a percentage, read from a refractometer.</p>
      <p class="body"><b>Maillard reaction:</b> heat-driven reaction between amino acids and sugars during roasting that creates hundreds of flavor compounds.</p></div>
-     <div class="sh" style="margin-top:4px">Using the refractometer</div><div class="list">${['Zero it with distilled water (reads 0.0%)', 'Let the brew cool about 1 min', 'Put 2–3 drops on the prism', 'Press the button, read TDS (%)'].map((x, i) => `<div class="cell" style="min-height:40px"><span class="small" style="width:14px">${i + 1}</span><span class="lbl" style="font-size:15px">${x}</span></div>`).join('')}</div>`,
+     <div class="sh" style="margin-top:4px">Using the refractometer</div><div class="list">${['Zero it with distilled water (reads 0.0%)', 'Let the brew cool about 1 min', 'Put 2–3 drops on the prism', 'Press the button, read TDS (%)'].map((x, i) => `<div class="cell"><span class="stepn">${i + 1}</span><span class="lbl" style="white-space:normal">${x}</span></div>`).join('')}</div>`,
     `<div class="sh">Baratza Encore grind settings</div>${rows([['Coarse', '26–28', 'Clever Dripper'], ['Medium', '14–16', 'Pour over, AeroPress'], ['Fine', '4–6', 'AeroPress (fine)']])}`,
-    `<div class="sh">Roast level</div><div class="grid2">
+    `<div class="sh">Roast level</div><div class="grid2 grow">
        <div class="card"><h3>Light</h3><p class="body">196–210 °C<br>Dry surface<br>Bright, floral<br>Higher acidity<br>Lower TDS</p></div>
        <div class="card hero"><h3>Dark</h3><p class="body" style="color:rgba(255,255,255,.85)">224–230 °C<br>Oily surface<br>Chocolate, smoky<br>Lower acidity<br>Higher TDS</p></div></div>`
   ];
