@@ -155,11 +155,29 @@ assert.strictEqual(Object.keys(ins.teams).length, 13);
 assert.strictEqual(sheets.Measurements.getLastRow(), before);
 assert.throws(() => g.join('A4', 'Pat'), /not on the list/);
 assert.strictEqual(g.join('B4', 'Pat').group, 'B');
-assert.throws(() => g.instructorSetTeamCounts(key, { A: 30 }), /between 0 and 20/);
+assert.throws(() => g.instructorSetTeamCounts(key, { A: 11 }), /whole number from 0 to 10/);
+assert.throws(() => g.instructorSetTeamCounts(key, { A: 2.5 }), /whole number from 0 to 10/);
+assert.throws(() => g.instructorSetTeamCounts(key, { A: -1 }), /whole number from 0 to 10/);
+assert.strictEqual(g.instructorSetTeamCounts(key, { A: 10 }).teamCounts.A, 10);
 assert.strictEqual(g.instructorSetTeamCounts(key, { A: 3, B: '', C: 3, D: 3 }).teamCounts.B, 4, 'a blank box keeps the teams');
 const cards = g.getCardsData();
 assert.strictEqual(cards.teams.map((t) => t.team).join(), 'A1,A2,A3,B1,B2,B3,B4,C1,C2,C3,D1,D2,D3');
 assert.ok(g.doGet({ parameter: { view: 'cards' } }).html.includes('Table cards'));
+// 0 teams removes a group: phones, tasting, class numbers and rankings leave it out; a number above 0 brings it back.
+{
+  const st = g.instructorSetTeamCounts(key, { A: 3, B: 3, C: 0, D: 3 });
+  assert.strictEqual(st.teamCounts.C, 0);
+  assert.strictEqual(st.activeGroups.join(), 'A,B,D');
+  assert.ok(!g.getWorkshop().groups.C, 'phones no longer get group C');
+  assert.ok(!Object.keys(g.getWorkshop().teams).some((t) => t[0] === 'C'));
+  assert.throws(() => g.join('C1', 'Pat'), /not on the list/);
+  const sc = { Fragrance: 5, Acidity: 5, Flavor: 5, Body: 5, Aftertaste: 5, Balance: 5 };
+  assert.throws(() => g.saveTasting('A1', 'Pat', 1, 'C', { scores: sc }), /not part of this workshop/);
+  assert.ok(!st.liveRankings[1].some((x) => x.group === 'C'), 'no ranking entry for C');
+  assert.ok(!g.getClassMeasurements(2).groups.some((x) => x.group === 'C'));
+  g.forget_(['cm:1', 'cm:2']);
+  assert.ok(g.instructorSetTeamCounts(key, { C: 2 }).activeGroups.includes('C'), 'group C can come back');
+}
 g.instructorSetTeamCounts(key, { A: 4, B: 4, C: 4, D: 4 });
 
 // "Start a new workshop" on the instructor page: backs up, then empties the results; setup stays.
