@@ -84,6 +84,18 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await maya.click('[data-tile="info"]');
     await maya.waitForSelector('#sheet .hero');
     await shot(maya, '04-card-setting', size);
+    // The setting card of every round fits (long settings like "Medium (Encore 14–16)" must not be cut).
+    for (const n of [1, 3, 4]) {
+      await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
+      await maya.click('#backBtn'); await maya.click(`[data-round="${n}"]`);
+      await maya.waitForSelector('#tiles [data-tile="info"]'); await maya.click('[data-tile="info"]'); await maya.waitForSelector('#sheet .hero');
+      const cut = await maya.evaluate(() => Array.from(document.querySelectorAll('#sheet .sbody *')).filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      if (cut.length) overflow.push(`${size.name} round ${n} setting card: text cut off: ${cut.join(' | ')}`);
+      await shot(maya, `04r${n}-card-setting`, size);
+    }
+    await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
+    await maya.click('#backBtn'); await maya.click('[data-round="2"]'); await maya.waitForSelector('#tiles [data-tile="info"]');
+    await maya.click('[data-tile="info"]'); await maya.waitForSelector('#sheet .hero');
     await maya.click('#sClose');
     await maya.waitForSelector('#sheet', { state: 'detached' });
 
@@ -135,6 +147,16 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     const peText = await maya.textContent('#mPe');
     if (!/12\.5%/.test(peText) || !/Under-extracted/.test(peText)) throw new Error('PE preview wrong: ' + peText);
     await shot(maya, '06-card-our-numbers', size);
+    // With the phone keyboard open (about 45% of the screen), the field being typed in stays readable and in view.
+    await maya.focus('#mMass');
+    await maya.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
+    await maya.waitForTimeout(500);
+    const kb = await maya.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { id: document.activeElement.id, bottom: r.bottom, h: r.height, vh: window.innerHeight }; });
+    if (kb.id !== 'mMass' || kb.bottom > kb.vh || kb.h < 30) overflow.push(`${size.name} typing in Our numbers: field hidden or squashed ${JSON.stringify(kb)}`);
+    await maya.screenshot({ path: path.join(out, `${size.name}-06k-our-numbers-typing.png`) });
+    await maya.setViewportSize({ width: size.width, height: size.height });
+    await maya.evaluate(() => document.activeElement.blur());
+    await maya.waitForTimeout(300);
 
     // Leo's dashboard shows Maya's numbers live, read-only.
     await leo.waitForFunction(() => /Maya/.test(document.querySelector('#strip').textContent) && /0\.95/.test(document.querySelector('#strip').textContent), null, { timeout: 8000 });

@@ -459,6 +459,9 @@ textarea.ta.big{flex:1 1 auto;max-height:none;min-height:clamp(90px,18vh,320px);
 .inner .grow.mid .body{font-size:clamp(15px,min(2.8vh,5.4vw),26px)}
 .inner .pe .zone{white-space:nowrap;hyphens:none}
 .inner .og{font-size:clamp(14px,min(2.2vh,4.3vw),21px)}.inner .og span:last-child{white-space:nowrap}
+.inner .bigform.grow>.cell{min-height:52px}
+.sheet.typing .bigform.grow{flex:none}.sheet.typing .bigform.grow>.cell{flex:none;min-height:56px}
+.sheet.typing .grow.col{flex:none}
 </style>
 </head>
 <body>
@@ -972,9 +975,9 @@ function sheetInfo(r, host) {
   const others = groupIds().filter((g) => g !== me.group);
   host.innerHTML = `
     <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
-    <div class="card grow mid" style="gap:4px"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
+    <div><div class="sh">Why it matters</div><div class="card"><p class="body">${esc(r.science)}</p></div></div>
     <div><div class="sh">Recipe for all teams</div><div class="card" style="padding:10px 16px"><p class="body">${r.recipe.map(esc).join('\u00a0· ')}</p></div></div>
-    <div><div class="sh">Other groups</div><div class="ogrid" style="grid-template-columns:repeat(${Math.max(others.length, 1)},minmax(0,1fr))">${others.map((g) => `<div class="og"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span>${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
+    <div class="grow col"><div class="sh">Other groups</div><div class="list grow">${others.map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="lbl" style="white-space:normal">${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
 }
 
 function sheetBrew(r, host) {
@@ -1131,6 +1134,10 @@ function renderRecordForm(r, host) {
       <button class="btn" type="button" id="mSave">${savedM ? 'Update measurements' : 'Save measurements'}</button>
       <p class="small" style="text-align:center">${L.unsupported ? 'One set per team.' : 'Your teammates see these numbers live.'}${savedM && savedM.savedBy ? ' Last saved by ' + esc(savedM.savedBy) + '.' : ''}</p></div>`;
   const read = () => ({ tds: $('#mTds').value, mass: $('#mMass').value, brewTime: $('#mTime').value, waterTemp: $('#mTemp').value });
+  // While typing (phone keyboard open), rows keep their size and the field stays in view.
+  const sh = $('#sheet');
+  host.addEventListener('focusin', (e) => { if (!e.target.matches('input,select')) return; sh.classList.add('typing'); setTimeout(() => e.target.scrollIntoView({ block: 'nearest' }), 350); });
+  host.addEventListener('focusout', () => setTimeout(() => { if (!host.contains(document.activeElement) || !document.activeElement.matches('input,select')) sh.classList.remove('typing'); }, 100));
   const upd = (push) => {
     // No PE from an impossible number (a TDS of 13 would show 166%).
     const d = read(), bad = checkBrew(d, r, mine).some((x) => x.lvl === 'err' && (x.k === 'tds' || x.k === 'mass'));
