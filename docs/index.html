@@ -271,6 +271,87 @@ button.notesbtn{background:var(--card);border-radius:var(--r);min-height:44px!im
 @media (max-height:700px){.sheet textarea.ta{min-height:44px;padding:8px 14px}.sheet .rate{gap:3px}.sheet .rate .top{line-height:1.1}.sheet .rate .top span{font-size:16px}.sheet .scale button{height:27px!important;line-height:27px!important}.tile{min-height:122px;padding:11px 12px}.tclock{font-size:26px}.sbody{gap:9px}.sbody .timer{font-size:44px}.sheet .scale button{height:29px;line-height:29px}.sheet .ratecard{gap:6px}.cupt{min-height:104px}}
 @media (max-height:600px){.sheet .scale button{height:24px!important;line-height:24px!important}.sheet .rate{gap:2px}.sheet .rate .top b{font-size:13.5px}.sheet .rate .top span{font-size:14px}.sheet textarea.ta{min-height:38px}.sheet .ends{font-size:10.5px}.tile{min-height:104px;padding:9px 11px;gap:2px}.tile .tt{font-size:15px}.tile .tb{font-size:12px}.tclock{font-size:22px}.sheet{top:calc(env(safe-area-inset-top) + 12px)}.shead{margin-bottom:6px}.grab{margin-bottom:5px}.sbody{gap:7px}.sbody .timer{font-size:36px}.sheet .scale button{height:26px;line-height:26px;font-size:13px}.sheet .ratecard{gap:4px;padding:8px 12px}.sheet .rate .top b{font-size:14px}.cupt{min-height:90px;padding:9px}.vthumb{width:72px;height:41px}button.notesbtn{min-height:36px!important}}
 
+/* ---- Big, easy targets: tiles, lists and icons grow to fill the phone (no scrolling) ---- */
+.tiles{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tile{min-height:0;padding:16px;gap:6px;border-radius:22px}
+.tile .ti svg{width:40px;height:40px}
+.tile .ttop{min-height:40px}
+.tile .tt{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.tile .tb{font-size:15.5px}
+.tclock{font-size:44px}
+.tcount{font-size:15px}
+.cups{gap:6px;margin-top:4px}
+.cup{width:32px;height:32px;border-radius:9px;font-size:15px}
+.ogrid{display:grid;gap:8px}.og{background:var(--card);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.25}.og .num{width:30px;height:30px}
+.fill{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.fill>.list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.fill>.list>.cell{flex:1 1 0;min-height:0}
+.biglist .num{width:44px;height:44px;border-radius:12px;font-size:21px}
+.biglist .two b{font-size:19px}
+.biglist .two span{font-size:15px}
+.biglist .cell{gap:14px}
+.hero .v{font-size:32px}
+.cupgrid{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr);gap:12px}
+.cupt{min-height:0;padding:16px;border-radius:20px;gap:6px}
+.cupt .num{width:52px;height:52px;border-radius:14px;font-size:26px}
+.cupt b{font-size:22px;font-weight:700}
+.cupt .small{font-size:16px}
+.cupt .cs{font-size:17px}
+.bigrows .cell{min-height:62px}
+.bigrows .cell .lbl{font-size:18px}
+.bigform .cell{min-height:58px}.bigform .cell .lbl,.bigform .cell input,.bigform .cell select{font-size:19px}.bigform .cell input,.bigform .cell select{height:58px;line-height:58px}
+.tabbar button svg{width:30px;height:30px}
+.seg.big button{height:46px;line-height:46px;font-size:17px}
+.tabbar button{font-size:11.5px}
+.btn{height:54px;font-size:18px}
+.feat .fi{width:54px;height:54px;border-radius:14px}.feat .fi svg{width:32px;height:32px}.feat b{font-size:19px}.feat p{font-size:16px}
+@media (max-height:700px){
+  .tile{padding:12px;gap:3px;border-radius:18px}.tile .ti svg{width:30px;height:30px}.tile .ttop{min-height:30px}.tile .tt{font-size:20px}.tile .tb{font-size:13.5px}.tclock{font-size:34px}
+  .cup{width:26px;height:26px;font-size:13px}
+  .biglist .num{width:36px;height:36px;font-size:17px}.biglist .two b{font-size:17px}.biglist .two span{font-size:14px}
+  .hero .v{font-size:26px}
+  .cupt{padding:11px}.cupt .num{width:40px;height:40px;font-size:20px}.cupt b{font-size:19px}.cupt .small{font-size:14px}.cupt .cs{font-size:15px}
+  .bigrows .cell{min-height:50px}.bigrows .cell .lbl{font-size:17px}
+  .bigform .cell{min-height:46px}.bigform .cell input,.bigform .cell select{height:46px;line-height:46px}.bigform .cell .lbl,.bigform .cell input,.bigform .cell select{font-size:17px}
+  .tabbar button svg{width:26px;height:26px}
+  .seg.big button{height:38px;line-height:38px;font-size:15px}
+  .btn{height:48px;font-size:17px}
+  .feat .fi{width:46px;height:46px}.feat .fi svg{width:28px;height:28px}.feat b{font-size:17px}.feat p{font-size:15px}
+}
+@media (max-height:600px){
+  .tile{padding:10px;border-radius:16px}.tile .ti svg{width:24px;height:24px}.tile .ttop{min-height:24px}.tile .tt{font-size:17px}.tile .tb{font-size:12px}.tclock{font-size:26px}
+  .cup{width:22px;height:22px;font-size:11px}
+  .biglist .num{width:30px;height:30px;font-size:15px}.biglist .two b{font-size:16px}.biglist .two span{font-size:13px}
+  .hero .v{font-size:22px}
+  .cupt{padding:9px}.cupt .num{width:32px;height:32px;font-size:16px}.cupt b{font-size:16px}.cupt .small{font-size:13px}.cupt .cs{font-size:14px}
+  .bigrows .cell{min-height:44px}.bigrows .cell .lbl{font-size:16px}
+  .bigform .cell{min-height:40px}.bigform .cell input,.bigform .cell select{height:40px;line-height:40px}.bigform .cell .lbl,.bigform .cell input,.bigform .cell select{font-size:16px}
+  .tabbar button svg{width:22px;height:22px}.tabbar button{font-size:10px}
+  .seg.big button{height:32px;line-height:32px;font-size:14px}
+  .btn{height:40px;font-size:16px}
+  .feat .fi{width:40px;height:40px}.feat .fi svg{width:24px;height:24px}.feat b{font-size:16px}.feat p{font-size:14px}
+}
+/* ---- Text that grows with its tile: sizes follow the tile's own width and height (container units), with the px sizes above as the fallback ---- */
+@supports (container-type: size) {
+  .tile, .cupt, .fill>.list>.cell { container-type: size; }
+  .tile .ttop { min-height: 0; }
+  .tile .ti svg { width: clamp(22px, min(24cqw, 20cqh), 60px); height: clamp(22px, min(24cqw, 20cqh), 60px); }
+  .tile .tt { font-size: clamp(16px, min(19cqw, 14cqh), 36px); line-height: 1.1; }
+  .tile .tb { font-size: clamp(12px, min(13cqw, 9.5cqh), 24px); line-height: 1.25; }
+  .tile .tclock { font-size: clamp(24px, min(36cqw, 26cqh), 76px); }
+  .tile .tcount, .tile .tag { font-size: clamp(12px, min(11cqw, 8cqh), 20px); }
+  .tile .cups { gap: min(3cqw, 3cqh); }
+  .tile .cup { width: clamp(20px, min(20cqw, 15cqh), 42px); height: clamp(20px, min(20cqw, 15cqh), 42px); font-size: clamp(11px, min(10cqw, 7.5cqh), 20px); border-radius: 22%; }
+  .cupt .num { width: clamp(30px, min(36cqw, 26cqh), 76px); height: clamp(30px, min(36cqw, 26cqh), 76px); font-size: clamp(15px, min(18cqw, 13cqh), 38px); border-radius: 24%; }
+  .cupt b { font-size: clamp(16px, min(18cqw, 13cqh), 34px); line-height: 1.1; }
+  .cupt .small { font-size: clamp(13px, min(13cqw, 9.5cqh), 24px); }
+  .cupt .cs { font-size: clamp(14px, min(12cqw, 9cqh), 23px); }
+  .fill>.list>.cell .num { width: clamp(30px, 56cqh, 60px); height: clamp(30px, 56cqh, 60px); font-size: clamp(15px, 28cqh, 28px); border-radius: 24%; }
+  .fill>.list>.cell .two { padding: 4px 0; }
+  .fill>.list>.cell .two b { font-size: clamp(16px, min(28cqh, 7.4cqw), 28px); white-space: normal; line-height: 1.15; }
+  .fill>.list>.cell .two span { font-size: clamp(13px, min(21cqh, 5.4cqw), 21px); white-space: normal; line-height: 1.25; }
+  .fill>.list>.cell .tag { font-size: clamp(12px, 15cqh, 16px); }
+}
 </style>
 </head>
 <body>
@@ -604,7 +685,7 @@ function renderJoin() {
   <form class="center" id="joinForm" autocomplete="on" style="gap:18px">
     
     <p class="body" style="text-align:center;margin:-4px 12px 0">${locked ? 'Your team comes from the QR code. Just type your name.' : 'Type your name and the team code from the card on your table.'}</p>
-    <div class="list">
+    <div class="list bigform">
       <label class="cell"><span class="lbl">Name</span><input id="jName" name="name" autocomplete="name" required maxlength="60" placeholder="Your name" value="${esc(store.get('lastName', ''))}"></label>
       ${locked
         ? `<div class="cell" id="jTeamFixed"><span class="lbl">Team</span><span style="flex:1;display:flex;align-items:center;gap:8px"><span class="chip" style="background:${esc(colorOf(qrTeam.charAt(0)))};height:24px;min-width:34px;font-size:14px;padding:0 8px;border-radius:7px">${esc(qrTeam)}</span><span class="small">Group ${esc(qrTeam.charAt(0))}</span></span><button type="button" id="jChange" style="all:unset;cursor:pointer;color:#0A84FF;font-size:15px;padding:4px 2px">Change</button><input type="hidden" id="jTeam" value="${esc(qrTeam)}"></div>`
@@ -671,7 +752,7 @@ function renderHome() {
   main.innerHTML = `
     <div class="page" style="padding:2px 0 8px;overflow:visible">
       ${nowCard}
-      <div><div class="sh">All rounds</div><div class="list">${rows}</div></div>
+      <div class="fill biglist"><div class="sh">All rounds</div><div class="list">${rows}</div></div>
       <p class="small" style="text-align:center;margin-top:auto">Not ${esc(me.name)}? <button class="link" type="button" id="switch" style="font-size:13px">Switch person</button></p>
     </div>`;
   $$('[data-round]').forEach((b) => b.addEventListener('click', () => {
@@ -786,7 +867,7 @@ function sheetInfo(r, host) {
     <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
     <div class="card" style="gap:4px"><span class="small">Why it matters</span><p class="body">${esc(r.science)}</p></div>
     <div><div class="sh">Recipe for all teams</div><div class="card" style="padding:10px 16px"><p class="body">${r.recipe.map(esc).join(' · ')}</p></div></div>
-    <div><div class="sh">Other groups</div><div class="list">${others.map((g) => `<div class="cell" style="min-height:40px"><span class="num" style="background:${esc(colorOf(g))};width:24px;height:24px;font-size:12px">${esc(g)}</span><span class="lbl" style="font-size:15px">${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
+    <div><div class="sh">Other groups</div><div class="ogrid" style="grid-template-columns:repeat(${Math.max(others.length, 1)},minmax(0,1fr))">${others.map((g) => `<div class="og"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span>${esc(settingOf(g, r.round).setting)}</span></div>`).join('')}</div></div>`;
 }
 
 function sheetBrew(r, host) {
@@ -931,7 +1012,7 @@ function renderRecordForm(r, host) {
   const savedM = S.measurements[r.round];
   const HINT = 'Ideal TDS 1.15–1.45%. Weigh the coffee in the cup for brew mass.';
   host.innerHTML = `
-    <div><div class="list">
+    <div><div class="list bigform">
       <label class="cell"><span class="lbl">TDS</span><input id="mTds" inputmode="decimal" placeholder="1.30" value="${esc(v('tds', ''))}"><span class="unit">%</span></label>
       <label class="cell"><span class="lbl">Brew mass</span><input id="mMass" inputmode="decimal" placeholder="210" value="${esc(v('mass', ''))}"><span class="unit">g</span></label>
       <label class="cell"><span class="lbl">Brew time</span><select id="mTime" aria-label="Brew time in minutes">${timeOptions(minutes(v('brewTime', '')) || (mine.timer ? Math.round(mine.timer / 30) / 2 : null), mine.timer)}</select><span class="unit" style="width:auto">min ⌄</span></label>
@@ -1146,7 +1227,7 @@ function sheetResults(r, host) {
       </div></div>`).join('')}</div>`
     : `<div class="card" style="text-align:center;align-items:center;gap:8px;padding:18px 16px"><span style="font-size:28px">🔒</span><h3>Class ranking</h3><p class="small" style="max-width:280px">Your instructor reveals it when everyone has tasted. It appears here by itself.</p></div>`;
   host.innerHTML = `${ranking}
-    <div class="list">
+    <div class="list bigrows">
       <button class="cell" type="button" data-sub="myscores"><span class="lbl">How you rated each cup</span><span class="chev">›</span></button>
       <button class="cell" type="button" data-sub="classdata"><span class="lbl">Every group's brew numbers</span><span class="chev">›</span></button>
     </div>
@@ -1194,11 +1275,11 @@ const SUMMARY_QS = ['Which round produced the highest TDS? Why do you think that
 function renderData() {
   setNav({ eyebrow: 'Team ' + me.team, title: 'My Data', sub: '' });
   const fav = S.reflections['summary:favorite'] || '';
-  const p1 = `<div><div class="sh">Your team's brew each round</div><div class="list">
+  const p1 = `<div class="fill biglist"><div class="sh">Your team's brew each round</div><div class="list">
     ${W.rounds.map((r) => { const m = S.measurements[r.round] || {}; const on = String(fav) === String(r.round); return `<div class="cell">
       <span class="num" style="background:${esc(colorOf(me.group))}">${r.round}</span>
-      <span class="two"><b style="font-size:15px">${esc(r.title)}</b><span>${esc(short(settingOf(me.group, r.round).setting))} · TDS ${esc(m.tds || '–')} · PE ${esc(m.pe || '–')}</span></span>
-      <button type="button" class="tag ${on ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;height:30px;font-size:13px">${on ? '★ Favorite' : '☆'}</button></div>`; }).join('')}
+      <span class="two"><b>${esc(r.title)}</b><span>${esc(short(settingOf(me.group, r.round).setting))} · TDS ${esc(m.tds || '–')} · PE ${esc(m.pe || '–')}</span></span>
+      <button type="button" class="tag ${on ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;height:36px;min-width:36px;font-size:15px">${on ? '★ Favorite' : '☆'}</button></div>`; }).join('')}
     </div><div class="sf">Target: TDS about 1.3%, PE about 20%. Tap ☆ to mark your favorite cup.</div></div>`;
   const qs = SUMMARY_QS.map((q, i) => `<span class="small">Question ${i + 1} of ${SUMMARY_QS.length}</span><h2>${esc(q)}</h2>
     <textarea class="ta" data-q="q${i + 1}" maxlength="2000" placeholder="Your answer">${esc(store.get(`s:${me.team}:${me.name}:q${i + 1}`, null) ?? (S.reflections['summary:q' + (i + 1)] || ''))}</textarea>
