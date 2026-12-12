@@ -260,6 +260,7 @@ button.vrow{background:var(--card);border-radius:var(--r);padding:9px 12px!impor
 .pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
 .pgrid span{display:block;font-size:11px;color:var(--ink2)}.pgrid b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .params .psub{font-size:12px}
+.cupteams{display:flex;gap:6px;flex-wrap:wrap}.cupteams button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:var(--fill);font-size:15px;font-weight:600}.cupteams button.on{background:var(--tint);color:#fff}
 .ratebar{display:flex;gap:10px;flex:none}.btn.sec{background:var(--card);color:var(--tint)}.ratebar .btn{flex:2}.ratebar .btn.sec{flex:1}
 .sheet.full textarea.notesta{flex:1;min-height:160px;font-size:17px}
 @media (max-height:700px){.params{padding:7px 12px;gap:3px}.params .ptop b{font-size:15px}.pgrid b{font-size:14px}.sheet.full .scale button{min-height:26px}}
@@ -1004,10 +1005,10 @@ function sheetTaste(r, host) {
     host.innerHTML = `<div class="cupgrid">${order.map((g) => {
       const t = S.tastings[r.round + ':' + g], b = brewOfGroup(g, r, data);
       const dr = store.get(`t:${me.team}:${me.name}:${r.round}:${g}`, null);
-      const draft = !!(dr && (Object.keys(dr.scores || {}).length || dr.notes) && (!t || JSON.stringify(dr.scores) !== JSON.stringify(t.scores) || (dr.notes || '') !== (t.notes || '')));
+      const draft = !!(dr && (Object.keys(dr.scores || {}).length || dr.notes) && (!t || JSON.stringify(dr.scores) !== JSON.stringify(t.scores) || (dr.notes || '') !== (t.notes || '') || (dr.cup || '') !== (t.cup || '')));
       const total = t ? W.categories.reduce((s, c) => s + (t.scores[c] || 0), 0) : null;
       return `<button type="button" class="cupt" data-cup="${esc(g)}"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><b>${g === me.group ? 'Yours' : 'Group ' + esc(g)}</b>
-        <span class="small">${esc(short(settingOf(g, r.round).setting))}${b && b.pe != null && b.pe !== '' ? ' · PE ' + esc(b.pe) + '%' : ''}</span>
+        <span class="small">${esc(short(settingOf(g, r.round).setting))}${t && t.cup ? ' · cup ' + esc(t.cup) : ''}</span>
         <span class="cs ${t ? 'ok' : draft ? 'draft' : ''}">${t ? '✓ ' + total + '/60' + (draft ? ' · edited, not saved' : '') : draft ? 'Not saved yet · tap to save' : b ? 'Rate ›' : data ? 'Rate · numbers not in yet' : 'Rate ›'}</span></button>`;
     }).join('')}</div>
     <p class="small" style="text-align:center">Walk to any station, taste, and tap that group. Any order is fine. You can taste a cup even if its numbers aren't in yet.</p>`;
@@ -1017,19 +1018,36 @@ function sheetTaste(r, host) {
   classMeasurements(r.round).then((data) => { if (view.sheet === 'taste' && $('#sbody') === host) draw(data); });
 }
 
-/** The group's brew card on top of the rating page: the round's setting, then its measured numbers. */
-function paramsCard(g, r, b) {
+/** The teams of a group: from the workshop's team list, or (older server) the teams that saved numbers. */
+function teamsIn(g, data) {
+  if (W.teams) return Object.keys(W.teams).filter((t) => W.teams[t] === g).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const x = data && data.groups.find((y) => y.group === g);
+  return x ? x.teams.map((t) => t.team) : [];
+}
+/** One team's brew numbers for a round: your own team's from your state, others' from the class list. */
+function brewOfTeam(team, g, r, data) {
+  if (team === me.team && S.measurements[r.round]) { const m = S.measurements[r.round]; return { tds: m.tds, mass: m.mass, pe: m.pe, brewTime: m.brewTime, waterTemp: m.waterTemp }; }
+  const x = data && data.groups.find((y) => y.group === g);
+  return (x && x.teams.find((t) => t.team === team)) || null;
+}
+
+/** The group's brew card on top of the rating page: the round's setting, which team's cup it is, and that cup's numbers. */
+function paramsCard(g, r, data, cup) {
   const v = (x, unit) => x == null || x === '' ? '–' : esc(x) + unit;
-  return `<div class="params"><div class="ptop"><span class="small">${esc(r.title)}</span><b>${esc(settingOf(g, r.round).setting) || '–'}</b></div>
-    ${b ? `<div class="pgrid"><div><span>TDS</span><b>${v(b.tds, '%')}</b></div><div><span>PE</span><b style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[b.pe == null || b.pe === '' ? '' : peZone(Number(b.pe))] || 'inherit'}">${v(b.pe, '%')}</b></div><div><span>Mass</span><b>${v(b.mass, ' g')}</b></div><div><span>Time</span><b>${v(b.brewTime, ' min')}</b></div><div><span>Temp</span><b>${v(b.waterTemp, '°C')}</b></div></div>
-    <span class="small psub">${esc(b.sub)}</span>` : '<span class="small psub">Brew numbers not in yet. You can rate the cup now.</span>'}</div>`;
+  const teams = teamsIn(g, data);
+  const b = cup ? brewOfTeam(cup, g, r, data) : null;
+  const chips = teams.length > 1 ? `<div class="cupteams" role="radiogroup" aria-label="Which team's cup">${teams.map((t) => `<button type="button" role="radio" aria-checked="${t === cup}" class="${t === cup ? 'on' : ''}" data-cupteam="${esc(t)}">${esc(t)}${t === me.team ? ' (you)' : ''}</button>`).join('')}</div>` : '';
+  const zc = b && b.pe != null && b.pe !== '' ? ({ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(b.pe))] || 'inherit') : 'inherit';
+  const nums = b ? `<div class="pgrid"><div><span>TDS</span><b>${v(b.tds, '%')}</b></div><div><span>PE</span><b style="color:${zc}">${v(b.pe, '%')}</b></div><div><span>Mass</span><b>${v(b.mass, ' g')}</b></div><div><span>Time</span><b>${v(b.brewTime, ' min')}</b></div><div><span>Temp</span><b>${v(b.waterTemp, '°C')}</b></div></div>`
+    : `<span class="small psub">${cup ? `Team ${esc(cup)}'s numbers are not in yet. You can rate the cup now.` : teams.length > 1 ? 'Which team made the cup at this station? Check its label, then tap that team.' : 'Brew numbers not in yet. You can rate the cup now.'}</span>`;
+  return `<div class="params"><div class="ptop"><span class="small">${esc(r.title)}</span><b>${esc(settingOf(g, r.round).setting) || '–'}</b></div>${chips}${nums}</div>`;
 }
 
 /* A tasting card's draft, kept on the phone until it is saved. */
 function rateDraft(r, g) {
   const saved = S.tastings[r.round + ':' + g];
   const key = `t:${me.team}:${me.name}:${r.round}:${g}`;
-  const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes })) : { tds: '', scores: {}, notes: '' });
+  const d = store.get(key, null) || (saved ? JSON.parse(JSON.stringify({ tds: saved.tds, scores: saved.scores, notes: saved.notes, cup: saved.cup || '' })) : { tds: '', scores: {}, notes: '', cup: '' });
   return { saved, key, d };
 }
 
@@ -1041,11 +1059,14 @@ function sheetRate(r, host) {
   sheetHead(g === me.group ? 'Your group' : 'Group ' + esc(g), 'Rate how good, not how strong', { back: 'Cups', lead });
   const rate = (c) => `<div class="rate"><div class="top"><b>${esc(c)}</b><span data-v="${esc(c)}">${d.scores[c] || ''}</span></div>
     <div class="scale" role="radiogroup" aria-label="${esc(c)}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button type="button" role="radio" aria-checked="${d.scores[c] === n}" class="${d.scores[c] === n ? 'on' : ''}" data-c="${esc(c)}" data-n="${n}">${n}</button>`).join('')}</div></div>`;
-  host.innerHTML = `<div id="rParams">${paramsCard(g, r, brewOfGroup(g, r, CM[r.round] && CM[r.round].data))}</div>
+  let data = CM[r.round] ? CM[r.round].data : null;
+  if (!d.cup) { const ts = teamsIn(g, data); if (ts.length === 1) d.cup = ts[0]; }
+  host.innerHTML = `<div id="rParams">${paramsCard(g, r, data, d.cup)}</div>
     <div class="card ratecard">${W.categories.map(rate).join('')}<div class="ends"><span>1 terrible</span><span>10 excellent</span></div></div>
     <div class="ratebar"><button class="btn sec" type="button" id="tNotesOpen">${d.notes ? '✓ Notes' : '＋ Notes'}</button><button class="btn" type="button" id="tSave"></button></div>`;
   const total = () => W.categories.reduce((s, c) => s + (d.scores[c] || 0), 0);
-  const label = () => { const left = W.categories.filter((c) => !d.scores[c]).length; return left ? `Rate ${left} more` : `${saved ? 'Update' : 'Save'} · ${total()}/60`; };
+  const needCup = () => !d.cup && teamsIn(g, data).length > 1;
+  const label = () => { const left = W.categories.filter((c) => !d.scores[c]).length; return left ? `Rate ${left} more` : needCup() ? 'Pick the team first' : `${saved ? 'Update' : 'Save'} · ${total()}/60`; };
   const keep = () => { store.set(key, d); $('#tSave').textContent = label(); };
   $$('.scale button', host).forEach((b) => b.addEventListener('click', () => {
     const c = b.dataset.c, n = Number(b.dataset.n); d.scores[c] = n;
@@ -1054,19 +1075,22 @@ function sheetRate(r, host) {
     keep();
   }));
   $('#tNotesOpen').addEventListener('click', () => { keep(); openSheet('notes'); });
+  const drawParams = () => { const el = $('#rParams'); if (el) el.innerHTML = paramsCard(g, r, data, d.cup); };
+  $('#rParams').addEventListener('click', (e) => { const b = e.target.closest('[data-cupteam]'); if (!b) return; d.cup = b.dataset.cupteam; drawParams(); keep(); });
   $('#tSave').textContent = label();
-  classMeasurements(r.round).then((data) => { const el = $('#rParams'); if (el && view.sheet === 'rate' && view.g === g) el.innerHTML = paramsCard(g, r, brewOfGroup(g, r, data)); });
+  classMeasurements(r.round).then((x) => { if (!x || view.sheet !== 'rate' || view.g !== g) return; data = x; if (!d.cup) { const ts = teamsIn(g, data); if (ts.length === 1) d.cup = ts[0]; } drawParams(); $('#tSave').textContent = label(); });
   $('#tSave').addEventListener('click', async () => {
     const missing = W.categories.filter((c) => !d.scores[c]);
     if (missing.length) { toast('Rate ' + missing.join(', ').toLowerCase() + ' first.', true); return; }
+    if (needCup()) { toast("Tap the team whose cup you're tasting.", true); return; }
     const btn = $('#tSave'); btn.disabled = true;
     try {
-      // The group's TDS goes with the card for the Sheet; students no longer type it.
-      const b = brewOfGroup(g, r, await classMeasurements(r.round));
-      const card = { tds: b && b.tds != null ? b.tds : '', scores: d.scores, notes: d.notes || '' };
+      // That cup's TDS goes with the card for the Sheet; students no longer type it.
+      const b = d.cup ? brewOfTeam(d.cup, g, r, await classMeasurements(r.round)) : null;
+      const card = { tds: b && b.tds != null ? b.tds : '', scores: d.scores, notes: d.notes || '', cup: d.cup || '' };
       const res = await call('saveTasting', me.team, me.name, r.round, g, card);
       const tv = parseFloat(String(card.tds).replace(',', '.'));
-      S.tastings[r.round + ':' + g] = { tds: isFinite(tv) ? tv : '', scores: { ...card.scores }, notes: String(card.notes || '').slice(0, 1000), savedAt: res.savedAt };
+      S.tastings[r.round + ':' + g] = { tds: isFinite(tv) ? tv : '', scores: { ...card.scores }, notes: String(card.notes || '').slice(0, 1000), cup: card.cup, savedAt: res.savedAt };
       store.del(key); toast('Saved ' + (g === me.group ? 'your group' : 'group ' + g) + ' · ' + res.total + '/60');
       const left = order.filter((x) => !S.tastings[r.round + ':' + x]);
       if (!left.length) closeSheet(); else { view.sheet = 'taste'; view.g = null; render(); }

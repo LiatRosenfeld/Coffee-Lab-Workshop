@@ -98,12 +98,14 @@ fs.mkdirSync(out, { recursive: true });
     await p.click('[data-cup="B"]');
     if (await p.$('#tTds')) return 'the rating card still asks for a TDS';
     for (const cat of CATS) await p.click(`.scale button[data-c="${cat}"][data-n="6"]`);
+    if (!/Pick the team/.test(await p.textContent('#tSave'))) return 'save should ask which team made the cup';
+    await p.click('[data-cupteam="B2"]');
     const n = rows('Tasting');
     await p.click('#tSave');
     await p.waitForSelector('[data-cup="B"] .cs.ok', { timeout: 5000 });
     if (rows('Tasting') !== n + 1) return 'not saved';
     const t = g.getMyState('B2', 'Maya').tastings['2:B'];
-    if (!t || String(t.tds) !== '1.35') return 'saved TDS was ' + (t && t.tds);
+    if (!t || String(t.tds) !== '1.35' || t.cup !== 'B2') return 'saved TDS/cup was ' + (t && t.tds) + '/' + (t && t.cup);
     await p.click('#sClose');
   });
 

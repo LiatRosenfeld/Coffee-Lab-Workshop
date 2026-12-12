@@ -156,7 +156,7 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await shot(maya, '09-dashboard-taste-next', size);
     await maya.click('[data-tile="taste"]');
     await maya.waitForSelector('[data-cup="B"]');
-    await maya.waitForFunction(() => /PE/.test(document.querySelector('[data-cup="B"]').textContent));
+    await maya.waitForFunction(() => /minute/.test(document.querySelector('[data-cup="B"]').textContent));
     await shot(maya, '10-card-cups', size);
     for (const grp of ['A', 'B', 'C', 'D']) {
       await maya.click(`[data-cup="${grp}"]`);
@@ -164,6 +164,12 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
       for (const [i, c] of ['Fragrance', 'Acidity', 'Flavor', 'Body', 'Aftertaste', 'Balance'].entries()) {
         await maya.click(`.scale button[data-c="${c}"][data-n="${3 + ((i + grp.charCodeAt(0)) % 7)}"]`);
       }
+      // One cup per group at each station: pick which team made it (own team for your group).
+      if (grp === 'B') {
+        if (!/Pick the team/.test(await maya.textContent('#tSave'))) throw new Error('save should ask for the cup team first');
+        await shot(maya, '11a-card-rate-pick-team', size);
+      }
+      await maya.click(`[data-cupteam="${grp === 'A' ? team : grp + '1'}"]`);
       if (grp === 'A') {
         await shot(maya, '11-card-rate', size);
         await maya.click('#tNotesOpen');
