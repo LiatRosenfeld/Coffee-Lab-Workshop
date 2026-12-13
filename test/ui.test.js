@@ -92,6 +92,13 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
       const cut = await maya.evaluate(() => Array.from(document.querySelectorAll('#sheet .sbody *')).filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       if (cut.length) overflow.push(`${size.name} round ${n} setting card: text cut off: ${cut.join(' | ')}`);
       await shot(maya, `04r${n}-card-setting`, size);
+      if (n === 4) { // AeroPress round: 3 min steep timer
+        await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
+        await maya.click('[data-tile="brew"]'); await maya.waitForSelector('#tT');
+        const tt = await maya.textContent('#tT');
+        if (tt.trim() !== '3:00') throw new Error('Round 4 timer should start at 3:00, shows ' + tt);
+        await shot(maya, '05r4-card-brew', size);
+      }
     }
     await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
     await maya.click('#backBtn'); await maya.click('[data-round="2"]'); await maya.waitForSelector('#tiles [data-tile="info"]');
