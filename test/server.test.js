@@ -26,27 +26,65 @@ assert.ok(g.instructorUrl_().endsWith('instructor.html?k=' + key));
   assert.strictEqual(s2.Teams.getLastRow(), 17);
 }
 
-// Round 4 AeroPress steep is 3 minutes. An existing Sheet set up with the old 1.5 minutes is updated once, by itself.
+// Rounds: 1-3 Clever Dripper, 4 = paper vs metal on the Clever Dripper (4 min), 5 = AeroPress paper vs metal (3 min steep).
+// An existing Sheet from before (round 4 = AeroPress at 1.5 min, no round 5, no "In use" column) is updated once, by itself.
 {
   const { ctx: g3, sheets: s3 } = load();
   g3.setupWorkshop();
   const w0 = g3.getWorkshop();
-  assert.ok(/3 min steep/.test(w0.rounds.find((r) => r.round === 4).recipe.join(' ')), 'new Sheet: 3 min steep');
-  assert.strictEqual(w0.groups.A.rounds[4].timer, 180, 'new Sheet: round 4 timer 3 min');
-  // Make it look like an old Sheet: 1.5 min recipe and 90 s timers, and no migration done yet.
-  const rv = s3.Rounds.getDataRange().getValues(), rc = rv[0].indexOf('Recipe');
-  const r4 = rv.findIndex((r) => Number(r[0]) === 4);
-  s3.Rounds.getRange(r4 + 1, rc + 1).setValue(String(rv[r4][rc]).replace('3 min steep', '1.5 min steep'));
-  const sv = s3.Settings.getDataRange().getValues();
-  sv.forEach((r, i) => { if (Number(r[1]) === 4) s3.Settings.getRange(i + 1, 4).setValue(90); });
-  g3.PropertiesService.getScriptProperties().deleteProperty('mig:r4steep3');
+  const rec = (w, n) => w.rounds.find((r) => r.round === n).recipe.join(' ');
+  assert.strictEqual(w0.rounds.length, 5, 'new Sheet: 5 rounds');
+  assert.ok(/Clever Dripper/.test(rec(w0, 4)) && /Medium grind/.test(rec(w0, 4)) && /4 min contact/.test(rec(w0, 4)), 'new Sheet: round 4 Clever Dripper, medium grind, 4 min');
+  assert.ok(/AeroPress/.test(rec(w0, 5)) && /3 min steep/.test(rec(w0, 5)), 'new Sheet: round 5 AeroPress 3 min steep');
+  assert.strictEqual(w0.groups.A.rounds[4].timer, 240);
+  assert.strictEqual(w0.groups.B.rounds[5].timer, 180);
+  assert.strictEqual(w0.groups.B.rounds[5].setting, 'Metal filter');
+  // Make it look like the old Sheet.
+  const oldRounds = s3.Rounds.getDataRange().getValues().filter((r) => Number(r[0]) !== 5).map((r) => r.slice(0, 9));
+  const r4 = oldRounds.findIndex((r) => Number(r[0]) === 4);
+  oldRounds[r4][4] = 'AeroPress\n15 g coffee / 200 g water\n90 °C water\nRoast level: City+ (medium)\n1.5 min steep + 25 sec press\nVariable: filter (paper or metal)';
+  oldRounds[r4][5] = 15; oldRounds[r4][6] = 90;
+  s3.Rounds.deleteRows(1, s3.Rounds.getLastRow());
+  s3.Rounds.getRange(1, 1, oldRounds.length, 9).setValues(oldRounds);
+  const oldSet = s3.Settings.getDataRange().getValues().filter((r) => Number(r[1]) !== 5).map((r) => (Number(r[1]) === 4 ? [r[0], r[1], r[2], 90] : r));
+  s3.Settings.deleteRows(1, s3.Settings.getLastRow());
+  s3.Settings.getRange(1, 1, oldSet.length, 4).setValues(oldSet);
+  ['mig:r4steep3', 'mig:r5aeropress'].forEach((k) => g3.PropertiesService.getScriptProperties().deleteProperty(k));
   g3.forgetSetup_(); // as after an hour, when the cache has expired
   const w1 = g3.getWorkshop();
-  assert.ok(/3 min steep \+ 25 sec press/.test(w1.rounds.find((r) => r.round === 4).recipe.join(' ')), 'old Sheet recipe updated to 3 min steep');
-  ['A', 'B', 'C', 'D'].forEach((gr) => assert.strictEqual(w1.groups[gr].rounds[4].timer, 180, 'old Sheet timer updated for group ' + gr));
+  assert.strictEqual(w1.rounds.length, 5, 'old Sheet: now 5 rounds');
+  assert.ok(/Clever Dripper/.test(rec(w1, 4)) && /Medium grind/.test(rec(w1, 4)), 'old Sheet: round 4 is now the Clever Dripper');
+  assert.strictEqual(w1.rounds.find((r) => r.round === 4).dose, 16);
+  assert.ok(/AeroPress/.test(rec(w1, 5)) && /3 min steep \+ 25 sec press/.test(rec(w1, 5)), 'old Sheet: round 5 is the AeroPress at 3 min');
+  assert.strictEqual(w1.rounds.find((r) => r.round === 5).open, false, 'round 5 starts closed');
+  assert.strictEqual(w1.rounds.find((r) => r.round === 5).dose, 15);
+  ['A', 'B', 'C', 'D'].forEach((gr) => {
+    assert.strictEqual(w1.groups[gr].rounds[4].timer, 240, 'round 4 timer 4 min for ' + gr);
+    assert.strictEqual(w1.groups[gr].rounds[5].timer, 180, 'round 5 timer 3 min for ' + gr);
+    assert.strictEqual(w1.groups[gr].rounds[5].setting, w1.groups[gr].rounds[4].setting, 'same filter in rounds 4 and 5 for ' + gr);
+  });
   assert.strictEqual(w1.groups.A.rounds[2].timer, 60, 'other rounds untouched');
-  assert.ok(s3.Settings.getDataRange().getValues().filter((r) => Number(r[1]) === 4).every((r) => r[3] === 180), 'Settings tab itself now says 180 s');
-  assert.ok(g3.PropertiesService.getScriptProperties().getProperty('mig:r4steep3'), 'migration remembered');
+  assert.ok(s3.Rounds.getDataRange().getValues()[0].includes('In use'), 'In use column added');
+  // Running again changes nothing.
+  g3.forgetSetup_();
+  assert.strictEqual(g3.getWorkshop().rounds.length, 5);
+  assert.strictEqual(s3.Settings.getDataRange().getValues().filter((r) => Number(r[1]) === 5).length, 4, 'round 5 settings added once');
+
+  // The instructor picks the rounds for this workshop: phones see only those.
+  const k3 = g3.readConfig_().instructorKey;
+  assert.throws(() => g3.instructorSetRoundsInUse(k3, []), /at least one/);
+  assert.throws(() => g3.instructorSetRoundsInUse('wrong-key-wrong-key', [1]), /not valid/);
+  const st = g3.instructorSetRoundsInUse(k3, [1, 2, 5]);
+  assert.strictEqual(st.rounds.length, 5, 'instructor still sees every round');
+  assert.strictEqual(st.rounds.filter((r) => r.inUse).map((r) => r.round).join(), '1,2,5');
+  assert.strictEqual(g3.getWorkshop().rounds.map((r) => r.round).join(), '1,2,5', 'phones get only the chosen rounds');
+  assert.strictEqual(g3.getStatus().rounds.map((r) => r.round).join(), '1,2,5', 'status too');
+  // A new workshop opens the first chosen round.
+  g3.instructorSetRoundsInUse(k3, [2, 3]);
+  g3.instructorStartNewWorkshop(k3, 'NEW WORKSHOP');
+  assert.strictEqual(g3.getWorkshop().rounds.filter((r) => r.open).map((r) => r.round).join(), '2', 'new workshop opens the first chosen round');
+  g3.instructorSetRoundsInUse(k3, [1, 2, 3, 4, 5]);
+  assert.strictEqual(g3.getWorkshop().rounds.length, 5);
 }
 
 // Setup is safe to run twice.
@@ -54,10 +92,10 @@ g.setupWorkshop();
 assert.ok(alerts[1].startsWith('All tabs were already there'));
 
 const w = g.getWorkshop();
-assert.strictEqual(w.rounds.length, 4);
+assert.strictEqual(w.rounds.length, 5);
 assert.strictEqual(w.groups.C.rounds[2].setting, '8 minutes');
 assert.strictEqual(w.groups.C.rounds[2].timer, 480);
-assert.strictEqual(w.rounds[3].dose, 15);
+assert.strictEqual(w.rounds[3].dose, 16); assert.strictEqual(w.rounds[4].dose, 15);
 
 // Bad input is refused with a readable message.
 assert.throws(() => g.join('Z9', 'Pat'), /not on the list/);
@@ -154,8 +192,9 @@ assert.strictEqual(g.brewMinutes_(new Date(1899, 11, 30, 4, 0)), 4, 'old rows Sh
 assert.strictEqual(g.getMyState('A1', 'Pat').measurements[1].brewTime, 4, 'round 1 typed as 4:00');
 
 assert.throws(() => g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180, waterTemp: 930 }), /between 50 and 100/);
-// Round 4 uses the AeroPress dose (15 g).
-assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 180 }).pe, 18);
+// Round 5 uses the AeroPress dose (15 g); round 4 the Clever Dripper's 16 g.
+assert.strictEqual(g.saveMeasurement('A1', 'Pat', 5, { tds: 1.5, mass: 180 }).pe, 18);
+assert.strictEqual(g.saveMeasurement('A1', 'Pat', 4, { tds: 1.5, mass: 192 }).pe, 18);
 tb = g.getTeamBrew('A1', 4);
 assert.strictEqual(tb.draft, null, 'saving clears the live draft');
 assert.strictEqual(tb.saved.pe, 18);
@@ -228,11 +267,11 @@ assert.strictEqual(nw.resultRows.total, 0, 'results emptied');
 assert.strictEqual(nw.backups.length, 1);
 assert.strictEqual(nw.backups[0].url, bk.getUrl(), 'backup listed for the instructor');
 assert.strictEqual(sheets.Backups.getLastRow(), 2, 'Backups tab notes it');
-assert.deepStrictEqual(nw.rounds.map((r) => r.open), [true, false, false, false], 'only round 1 open');
+assert.deepStrictEqual(nw.rounds.map((r) => r.open), [true, false, false, false, false], 'only round 1 open');
 assert.ok(nw.rounds.every((r) => !r.revealed), 'no ranking shown');
 assert.strictEqual(g.readConfig_().savingOpen, true, 'saving switched back on');
 assert.strictEqual(sheets.Teams.getLastRow(), 17, 'teams kept');
-assert.strictEqual(sheets.Settings.getLastRow(), 17, 'settings kept');
+assert.strictEqual(sheets.Settings.getLastRow(), 21, 'settings kept');
 assert.strictEqual(g.getTeamBrew('A1', 1).recorder, '', 'recorders forgotten');
 assert.strictEqual(g.join('C3', 'Noa', 'phone-9').nameTaken, undefined, 'joined names forgotten');
 assert.strictEqual(g.instructorState(key).liveRankings[1].reduce((s, x) => s + x.votes, 0), 0);

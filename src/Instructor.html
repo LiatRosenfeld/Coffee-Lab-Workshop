@@ -46,6 +46,8 @@ td.c{text-align:center}
 .btn.working{opacity:1!important}
 @keyframes sp{to{transform:rotate(360deg)}}
 .removed{font-size:12px;font-weight:600;color:#b4321e}
+.pick{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:16px}
+.pick input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -109,7 +111,7 @@ function newWorkshopHtml() {
       <ul>
         <li>${n ? `A copy of all ${n} saved entries goes to a new Google Sheet in the lab's Google Drive first, so nothing is lost.` : 'There are no saved entries right now, so no copy is needed.'}</li>
         <li>Brews, tasting cards, reflections and rankings are emptied.</li>
-        <li>Round 1 is opened, rounds 2 to 4 are closed, and every ranking is hidden.</li>
+        <li>The first round you run is opened, the others are closed, and every ranking is hidden.</li>
         <li>Team recorders and joined names are forgotten, so phones start over.</li>
         <li>Groups, teams, recipes and this page's link stay the same.</li>
       </ul>
@@ -129,11 +131,19 @@ function render() {
   $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · refreshes every 20 seconds';
   const groups = Object.keys(S.groups).sort();
   const teams = Object.keys(S.teams).sort();
-  const roundsHtml = S.rounds.map((r) => {
+  // Rounds this workshop runs: phones number them 1, 2, 3… in order, and this page does the same.
+  const used = S.rounds.filter((r) => r.inUse !== false);
+  used.forEach((r, i) => { r.n = i + 1; });
+  const chooser = `<form class="card" id="roundsForm"><h2>Rounds in this workshop</h2>
+      <p class="muted" style="margin:0">Tick the rounds you will run. Phones show only these, numbered 1, 2, 3… in order. The other rounds are hidden from phones, tasting and rankings. Saved results are kept.</p>
+      <p class="err" id="roundsMsg" style="margin:0"></p>
+      <div style="display:flex;flex-direction:column;gap:8px">${S.rounds.map((r) => `<label class="pick"><input type="checkbox" data-use="${r.round}" ${r.inUse !== false ? 'checked' : ''}><span><b>${esc(r.title)}</b>${r.inUse !== false ? ` <span class="muted">· shows as Round ${r.n}</span>` : ''}</span></label>`).join('')}</div>
+      <div class="btns"><button class="btn" type="submit">Save rounds</button></div></form>`;
+  const roundsHtml = used.map((r) => {
     const live = S.liveRankings[r.round] || [];
     const votes = live.reduce((s, x) => s + x.votes, 0);
     return `<div class="round">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Round ${r.round}: ${esc(r.title)}</h3>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>Round ${r.n}: ${esc(r.title)}</h3>
         <span class="state ${r.revealed ? 'rev' : r.open ? 'on' : ''}">${r.revealed ? 'Revealed' : r.open ? 'Open' : 'Closed'}</span></div>
       <div class="muted">${votes} tasting cards in</div>
       ${live.map((x) => `<div class="rk"><b>${x.rank || '–'}</b><span>Group ${esc(x.group)}</span><div class="meter"><i style="width:${x.totalAvg ? x.totalAvg / 60 * 100 : 0}%;background:${esc((S.groups[x.group] || {}).color)}"></i></div><b style="text-align:right">${x.totalAvg == null ? '–' : x.totalAvg}</b><span class="muted" style="text-align:right">${x.votes} votes</span></div>`).join('')}
@@ -143,13 +153,14 @@ function render() {
         <button class="btn ghost" type="button" data-act="open" data-r="${r.round}" data-v="${!r.open}">${r.open ? 'Close round' : 'Open round'}</button>
       </div></div>`;
   }).join('');
-  const head = S.rounds.map((r) => `<th class="c">R${r.round} brew</th><th class="c">R${r.round} tasters · cards</th>`).join('');
-  const body = teams.map((t) => `<tr><td><b>${esc(t)}</b></td><td>${esc(S.teams[t].group)}</td>${S.rounds.map((r) => {
+  const head = used.map((r) => `<th class="c">R${r.n} brew</th><th class="c">R${r.n} tasters · cards</th>`).join('');
+  const body = teams.map((t) => `<tr><td><b>${esc(t)}</b></td><td>${esc(S.teams[t].group)}</td>${used.map((r) => {
     const c = S.teams[t].rounds[r.round] || {};
     return `<td class="c ${c.measured ? 'ok' : 'no'}">${c.measured ? 'PE ' + esc(c.pe) : '–'}</td><td class="c ${c.cardsDone ? 'ok' : 'no'}">${c.tasterCount || 0} · ${c.cardsDone || 0}</td>`;
   }).join('')}</tr>`).join('');
   $('#app').innerHTML = `
     ${S.slidesUrl ? `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">Intro slides</h2><p class="muted" style="margin:4px 0 0">Show these before Round 1. Arrow keys move, F is full screen, N shows your notes.</p></div><a class="btn" href="${esc(S.slidesUrl)}" target="_blank" rel="noopener">Open slides</a></div>` : ''}
+    ${chooser}
     <div class="card"><h2>Rounds</h2><p class="muted">Rankings below are live for you. Phones only see a round's ranking after you press Reveal. It appears on them within about 20 seconds.</p><p class="err" id="msg" style="margin:0"></p>
       <div class="rounds">${roundsHtml}</div></div>
     <div class="card"><h2>Who has saved</h2><p class="muted">Brew = the team's measurements (PE %). Tasters · cards = how many people on the team have rated, and how many group cards they saved in total (${(S.activeGroups || groups).length} per person).</p>
@@ -171,6 +182,14 @@ function render() {
         if (S && S.justCleared) { cleared = S.justCleared; confirmNew = false; render(); }
       });
     }
+  });
+  const rf = $('#roundsForm');
+  rf.querySelectorAll('input').forEach((i) => i.addEventListener('change', () => { dirty = true; }));
+  rf.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const list = Array.from(rf.querySelectorAll('input[data-use]:checked')).map((i) => Number(i.dataset.use));
+    if (!list.length) { $('#roundsMsg').textContent = 'Choose at least one round.'; return; }
+    dirty = false; act('instructorSetRoundsInUse', list);
   });
   const tf = $('#teamsForm');
   tf.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { dirty = true; }));

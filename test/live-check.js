@@ -33,7 +33,7 @@ const api = async (fn, args = []) => {
     const r = await api('getWorkshop');
     if (!r.ok) return r.error;
     w = r.result;
-    if (w.rounds.length !== 4) return w.rounds.length + ' rounds';
+    if (!w.rounds.length) return 'no rounds';
     if (Object.keys(w.groups).length !== 4) return Object.keys(w.groups).length + ' groups';
   });
   await check('Saving is open', async () => { if (w && !w.savingOpen) return 'Config tab has Saving open = FALSE'; });
