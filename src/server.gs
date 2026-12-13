@@ -80,7 +80,7 @@ function apiFunctions_() {
     getCardsData: getCardsData, getTeamBrew: getTeamBrew, getClassMeasurements: getClassMeasurements, claimRecorder: claimRecorder, pushBrewDraft: pushBrewDraft,
     instructorState: instructorState, instructorSetRound: instructorSetRound,
     instructorRefreshRanking: instructorRefreshRanking, instructorSetTeamCounts: instructorSetTeamCounts,
-    instructorStartNewWorkshop: instructorStartNewWorkshop };
+    instructorStartNewWorkshop: instructorStartNewWorkshop, instructorSetRoundsInUse: instructorSetRoundsInUse };
 }
 
 /** Body: {"fn": "getWorkshop", "args": [...]}. Answer: {"ok": true, "result": ...} or {"ok": false, "error": "..."}. */
@@ -245,7 +245,10 @@ function readConfigSheet_() {
  */
 function migrateSetup_() {
   var props = PropertiesService.getScriptProperties();
-  if (props.getProperty('mig:r4steep3')) return;
+  if (!props.getProperty('mig:r4steep3')) migrateR4Steep_(props);
+  if (!props.getProperty('mig:r5aeropress')) migrateR5AeroPress_(props);
+}
+function migrateR4Steep_(props) {
   try {
     var rounds = sheet_(TAB.ROUNDS), rv = rounds.getDataRange().getValues(), rh = rv[0].map(function (h) { return String(h).trim(); });
     var rc = rh.indexOf('Round'), recipe = rh.indexOf('Recipe');
@@ -263,8 +266,59 @@ function migrateSetup_() {
     forget_(['rounds', 'groups']);
   } catch (e) { /* a Sheet without these tabs is handled by the readers */ }
 }
+/*
+ * mig:r5aeropress (12/12): the AeroPress round moves to round 5 (closed, ranking hidden) with the same filters and its
+ * 3 min timer. Round 4 becomes paper vs metal on the Clever Dripper with round 1's recipe and a medium grind (4 min timer).
+ * Adds the "In use" column (every round in use) if the Rounds tab has none.
+ */
+var ROUND4_CLEVER_RECIPE = 'Clever Dripper\n16 g coffee / 240 g water\n94 °C water\nMedium grind\nRoast level: City+ (medium)\n4 min contact time\nVariable: filter (paper or metal)';
+function migrateR5AeroPress_(props) {
+  try {
+    var rounds = sheet_(TAB.ROUNDS), rv = rounds.getDataRange().getValues(), rh = rv[0].map(function (h) { return String(h).trim(); });
+    var col = function (name) { return rh.indexOf(name); };
+    var i4 = -1, has5 = false;
+    for (var i = 1; i < rv.length; i++) { if (Number(rv[i][col('Round')]) === 4) i4 = i; if (Number(rv[i][col('Round')]) === 5) has5 = true; }
+    if (i4 > 0 && !has5 && /aeropress/i.test(String(rv[i4][col('Recipe')]))) {
+      // Round 5 = the old round 4, closed and hidden.
+      var r5 = rv[i4].slice();
+      r5[col('Round')] = 5;
+      if (col('Title') >= 0) r5[col('Title')] = 'AeroPress filters';
+      if (col('Open') >= 0) r5[col('Open')] = false;
+      if (col('Results revealed') >= 0) r5[col('Results revealed')] = false;
+      rounds.getRange(rv.length + 1, 1, 1, r5.length).setValues([r5]);
+      // Round 4 = Clever Dripper, round 1's recipe, medium grind.
+      if (col('Title') >= 0) rounds.getRange(i4 + 1, col('Title') + 1).setValue('Filter materials');
+      rounds.getRange(i4 + 1, col('Recipe') + 1).setValue(ROUND4_CLEVER_RECIPE);
+      if (col('Dose (g)') >= 0) rounds.getRange(i4 + 1, col('Dose (g)') + 1).setValue(16);
+      if (col('Water temp (C)') >= 0) rounds.getRange(i4 + 1, col('Water temp (C)') + 1).setValue(94);
+      // Settings: round 5 copies round 4's filters with the 3 min AeroPress timer; round 4 gets the 4 min Clever Dripper timer.
+      var set = sheet_(TAB.SETTINGS), sv = set.getDataRange().getValues(), sh = sv[0].map(function (h) { return String(h).trim(); });
+      var sr = sh.indexOf('Round'), st = sh.indexOf('Timer (s)'), add = [];
+      for (var j = 1; j < sv.length; j++) {
+        if (Number(sv[j][sr]) !== 4) continue;
+        var row = sv[j].slice(); row[sr] = 5; if (st >= 0) row[st] = 180; add.push(row);
+        if (st >= 0) set.getRange(j + 1, st + 1).setValue(240);
+      }
+      if (add.length) set.getRange(sv.length + 1, 1, add.length, add[0].length).setValues(add);
+    }
+    // The "In use" column: every round in use until the instructor chooses.
+    if (col('In use') < 0) {
+      var n = rounds.getLastRow(), c = rounds.getLastColumn() + 1;
+      rounds.getRange(1, c).setValue('In use');
+      if (n > 1) rounds.getRange(2, c, n - 1, 1).setValues(Array.apply(null, Array(n - 1)).map(function () { return [true]; }));
+    }
+    props.setProperty('mig:r5aeropress', new Date().toISOString());
+    forget_(['rounds', 'groups']);
+  } catch (e) { /* a Sheet without these tabs is handled by the readers */ }
+}
 
 function readRounds_() { return cached_('rounds', 60, readRoundsSheet_); }
+/** The rounds this workshop runs (chosen on the instructor page). Phones, tasting and rankings only see these. */
+function activeRounds_() {
+  var all = readRounds_();
+  var used = all.filter(function (r) { return r.inUse; });
+  return used.length ? used : all;
+}
 function readRoundsSheet_() {
   migrateSetup_();
   return readTable_(TAB.ROUNDS).map(function (r) {
@@ -278,6 +332,8 @@ function readRoundsSheet_() {
       waterTemp: num_(r['Water temp (C)']),
       open: bool_(r['Open']),
       revealed: bool_(r['Results revealed']),
+      // Rounds the instructor chose for this workshop. A blank cell (or an old Sheet without the column) counts as in use.
+      inUse: r['In use'] === undefined || String(r['In use']).trim() === '' ? true : bool_(r['In use']),
       _row: r._row
     };
   }).sort(function (a, b) { return a.round - b.round; });
@@ -326,7 +382,7 @@ function getWorkshop() {
     savingOpen: cfg.savingOpen,
     workshopId: workshopId_(),
     categories: CATEGORIES,
-    rounds: readRounds_().map(function (r) { delete r._row; return r; }),
+    rounds: activeRounds_().map(function (r) { delete r._row; return r; }),
     groups: activeGroups_(),
     teams: readTeams_()
   };
@@ -663,7 +719,7 @@ function readRankingsSheet_() {
 /** Light call the phones poll: which rounds are open and revealed, plus revealed rankings. */
 function getStatus() {
   return {
-    rounds: readRounds_().map(function (r) { return { round: r.round, open: r.open, revealed: r.revealed }; }),
+    rounds: activeRounds_().map(function (r) { return { round: r.round, open: r.open, revealed: r.revealed }; }),
     rankings: getRevealedRankings(),
     savingOpen: readConfig_().savingOpen
   };
@@ -765,7 +821,7 @@ function instructorState(key) {
     url: participantUrl_(),
     cardsUrl: cardsUrl_(),
     slidesUrl: SITE_URL ? SITE_URL + 'slides.html' : '',
-    rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed }; }),
+    rounds: rounds.map(function (r) { return { round: r.round, title: r.title, open: r.open, revealed: r.revealed, inUse: r.inUse }; }),
     groups: groups, activeGroups: Object.keys(active).sort(), teams: status, liveRankings: live,
     resultRows: resultCounts_(), backups: listBackups_()
   };
@@ -797,6 +853,27 @@ function instructorSetRound(key, round, field, value) {
     if (!r || !c) throw new Error('Round not found.');
     if (field === 'revealed' && value) writeRanking_(r.round, computeRanking_(r.round, activeGroups_(), readTable_(TAB.TASTING)));
     sh.getRange(r._row, c).setValue(!!value);
+    forget_(['rounds', 'rankings']);
+    return instructorState(key);
+  });
+}
+
+/**
+ * Which rounds this workshop runs, e.g. [1, 2, 4]. Phones show only these (numbered 1, 2, 3… in order);
+ * the others are hidden from phones, tasting and rankings. Saved results are kept.
+ */
+function instructorSetRoundsInUse(key, list) {
+  checkKey_(key);
+  var want = {};
+  (Array.isArray(list) ? list : []).forEach(function (n) { if (Number(n) % 1 === 0) want[Number(n)] = true; });
+  return withLock_(function () {
+    var all = readRounds_();
+    if (!all.some(function (r) { return want[r.round]; })) throw new Error('Choose at least one round.');
+    var sh = sheet_(TAB.ROUNDS);
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+    var c = head.indexOf('In use') + 1;
+    if (!c) { c = head.length + 1; sh.getRange(1, c).setValue('In use'); }
+    all.forEach(function (r) { sh.getRange(r._row, c).setValue(!!want[r.round]); });
     forget_(['rounds', 'rankings']);
     return instructorState(key);
   });
@@ -853,7 +930,7 @@ function getCardsData() {
     url: participantUrl_(),
     cardsUrl: cardsUrl_(),
     workshopName: cfg.workshopName,
-    rounds: readRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
+    rounds: activeRounds_().map(function (r) { return { round: r.round, variable: r.variable }; }),
     groups: activeGroups_(),
     teams: Object.keys(teams).sort(function (a, b) { return a.charAt(0) === b.charAt(0) ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1; })
       .map(function (t) { return { team: t, group: teams[t] }; })

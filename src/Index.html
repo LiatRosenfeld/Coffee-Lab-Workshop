@@ -724,6 +724,8 @@ let teamLocked = !!qrTeam;
 async function boot() {
   try {
     W = await call('getWorkshop');
+    // Only the rounds the instructor chose for this workshop, numbered 1, 2, 3… in order for the phones.
+    W.rounds = W.rounds.filter((r) => r.inUse !== false); W.rounds.forEach((r, i) => { r.n = i + 1; });
   } catch (e) {
     setNav({ eyebrow: 'SJSU Coffee Lab', title: "Can't reach the lab", sub: '' });
     main.innerHTML = `<div class="center"><p class="body" style="text-align:center">${esc(e.message)}</p><button class="btn" type="button" onclick="location.reload()">Try again</button></div>`; return;
@@ -865,12 +867,12 @@ function renderHome() {
     const done = p.measured && p.cards === p.total;
     const state = !r.open ? '<span class="tag">Not open</span>' : done ? '<span class="tag ok">Done ✓</span>' : now && now.round === r.round ? '<span class="tag live"><span class="livedot"></span>Now</span>' : p.measured || p.cards ? `<span class="tag">${p.cards}/${p.total} tasted</span>` : '';
     return `<button class="cell" type="button" data-round="${r.round}">
-      <span class="num" style="background:${esc(colorOf(me.group))};opacity:${r.open ? 1 : .45}">${r.round}</span>
+      <span class="num" style="background:${esc(colorOf(me.group))};opacity:${r.open ? 1 : .45}">${r.n}</span>
       <span class="two"><b>${esc(r.title)}</b><span>You brew: ${esc(short(settingOf(me.group, r.round).setting))}</span></span>${state}<span class="chev">›</span></button>`;
   }).join('');
-  const nowCard = now ? `<div class="card hero" style="gap:6px"><span class="k"><span class="livedot"></span>Now · Round ${now.round} of ${W.rounds.length}</span><span class="v">${esc(now.title)}</span>
+  const nowCard = now ? `<div class="card hero" style="gap:6px"><span class="k"><span class="livedot"></span>Now · Round ${now.n} of ${W.rounds.length}</span><span class="v">${esc(now.title)}</span>
       <span style="font-size:15px;color:rgba(255,255,255,.8)">Your group brews <b style="color:#fff">${esc(short(settingOf(me.group, now.round).setting))}</b></span>
-      <button class="btn gold" type="button" id="openNow" style="margin-top:6px;height:44px">Open round ${now.round}</button></div>`
+      <button class="btn gold" type="button" id="openNow" style="margin-top:6px;height:44px">Open round ${now.n}</button></div>`
     : `<div class="card" style="text-align:center"><h3>No round is open yet</h3><p class="small">Your instructor will start round 1 soon. This page updates by itself.</p></div>`;
   main.innerHTML = `
     <div class="page" style="padding:2px 0 8px;overflow:visible">
@@ -880,7 +882,7 @@ function renderHome() {
     </div>`;
   $$('[data-round]').forEach((b) => b.addEventListener('click', () => {
     const r = roundOf(b.dataset.round);
-    if (!r.open) return toast('Round ' + r.round + ' is not open yet.');
+    if (!r.open) return toast('Round ' + r.n + ' is not open yet.');
     go({ name: 'round', round: r.round, sheet: null });
   }));
   if (now) $('#openNow').addEventListener('click', () => go({ name: 'round', round: now.round, sheet: null }));
@@ -888,7 +890,7 @@ function renderHome() {
 }
 
 /* --- round: one dashboard of 4 tiles; each tile opens a card that slides up --- */
-// Brew demo videos (YouTube ids): the Clever Dripper for rounds 1-3, the AeroPress for round 4.
+// Brew demo videos (YouTube ids), picked from the round's recipe: Clever Dripper or AeroPress.
 const VIDEOS = { clever: { id: 'YXO8x5Ey-JM', name: 'Clever Dripper' }, aeropress: { id: 'zVKsw1v1u_8', name: 'AeroPress' } };
 const videoOf = (r) => (/aeropress/i.test((r.recipe || []).join(' ')) ? VIDEOS.aeropress : /clever/i.test((r.recipe || []).join(' ')) ? VIDEOS.clever : null);
 const glyph = (k, fill) => ICONS[k].replace('fill="currentColor"', `fill="${fill}"`);
@@ -898,7 +900,7 @@ const INFO = (fill) => `<svg viewBox="0 0 28 28" fill="${fill}"><circle cx="14" 
 function renderRound() {
   const r = roundOf(view.round);
   const now = currentRound();
-  setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.round + ' of ' + W.rounds.length + (now && now.round === r.round ? ' · Now' : ''), back: 'Rounds' });
+  setNav({ eyebrow: '', title: r.title, sub: 'Round ' + r.n + ' of ' + W.rounds.length + (now && now.round === r.round ? ' · Now' : ''), back: 'Rounds' });
   main.innerHTML = `<div class="page" style="padding:2px 0 8px;overflow:visible"><div class="tiles" id="tiles"></div><div id="strip"></div></div>`;
   if (!L || L.round !== r.round) L = { round: r.round, recorder: '', draft: null, saved: null, loaded: false, unsupported: false, confirm: false };
   drawTiles(r);
@@ -983,8 +985,8 @@ const SHEET_BACK = { notes: 'rate', video: 'brew', measure: 'brew', rate: 'taste
 
 function sheetInfo(r, host) {
   const mine = settingOf(me.group, r.round);
-  sheetHead('Your setting', 'Round ' + r.round + ' · ' + esc(r.title));
-  const zones = r.round === 2 ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#fff">Tannins</div></div>` : '';
+  sheetHead('Your setting', 'Round ' + r.n + ' · ' + esc(r.title));
+  const zones = /time/i.test(r.variable) ? `<div class="zones"><div style="background:#F2C14E;color:#2B1A12">Acids</div><div style="background:#C98A0B;color:#2B1A12">Sugars</div><div style="background:#7A4A2A;color:#fff">Tannins</div></div>` : '';
   const others = groupIds().filter((g) => g !== me.group);
   host.innerHTML = `
     <div class="card hero"><span class="k">Your ${esc(r.variable.toLowerCase())}</span><span class="v">${esc(mine.setting)}</span>${zones}</div>
@@ -1343,8 +1345,8 @@ async function fillClassPage(round, fresh) {
 /* --- Results: the class ranking (after Reveal), then your ratings, every group's brew, and a reflection --- */
 function sheetResults(r, host) {
   const list = (S.rankings || {})[r.round];
-  sheetHead('Results', 'Round ' + r.round + ' · ' + (list && list.length ? 'class ranking' : 'ranking not revealed yet'));
-  const nextR = roundOf(r.round + 1);
+  sheetHead('Results', 'Round ' + r.n + ' · ' + (list && list.length ? 'class ranking' : 'ranking not revealed yet'));
+  const nextR = W.rounds[W.rounds.indexOf(r) + 1];
   const ranking = list && list.length ? `<div class="list grow rklist">${list.map((x) => `
     <div class="cell rkrow">
       <span class="rk">${x.rank || '–'}</span>
@@ -1361,13 +1363,13 @@ function sheetResults(r, host) {
     </div>
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn" type="button" data-sub="reflect">${S.reflections[r.round + ':pattern'] ? 'Edit your reflection' : 'Reflect on the data'}</button>
-      ${nextR ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${nextR.round}, ${esc(nextR.title.toLowerCase())}</button>` : ''}</div>`;
+      ${nextR ? `<button class="btn tinted" type="button" id="nextR">Next: Round ${nextR.n}, ${esc(nextR.title.toLowerCase())}</button>` : ''}</div>`;
   $$('[data-sub]', host).forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sub)));
   const nx = $('#nextR');
-  if (nx) nx.addEventListener('click', () => { if (!nextR.open) return toast('Round ' + nextR.round + ' is not open yet.'); go({ name: 'round', round: nextR.round, sheet: null }); });
+  if (nx) nx.addEventListener('click', () => { if (!nextR.open) return toast('Round ' + nextR.n + ' is not open yet.'); go({ name: 'round', round: nextR.round, sheet: null }); });
 }
 function sheetMyScores(r, host) {
-  sheetHead('Your ratings', 'Round ' + r.round + ' · only you see this', { back: 'Results' });
+  sheetHead('Your ratings', 'Round ' + r.n + ' · only you see this', { back: 'Results' });
   const m = S.measurements[r.round];
   host.innerHTML = `<div class="list grow scorelist">${[me.group].concat(groupIds().filter((g) => g !== me.group)).map((g) => {
     const t = S.tastings[r.round + ':' + g];
@@ -1379,7 +1381,7 @@ function sheetMyScores(r, host) {
   ${m ? `<div class="grid2"><div class="stat"><div class="k">Your team's TDS</div><div class="v">${esc(m.tds)}<small>%</small></div></div><div class="stat"><div class="k">Your team's PE</div><div class="v" style="color:${{ under: 'var(--amber)', ideal: 'var(--green)', over: 'var(--orange)' }[peZone(Number(m.pe))] || 'inherit'}">${esc(m.pe)}<small>%</small></div></div></div>` : ''}`;
 }
 function sheetClassData(r, host) {
-  sheetHead("Every group's brew", 'Round ' + r.round + ' · average of each group\'s teams', { back: 'Results' });
+  sheetHead("Every group's brew", 'Round ' + r.n + ' · average of each group\'s teams', { back: 'Results' });
   host.innerHTML = `<div class="list grow" id="classM">${groupIds().map((g) => `<div class="cell"><span class="num" style="background:${esc(colorOf(g))}">${esc(g)}</span><span class="two"><b>${esc(settingOf(g, r.round).setting)}</b><span>Loading…</span></span></div>`).join('')}</div>
     <div class="sf">Updates as teams save.</div>
     <button class="btn tinted" type="button" id="cmRefresh">Refresh</button>`;
@@ -1388,9 +1390,9 @@ function sheetClassData(r, host) {
 }
 function sheetReflect(r, host) {
   const qKey = 'pattern', ans = store.get(`r:${me.team}:${me.name}:${r.round}`, null) ?? (S.reflections[r.round + ':' + qKey] || '');
-  sheetHead('Reflect', 'Round ' + r.round + ' · ' + esc(r.title), { back: 'Results' });
+  sheetHead('Reflect', 'Round ' + r.n + ' · ' + esc(r.title), { back: 'Results' });
   host.innerHTML = `<h2>What pattern do you see in the data?</h2>
-    <textarea class="ta big" id="rText" maxlength="2000" placeholder="e.g. ${r.round === 1 ? 'The finer grind gave a higher TDS, but…' : r.round === 2 ? 'Longer contact time gave a higher TDS, but…' : r.round === 3 ? 'The dark roast extracted more, but…' : 'The metal filter gave more body, but…'}">${esc(ans)}</textarea>
+    <textarea class="ta big" id="rText" maxlength="2000" placeholder="e.g. ${/grind/i.test(r.variable) ? 'The finer grind gave a higher TDS, but…' : /time/i.test(r.variable) ? 'Longer contact time gave a higher TDS, but…' : /roast/i.test(r.variable) ? 'The dark roast extracted more, but…' : 'The metal filter gave more body, but…'}">${esc(ans)}</textarea>
     <button class="btn" type="button" id="rSave">Save reflection</button>`;
   $('#rText').addEventListener('input', () => store.set(`r:${me.team}:${me.name}:${r.round}`, $('#rText').value));
   $('#rSave').addEventListener('click', async () => {
@@ -1405,7 +1407,7 @@ function renderData() {
   const fav = S.reflections['summary:favorite'] || '';
   const p1 = `<div class="fill biglist"><div class="sh">Your team's brew each round</div><div class="list">
     ${W.rounds.map((r) => { const m = S.measurements[r.round] || {}; const on = String(fav) === String(r.round); return `<div class="cell">
-      <span class="num" style="background:${esc(colorOf(me.group))}">${r.round}</span>
+      <span class="num" style="background:${esc(colorOf(me.group))}">${r.n}</span>
       <span class="two"><b>${esc(r.title)}</b><span>${esc(short(settingOf(me.group, r.round).setting))} · TDS ${esc(m.tds || '–')} · PE ${esc(m.pe || '–')}</span></span>
       <button type="button" class="tag ${on ? 'ok' : ''}" data-fav="${r.round}" style="border:0;cursor:pointer;height:36px;min-width:36px;font-size:15px">${on ? '★ Favorite' : '☆'}</button></div>`; }).join('')}
     </div><div class="sf">Target: TDS about 1.3%, PE about 20%. Tap ☆ to mark your favorite cup.</div></div>`;

@@ -22,23 +22,27 @@ var SETUP = {
     ['Saving open', true, 'Set to FALSE after the workshop to stop new entries']
   ],
   Rounds: [
-    ['Round', 'Title', 'Variable', 'Science', 'Recipe', 'Dose (g)', 'Water temp (C)', 'Open', 'Results revealed'],
+    ['Round', 'Title', 'Variable', 'Science', 'Recipe', 'Dose (g)', 'Water temp (C)', 'Open', 'Results revealed', 'In use'],
     [1, 'Grind size', 'Grind size',
       'Finer grinds expose more surface area, increasing extraction rate. Same water, same time: only particle size changes.',
       'Clever Dripper\n16 g coffee / 240 g water\n94 °C water\nRoast level: City+ (medium)\n4 min contact time\nVariable: grind size (see the reference card for Encore settings)',
-      16, 94, true, false],
+      16, 94, true, false, true],
     [2, 'Extraction time', 'Contact time',
       'Acids extract first (bright and fruity), then sugars (sweetness), then bitter tannins. Under-extract and it tastes sour; over-extract and it tastes bitter.',
       'Clever Dripper\n16 g coffee / 240 g water\n94 °C water\nMedium grind\nRoast level: City+ (medium)\nVariable: contact time',
-      16, 94, true, false],
+      16, 94, true, false, true],
     [3, 'Roast level', 'Roast level',
       'Darker roasts are more porous and extract faster. Lighter roasts keep more acidity and fruity notes. Same recipe: roast is the only variable.',
       'Clever Dripper\n16 g coffee / 240 g water\n94 °C water\nMedium grind\n4 min contact\nVariable: roast level',
-      16, 94, true, false],
+      16, 94, true, false, true],
     [4, 'Filter materials', 'Filter type',
       'Paper filters trap oils and fine particles for a clean, bright cup. Metal filters let oils pass through for a heavier body and texture.',
+      'Clever Dripper\n16 g coffee / 240 g water\n94 °C water\nMedium grind\nRoast level: City+ (medium)\n4 min contact time\nVariable: filter (paper or metal)',
+      16, 94, true, false, true],
+    [5, 'AeroPress filters', 'Filter type',
+      'Paper filters trap oils and fine particles for a clean, bright cup. Metal filters let oils pass through for a heavier body and texture.',
       'AeroPress\n15 g coffee / 200 g water\n90 °C water\nRoast level: City+ (medium)\n3 min steep + 25 sec press\nVariable: filter (paper or metal)',
-      15, 90, true, false]
+      15, 90, true, false, true]
   ],
   Groups: [
     ['Group', 'Color'],
@@ -49,7 +53,8 @@ var SETUP = {
     ['A', 1, 'Coarse (Encore 26–28)', 240], ['B', 1, 'Medium (Encore 14–16)', 240], ['C', 1, 'Fine (Encore 4–6)', 240], ['D', 1, 'Medium (Encore 14–16)', 240],
     ['A', 2, '1 minute', 60], ['B', 2, '4 minutes', 240], ['C', 2, '8 minutes', 480], ['D', 2, '12 minutes', 720],
     ['A', 3, 'Light (196–210 °C)', 240], ['B', 3, 'Dark (224–230 °C)', 240], ['C', 3, 'Light (196–210 °C)', 240], ['D', 3, 'Dark (224–230 °C)', 240],
-    ['A', 4, 'Paper filter', 180], ['B', 4, 'Metal filter', 180], ['C', 4, 'Paper filter', 180], ['D', 4, 'Metal filter', 180]
+    ['A', 4, 'Paper filter', 240], ['B', 4, 'Metal filter', 240], ['C', 4, 'Paper filter', 240], ['D', 4, 'Metal filter', 240],
+    ['A', 5, 'Paper filter', 180], ['B', 5, 'Metal filter', 180], ['C', 5, 'Paper filter', 180], ['D', 5, 'Metal filter', 180]
   ],
   Teams: [['Team', 'Group']].concat(
     ['A', 'B', 'C', 'D'].reduce(function (rows, g) {
@@ -185,7 +190,11 @@ function wipeResults_() {
       // Only round 1 is open: the phones' "Now" card follows the newest open round, and rounds are opened one at a time.
       if (open) {
         var nums = rounds.getRange(2, 1, rounds.getLastRow() - 1, 1).getValues();
-        var first = nums.reduce(function (m, r) { var n = Number(r[0]); return n && n < m ? n : m; }, Infinity);
+        var use = head.indexOf('In use') + 1;
+        var used = use ? rounds.getRange(2, use, nums.length, 1).getValues() : null;
+        var inUse = function (i) { return !used || String(used[i][0]).trim() === '' || bool_(used[i][0]); };
+        var first = nums.reduce(function (m, r, i) { var n = Number(r[0]); return n && n < m && inUse(i) ? n : m; }, Infinity);
+        if (first === Infinity) first = nums.reduce(function (m, r) { var n = Number(r[0]); return n && n < m ? n : m; }, Infinity);
         rounds.getRange(2, open, nums.length, 1).setValues(nums.map(function (r) { return [Number(r[0]) === first]; }));
       }
     }
@@ -198,7 +207,8 @@ function wipeResults_() {
   // Forget cached results and teams' last live brew numbers.
   forgetSetup_();
   var cache = CacheService.getScriptCache();
-  Object.keys(readTeams_()).forEach(function (t) { [1, 2, 3, 4].forEach(function (n) { cache.remove(liveKey_('saved', t, n)); cache.remove(liveKey_('draft', t, n)); }); });
+  var roundNums = readRounds_().map(function (r) { return r.round; });
+  Object.keys(readTeams_()).forEach(function (t) { roundNums.forEach(function (n) { cache.remove(liveKey_('saved', t, n)); cache.remove(liveKey_('draft', t, n)); }); });
 }
 
 /** Sheet menu: Coffee Lab > Start a new workshop. Same as the button on the instructor page. */

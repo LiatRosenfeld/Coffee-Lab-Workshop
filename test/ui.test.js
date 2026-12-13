@@ -85,19 +85,19 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await maya.waitForSelector('#sheet .hero');
     await shot(maya, '04-card-setting', size);
     // The setting card of every round fits (long settings like "Medium (Encore 14–16)" must not be cut).
-    for (const n of [1, 3, 4]) {
+    for (const n of [1, 3, 4, 5]) {
       await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
       await maya.click('#backBtn'); await maya.click(`[data-round="${n}"]`);
       await maya.waitForSelector('#tiles [data-tile="info"]'); await maya.click('[data-tile="info"]'); await maya.waitForSelector('#sheet .hero');
       const cut = await maya.evaluate(() => Array.from(document.querySelectorAll('#sheet .sbody *')).filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       if (cut.length) overflow.push(`${size.name} round ${n} setting card: text cut off: ${cut.join(' | ')}`);
       await shot(maya, `04r${n}-card-setting`, size);
-      if (n === 4) { // AeroPress round: 3 min steep timer
+      if (n === 4 || n === 5) { // round 4 Clever Dripper 4 min, round 5 AeroPress 3 min steep
         await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
         await maya.click('[data-tile="brew"]'); await maya.waitForSelector('#tT');
         const tt = await maya.textContent('#tT');
-        if (tt.trim() !== '3:00') throw new Error('Round 4 timer should start at 3:00, shows ' + tt);
-        await shot(maya, '05r4-card-brew', size);
+        if (tt.trim() !== (n === 4 ? '4:00' : '3:00')) throw new Error('Round ' + n + ' timer wrong: ' + tt);
+        await shot(maya, `05r${n}-card-brew`, size);
       }
     }
     await maya.click('#sClose'); await maya.waitForSelector('#sheet', { state: 'detached' });
@@ -275,14 +275,14 @@ if (process.env.UI_SIZE === 'safari') SIZES.splice(0, 2, { name: 'iphoneSE', wid
     await leo.waitForSelector('#mTds');
     if (g.getTeamBrew(team, 2).recorder !== 'Leo') throw new Error('take over failed');
 
-    // Round 4 shows the AeroPress video.
+    // Round 5 shows the AeroPress video.
     await maya.click('#sClose');
     await maya.click('#backBtn');
-    await maya.click('[data-round="4"]');
+    await maya.click('[data-round="5"]');
     await maya.click('[data-tile="brew"]');
     await maya.click('#vOpen');
     await maya.waitForSelector('.video iframe');
-    if (!/zVKsw1v1u_8/.test(await maya.getAttribute('.video iframe', 'src'))) throw new Error('round 4 should show the AeroPress video');
+    if (!/zVKsw1v1u_8/.test(await maya.getAttribute('.video iframe', 'src'))) throw new Error('round 5 should show the AeroPress video');
     await maya.click('#sClose'); await maya.click('#sClose');
     // Tab bar screens
     await maya.click('#backBtn');
