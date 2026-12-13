@@ -239,8 +239,34 @@ function readConfigSheet_() {
   return cfg;
 }
 
+/*
+ * One-time changes to an existing Sheet's setup tabs, each run once (remembered in Script Properties).
+ * mig:r4steep3 (12/12): the round 4 AeroPress steep is 3 minutes (was 1.5), in the recipe and every group's timer.
+ */
+function migrateSetup_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('mig:r4steep3')) return;
+  try {
+    var rounds = sheet_(TAB.ROUNDS), rv = rounds.getDataRange().getValues(), rh = rv[0].map(function (h) { return String(h).trim(); });
+    var rc = rh.indexOf('Round'), recipe = rh.indexOf('Recipe');
+    for (var i = 1; i < rv.length; i++) {
+      if (Number(rv[i][rc]) === 4 && recipe >= 0 && /1\.5 min steep/.test(String(rv[i][recipe]))) {
+        rounds.getRange(i + 1, recipe + 1).setValue(String(rv[i][recipe]).replace(/1\.5 min steep/, '3 min steep'));
+      }
+    }
+    var set = sheet_(TAB.SETTINGS), sv = set.getDataRange().getValues(), sh = sv[0].map(function (h) { return String(h).trim(); });
+    var sr = sh.indexOf('Round'), st = sh.indexOf('Timer (s)');
+    for (var j = 1; j < sv.length; j++) {
+      if (Number(sv[j][sr]) === 4 && st >= 0 && Number(sv[j][st]) === 90) set.getRange(j + 1, st + 1).setValue(180);
+    }
+    props.setProperty('mig:r4steep3', new Date().toISOString());
+    forget_(['rounds', 'groups']);
+  } catch (e) { /* a Sheet without these tabs is handled by the readers */ }
+}
+
 function readRounds_() { return cached_('rounds', 60, readRoundsSheet_); }
 function readRoundsSheet_() {
+  migrateSetup_();
   return readTable_(TAB.ROUNDS).map(function (r) {
     return {
       round: Number(r['Round']),
@@ -268,6 +294,7 @@ function activeGroups_() {
   return Object.keys(out).length ? out : groups;
 }
 function readGroupsSheet_() {
+  migrateSetup_();
   var groups = {};
   readTable_(TAB.GROUPS).forEach(function (r) {
     var g = String(r['Group']).trim().toUpperCase();

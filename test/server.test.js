@@ -26,6 +26,29 @@ assert.ok(g.instructorUrl_().endsWith('instructor.html?k=' + key));
   assert.strictEqual(s2.Teams.getLastRow(), 17);
 }
 
+// Round 4 AeroPress steep is 3 minutes. An existing Sheet set up with the old 1.5 minutes is updated once, by itself.
+{
+  const { ctx: g3, sheets: s3 } = load();
+  g3.setupWorkshop();
+  const w0 = g3.getWorkshop();
+  assert.ok(/3 min steep/.test(w0.rounds.find((r) => r.round === 4).recipe.join(' ')), 'new Sheet: 3 min steep');
+  assert.strictEqual(w0.groups.A.rounds[4].timer, 180, 'new Sheet: round 4 timer 3 min');
+  // Make it look like an old Sheet: 1.5 min recipe and 90 s timers, and no migration done yet.
+  const rv = s3.Rounds.getDataRange().getValues(), rc = rv[0].indexOf('Recipe');
+  const r4 = rv.findIndex((r) => Number(r[0]) === 4);
+  s3.Rounds.getRange(r4 + 1, rc + 1).setValue(String(rv[r4][rc]).replace('3 min steep', '1.5 min steep'));
+  const sv = s3.Settings.getDataRange().getValues();
+  sv.forEach((r, i) => { if (Number(r[1]) === 4) s3.Settings.getRange(i + 1, 4).setValue(90); });
+  g3.PropertiesService.getScriptProperties().deleteProperty('mig:r4steep3');
+  g3.forgetSetup_(); // as after an hour, when the cache has expired
+  const w1 = g3.getWorkshop();
+  assert.ok(/3 min steep \+ 25 sec press/.test(w1.rounds.find((r) => r.round === 4).recipe.join(' ')), 'old Sheet recipe updated to 3 min steep');
+  ['A', 'B', 'C', 'D'].forEach((gr) => assert.strictEqual(w1.groups[gr].rounds[4].timer, 180, 'old Sheet timer updated for group ' + gr));
+  assert.strictEqual(w1.groups.A.rounds[2].timer, 60, 'other rounds untouched');
+  assert.ok(s3.Settings.getDataRange().getValues().filter((r) => Number(r[1]) === 4).every((r) => r[3] === 180), 'Settings tab itself now says 180 s');
+  assert.ok(g3.PropertiesService.getScriptProperties().getProperty('mig:r4steep3'), 'migration remembered');
+}
+
 // Setup is safe to run twice.
 g.setupWorkshop();
 assert.ok(alerts[1].startsWith('All tabs were already there'));

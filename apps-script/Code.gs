@@ -248,8 +248,34 @@ function readConfigSheet_() {
   return cfg;
 }
 
+/*
+ * One-time changes to an existing Sheet's setup tabs, each run once (remembered in Script Properties).
+ * mig:r4steep3 (12/12): the round 4 AeroPress steep is 3 minutes (was 1.5), in the recipe and every group's timer.
+ */
+function migrateSetup_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('mig:r4steep3')) return;
+  try {
+    var rounds = sheet_(TAB.ROUNDS), rv = rounds.getDataRange().getValues(), rh = rv[0].map(function (h) { return String(h).trim(); });
+    var rc = rh.indexOf('Round'), recipe = rh.indexOf('Recipe');
+    for (var i = 1; i < rv.length; i++) {
+      if (Number(rv[i][rc]) === 4 && recipe >= 0 && /1\.5 min steep/.test(String(rv[i][recipe]))) {
+        rounds.getRange(i + 1, recipe + 1).setValue(String(rv[i][recipe]).replace(/1\.5 min steep/, '3 min steep'));
+      }
+    }
+    var set = sheet_(TAB.SETTINGS), sv = set.getDataRange().getValues(), sh = sv[0].map(function (h) { return String(h).trim(); });
+    var sr = sh.indexOf('Round'), st = sh.indexOf('Timer (s)');
+    for (var j = 1; j < sv.length; j++) {
+      if (Number(sv[j][sr]) === 4 && st >= 0 && Number(sv[j][st]) === 90) set.getRange(j + 1, st + 1).setValue(180);
+    }
+    props.setProperty('mig:r4steep3', new Date().toISOString());
+    forget_(['rounds', 'groups']);
+  } catch (e) { /* a Sheet without these tabs is handled by the readers */ }
+}
+
 function readRounds_() { return cached_('rounds', 60, readRoundsSheet_); }
 function readRoundsSheet_() {
+  migrateSetup_();
   return readTable_(TAB.ROUNDS).map(function (r) {
     return {
       round: Number(r['Round']),
@@ -277,6 +303,7 @@ function activeGroups_() {
   return Object.keys(out).length ? out : groups;
 }
 function readGroupsSheet_() {
+  migrateSetup_();
   var groups = {};
   readTable_(TAB.GROUPS).forEach(function (r) {
     var g = String(r['Group']).trim().toUpperCase();
@@ -881,7 +908,7 @@ var SETUP = {
       16, 94, true, false],
     [4, 'Filter materials', 'Filter type',
       'Paper filters trap oils and fine particles for a clean, bright cup. Metal filters let oils pass through for a heavier body and texture.',
-      'AeroPress\n15 g coffee / 200 g water\n90 °C water\nRoast level: City+ (medium)\n1.5 min steep + 25 sec press\nVariable: filter (paper or metal)',
+      'AeroPress\n15 g coffee / 200 g water\n90 °C water\nRoast level: City+ (medium)\n3 min steep + 25 sec press\nVariable: filter (paper or metal)',
       15, 90, true, false]
   ],
   Groups: [
@@ -893,7 +920,7 @@ var SETUP = {
     ['A', 1, 'Coarse (Encore 26–28)', 240], ['B', 1, 'Medium (Encore 14–16)', 240], ['C', 1, 'Fine (Encore 4–6)', 240], ['D', 1, 'Medium (Encore 14–16)', 240],
     ['A', 2, '1 minute', 60], ['B', 2, '4 minutes', 240], ['C', 2, '8 minutes', 480], ['D', 2, '12 minutes', 720],
     ['A', 3, 'Light (196–210 °C)', 240], ['B', 3, 'Dark (224–230 °C)', 240], ['C', 3, 'Light (196–210 °C)', 240], ['D', 3, 'Dark (224–230 °C)', 240],
-    ['A', 4, 'Paper filter', 90], ['B', 4, 'Metal filter', 90], ['C', 4, 'Paper filter', 90], ['D', 4, 'Metal filter', 90]
+    ['A', 4, 'Paper filter', 180], ['B', 4, 'Metal filter', 180], ['C', 4, 'Paper filter', 180], ['D', 4, 'Metal filter', 180]
   ],
   Teams: [['Team', 'Group']].concat(
     ['A', 'B', 'C', 'D'].reduce(function (rows, g) {
