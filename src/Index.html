@@ -462,6 +462,19 @@ textarea.ta.big{flex:1 1 auto;max-height:none;min-height:clamp(90px,18vh,320px);
 .inner .bigform.grow>.cell{min-height:52px}
 .sheet.typing .bigform.grow{flex:none}.sheet.typing .bigform.grow>.cell{flex:none;min-height:56px}
 .sheet.typing .grow.col{flex:none}
+
+/* Brew card: a big video tile on top, a smaller timer below */
+.vbig{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex:1 1 auto;flex-direction:column;background:var(--card);border-radius:var(--r);overflow:hidden;min-height:120px}
+.vbig .vpic{flex:1 1 auto;min-height:70px;background:#3A2418 center/cover;display:flex;align-items:center;justify-content:center}
+.vbig .vpic .yt{background:#FF0000;position:relative;width:clamp(48px,9vh,76px);height:clamp(34px,6.3vh,53px);border-radius:12px}
+.vbig .vpic .yt::after{content:"";position:absolute;border-left-style:solid;border-left-color:#fff;border-top:solid transparent;border-bottom:solid transparent;left:42%;top:50%;transform:translateY(-50%);border-left-width:clamp(14px,2.6vh,22px);border-top-width:clamp(8px,1.6vh,13px);border-bottom-width:clamp(8px,1.6vh,13px)}
+.vbig .vcap{display:flex;flex-direction:column;gap:2px;padding:clamp(8px,1.4vh,14px) 16px}
+.vbig .vcap b{font-size:var(--in-cell);font-weight:600}
+.vbig .vcap span{font-size:var(--in-sub);color:var(--ink2)}
+.vbig:active{opacity:.75}
+.inner .tcard{padding:clamp(8px,1.4vh,14px) 16px!important;gap:clamp(4px,1vh,10px)!important}
+.inner .tcard .timer{font-size:clamp(36px,min(7.5vh,17vw),76px)}
+.inner .tcard .btn{height:clamp(40px,5.6vh,54px)}
 </style>
 </head>
 <body>
@@ -985,8 +998,8 @@ function sheetBrew(r, host) {
   sheetHead('Brew', 'Your group: ' + esc(mine.setting));
   host.innerHTML = `
     <div class="card" style="padding:10px 16px"><p class="body">${r.recipe.filter((x) => !/^Variable:/i.test(x)).map(esc).join('\u00a0· ')}</p></div>
-    ${vid ? `<button class="cell vrow" type="button" id="vOpen"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vid.id}/mqdefault.jpg')"><span class="yt"></span></span><span class="two" style="padding:0"><b>Watch first: how to brew</b><span>${esc(vid.name)} demo · plays here</span></span><span class="chev">›</span></button>` : ''}
-    ${mine.timer ? `<div class="card hero grow mid tcard" style="align-items:center;text-align:center;gap:8px;padding:14px 16px"><span class="k">Brew timer · ${esc(fmtMin(mine.timer / 60))} min</span><div class="timer" id="tT" style="color:#fff">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div>
+    ${vid ? `<button class="vbig grow" type="button" id="vOpen"><span class="vpic" style="background-image:url('https://i.ytimg.com/vi/${vid.id}/hqdefault.jpg')"><span class="yt"></span></span><span class="vcap"><b>Watch first: how to brew</b><span>${esc(vid.name)} demo · plays here</span></span></button>` : ''}
+    ${mine.timer ? `<div class="card hero tcard" style="align-items:center;text-align:center;gap:8px;padding:14px 16px"><span class="k">Brew timer · ${esc(fmtMin(mine.timer / 60))} min</span><div class="timer" id="tT" style="color:#fff">${mmss(timer.round === r.round ? timer.left : mine.timer)}</div>
       <div style="display:flex;gap:10px;width:100%"><button class="btn gold" type="button" id="tGo" style="flex:1;width:auto">${timer.round === r.round && timer.running ? 'Pause' : 'Start'}</button><button class="btn" type="button" id="tReset" style="flex:1;width:auto;background:rgba(255,255,255,.15)">Reset</button></div></div>` : ''}
     <div id="brewWho" style="display:flex;flex-direction:column;gap:6px"></div>`;
   if (vid) $('#vOpen').addEventListener('click', () => openSheet('video'));
