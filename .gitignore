@@ -2,3 +2,4 @@ test/shots/
 node_modules/
 .clasp.json
 test/load-report.json
+tools/paper-backup/out/

@@ -53,15 +53,15 @@ The script finishes running. The **Execution log** at the bottom says **Done! Cr
 5. Click **Deploy**. If Google asks for permission again, repeat Step 5.
 6. Click **Copy** under **Web app URL**.
 
-That URL is the participant app, and it goes in the QR code. For the instructor page link, go back to the Sheet and click **Coffee Lab > Show app links**. It has a long secret key at the end (from the **Instructor key** row of the Config tab), so students can't guess it. Keep it to yourself.
+That URL is the server link. The pages students open are on GitHub (https://liatrosenfeld.github.io/Coffee-Lab-Workshop/), and they need to know this link: if it is new, send it to Claude, who puts it in `APP_URL` in `src/server.gs` and republishes (see Step 6 of [MOVING-TO-A-NEW-GOOGLE-ACCOUNT.md](MOVING-TO-A-NEW-GOOGLE-ACCOUNT.md)). The QR codes stay the same. For the instructor page link, go back to the Sheet and click **Coffee Lab > Show app links**. It has a long secret key at the end (from the **Instructor key** row of the Config tab), so students can't guess it. Keep it to yourself.
 
 ## Step 7. Try it
 
-- Open the Web app URL on your phone. Join as team **A1** with any name, then save a measurement.
+- Open https://liatrosenfeld.github.io/Coffee-Lab-Workshop/ on your phone. Join as team **A1** with any name, then save a measurement.
 - Open the instructor link on your computer. Team A1 should show up.
 - In the Sheet, the Measurements tab should have a new row. Delete your test rows before the workshop.
 
-Send Claude the Web app URL and it will make the QR code and the table cards.
+Print the table cards from the instructor page (**Open printable table cards**).
 
 ## Changing things later
 

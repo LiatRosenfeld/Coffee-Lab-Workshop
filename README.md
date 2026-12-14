@@ -35,12 +35,17 @@ The pages used to be served from script.google.com, but Google shows "Sorry, una
 
 **Follow [SETUP.md](SETUP.md).** It takes about 10 minutes: copy one file into a Google Sheet, press Run, press Deploy.
 
+**Moving to a new Google account?** Follow [MOVING-TO-A-NEW-GOOGLE-ACCOUNT.md](MOVING-TO-A-NEW-GOOGLE-ACCOUNT.md). The QR codes and table cards keep working; only the server link and the instructor key change.
+
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `apps-script/Code.gs` | **The one file to paste into Apps Script.** It contains the whole app and is generated from `src/` |
 | `SETUP.md` | Click-by-click setup guide with pictures |
+| `MOVING-TO-A-NEW-GOOGLE-ACCOUNT.md` | Step-by-step guide to stand the app up on a new Google account |
+| `printables/` | Paper backup workbooks (one per group) and instructor tally sheets, as PDFs |
+| `tools/paper-backup/build-workbook.js` | Rebuilds the paper backup PDFs (needs Playwright) |
 | `src/server.gs` | Server: reads setup tabs, saves entries, computes rankings, instructor controls |
 | `src/setup.gs` | Sheet setup (`setupWorkshop`), the "Coffee Lab" menu, links, clearing results |
 | `src/Index.html` | The participant phone app |
